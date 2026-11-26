@@ -211,6 +211,7 @@ export function createConfig({
       'atb/no-invalid-test-assertions': 'error',
       'atb/no-unawaited-test-operations': 'error',
       'atb/no-fixed-sleep-in-test': 'error',
+      'atb/no-custom-timers-in-test': ['error', { testDir }],
       'atb/no-business-replacement-in-test': ['error', { testDir }],
       'atb/no-test-case-imports-in-test': ['error', { testDir }],
       'atb/no-observation-data-write-in-test': ['error', { testDir }],

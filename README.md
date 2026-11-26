@@ -38,6 +38,7 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 | `atb/no-invalid-test-assertions` | 检查实际断言、非空诊断消息、明显恒真断言和异常匹配条件 |
 | `atb/no-unawaited-test-operations` | 检查异步异常断言、子测试、本地 async 操作及页面/轮询断言的 Promise 消费关系 |
 | `atb/no-fixed-sleep-in-test` | 禁止页面固定等待及裸定时 Promise；保留明确的超时竞赛和可控时钟 |
+| `atb/no-custom-timers-in-test` | 测试模拟时间统一使用 `lite-timer`；检查通用时钟注入、自制时钟调用、时钟接口替换及其他虚拟时钟启用 |
 | `atb/no-uncleanup-injection-in-test` | 持续故障注入不能丢弃移除句柄；once 注入按契约消费，不证明已执行清理 |
 | `atb/no-fake-page-interactions-in-test` | 禁止响应桩、写请求替代用户操作、force 强制操作和合成 click；按真实页面来源识别 |
 | `atb/no-undeclared-entry-in-test` | 按每个测试文件检查必需入口：bin 必须调用 package.json bin 或 hooksDir 的 hook JSON 声明的命令文件；export 必须导入 exports/main 声明的文件；config 仅允许实际读取已登记配置并对读取结果断言关键字段；ui 必须执行 uiTest.startup 并通过浏览器导航到 http://127.0.0.1:{port}/{index}（index 默认 /，端口可动态）。追踪实际调用的本地 helper，统一相对路径与包自引用的模块来源。export 允许本包公开子进程 API 自测；原生对照仅允许 litenvi-node 内置的 native-reference.test.mjs；启动本包 bin 始终按命令分区处理。 |
@@ -58,6 +59,14 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 | `atb/no-wrong-exports-in-package` | 禁止入口面暴露可执行测试和构建工具，测试目录的 bin 仍禁止；main/exports 可以精确登记测试辅助模块，公开接口级别由定义规则继续检查，宽泛测试目录模式拒绝；跑在 package.json 上（JSON parser 接线，与 no-unused-runtime-dependencies-in-package 同块） |
 
 ## 配置键（贯穿各规则）
+
+`no-custom-timers-in-test` 默认以 error 启用，替代原子进程专用检查。测试模拟时间应使用 `litenvi-node/lite-timer.mjs` 的装配、推进与复位能力；生产默认使用真实时间的行为保持不变。
+
+规则不依赖消费模块、变量或选项名称。对象具有成对的定时函数接口（setTimeout/clearTimeout、setInterval/clearInterval 或 setImmediate/clearImmediate），并传入外部模块、构造函数或实际调用定时方法时，必须使用 lite 来源；允许对应方法及 now、Date 的直接转发，混入自制时间读取仍报错。覆盖同文件别名、解构、对象展开、条件表达式和 helper 传参。
+
+替换宿主或已知时钟模块的定时方法、Date、Date.now、performance.now 同样检查，覆盖直接赋值、Object.assign/defineProperty/defineProperties、Reflect.set 与 Node mock.method。Node Mock Timers 的 enable、fake-timers 的 createClock/install、Sinon 的 useFakeTimers 应改用 lite-timer。普通同名局部对象、单个业务同名方法、数据字段、日志/断言读取以及本地空操作不因名称相同报错。
+
+静态边界：不推断任意跨文件 helper 返回值、运行时构造和动态对象；只有 now 字段的未知外部对象无法单凭名称认定为时钟。该规则不执行代码，也不验证推进时间的结果；装配与复位仍由 `no-unmocked-litenvi-in-test` 和行为测试检查。
 
 - **scanPath**（依赖类规则）— 管辖路径：路径内文件受检，路径外不受检（由其所属仓库自查）。`no-wrong-access-level`、`no-unmocked-litenvi-in-test` 与 `no-out-of-level-access` 不设 scanPath：前两者受检面由 ESLint files 决定；后者按受检文件向上查找最近 package.json 自锚定项目根（manifest、内外部判定与显示路径的基准），不落在任何包内的文件不受检。`no-undeclared-dependencies-imports` 同样不设 scanPath：自锚定所属包根读依赖清单与解析开发路径（testDir/buildToolDir 同名桥接、根配置内置识别），monorepo 各包按自身清单自查。
 - **testDir**（no-wrong-access-level、no-out-of-level-access）— 测试目录：测试代码唯一居所，目录内文件即测试身份——前者据此要求导出面 `t_`，后者据此放行 `t_`、禁 `i_` 触达。不设多目录与 fixture 名单，所有测试代码集中在 testDir 下管理。仅支持相对仓库根的相对路径（缺省 `scripts/tests`，工厂原样透传），按 ESLint 运行目录解析——**前提约束：ESLint 运行目录必须在仓库根**（工厂与手动注册同此要求）。不支持绝对路径，传入即抛（fail-loud）：运行目录漂移（monorepo 子包、IDE 的 `eslint.workingDirectories`）属配置错误，直接暴露而非静默失效。
@@ -179,6 +188,8 @@ export default [
 检查包括静态 import、export-from、常量字符串及拼接/模板的动态 import、require 别名、createRequire、module.require、process.getBuiltinModule 及其简单别名，包含 call/apply/bind 调用。未知 getBuiltinModule 目标报错，因为目标必然是内置模块；未知普通动态加载目标不猜测。任意反射、跨函数值传播和动态生成源码仍属于静态边界。
 
 本规则限制模块加载，不等同于禁止全部全局 API：浏览器 fetch、process 的现有协议、Date/随机数或定时器全局对象不在本规则中全面封禁，测试隔离还需门面装配和行为验证。测试位于 `scripts/tests/export/no-blacklist-module-imports.test.mjs`；旧的 no-native-environment-imports 和 no-blacklist-modules-in-test 已移除，不保留兼容别名。
+
+原生 timers 已在黑名单中，覆盖 timers、node:timers 与 node:timers/promises；litenvi-node/lite-timer.mjs 是应使用的门面，不加入黑名单。通用时钟规则另检查测试中的自制实现和时钟接口替换。
 
 ### 禁止内部库导入业务代码
 
