@@ -31,6 +31,7 @@
 //   启动命令为「入口文件 + 参数」词序列，入口文件须在 bin 中声明；UI 用例还须导航到
 //   http://127.0.0.1:{port}/{index}，端口可动态，首页 index 缺省 /。
 // - deniedModules（缺省环境组）：在统一原生环境禁令上追加的模块黑名单，不可清空原生环境组。
+// - requireItemNumberInTest（缺省 false）：是否要求测试用例紧邻注释包含 REQ-/BUG- 单号。
 // - packageJsonPath 守护同名桥接：配置测试守护（no-missing-config-tests）的守护对象为固定
 //   双配置——根配置 eslint.config.mjs（家族内置常量）与 packageJsonPath 指向的清单（缺省
 //   'package.json'），并追加 hooksDir 下的 JSON；不设自由守护清单入参。守护测试按约定命名（package.test.mjs /
@@ -49,11 +50,13 @@ export function createConfig({
   uiTest = null,
   packageJsonPath = 'package.json',
   hooksDir = '',
+  requireItemNumberInTest = false,
   deniedModules = ['node:fs', 'node:http', 'node:https', 'node:child_process', 'node:process'],
   ...unsupportedOptions
 } = {}) {
   const unsupported = Object.keys(unsupportedOptions);
   if (unsupported.length) throw new TypeError(`createConfig 不支持配置参数：${unsupported.join(', ')}`);
+  if (typeof requireItemNumberInTest !== 'boolean') throw new TypeError('requireItemNumberInTest 必须为布尔值');
   const jsLanguage = { ecmaVersion: 'latest' }; // 解析面不锁 sourceType：按扩展名与清单 type 推断（.mjs=module、.cjs=commonjs、.js 按最近 package.json）
   const jsGlobs = ['**/*.js', '**/*.mjs', '**/*.cjs'];
   return [
@@ -207,7 +210,7 @@ export function createConfig({
     rules: {
       'atb/no-skip-test-exectution': 'error',
       'atb/no-invalid-test-definition': 'error',
-      'atb/no-missing-test-comment': 'error',
+      'atb/no-missing-test-comment': requireItemNumberInTest ? ['error', { requireItemNumber: true }] : 'error',
       'atb/no-invalid-test-assertions': 'error',
       'atb/no-unawaited-test-operations': 'error',
       'atb/no-fixed-sleep-in-test': 'error',
