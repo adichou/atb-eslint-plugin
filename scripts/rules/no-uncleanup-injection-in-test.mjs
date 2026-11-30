@@ -1,11 +1,14 @@
-// 持续故障注入必须保留移除句柄；once 注入按既有契约自动消费。
+import { i_caseLifecycle } from '../lib/test-case-lifecycle.mjs';
+// 每例持续故障注入必须确认移除函数被调用或有效卸载清理；once 按既有契约消费。
 import { i_testRuleContext } from '../lib/test-rule-context.mjs';
 import { i_testProperty } from '../lib/test-quality-analysis.mjs';
 export default {
-  meta: { type: 'problem', docs: { description: '持续故障注入不能丢弃清理句柄' }, schema: [], messages: {
-    unregisteredInject: '故障注入移除函数被丢弃且没有 once，请登记清理',
+  meta: { type: 'problem', docs: { description: '逐例确认持续故障注入的有效清理' }, schema: [], messages: { caseAnalysisFailed: '无法分析当前用例的环境调用链：{{message}}',
+    unregisteredInject: '未确认持续故障注入已清理：仅保存句柄无效，请调用对应移除函数或登记有效卸载',
   } },
   create(context) {
+    const perCase = i_caseLifecycle(context, 'injection');
+    if (perCase) return { 'Program:exit'() { perCase.i_check(); } };
     const { api, value, report } = i_testRuleContext(context);
     return { CallExpression(node) {
       api.runner(node);

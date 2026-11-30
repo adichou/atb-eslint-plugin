@@ -31,7 +31,7 @@ function f_children(node) {
 }
 
 // 内部：核验配置实际读取结果是否参与了 node:assert 的关键字段断言。
-export function i_configTestEvidence(testFile, configPath, fields, parser, sourceText, cwd = path.dirname(configPath)) {
+export function i_configTestEvidence(testFile, configPath, fields, parser, sourceText, cwd = path.dirname(configPath), testCase = null) {
   const result = { read: false, assertCall: false, fieldAssert: false };
   let ast;
   try {
@@ -116,26 +116,28 @@ export function i_configTestEvidence(testFile, configPath, fields, parser, sourc
     return f_children(node).some(f_fields);
   }
   // 私有：只进入实际注册的测试回调或已调用本地函数，未调用函数和 skip/todo 不作证。
-  function f_live(node) {
+  function f_live(node, phase = 'body') {
     if (!node || f_FUNCTIONS.has(node.type)) return;
-    if (node.type === 'IfStatement' && node.test.type === 'Literal') { f_live(node.test.value ? node.consequent : node.alternate); return; }
+    if (node.type === 'IfStatement' && node.test.type === 'Literal') { f_live(node.test.value ? node.consequent : node.alternate, phase); return; }
     if (node.type === 'ImportDeclaration' && node.source.value.startsWith('.') && path.resolve(path.dirname(testFile), node.source.value) === configPath) result.read = true;
     if (node.type === 'CallExpression') {
       if (f_reads(node)) result.read = true;
       if (f_ASSERT.has(f_source(node.callee))) {
         result.assertCall = true;
-        if (f_origin(node.arguments[0]) && node.arguments.slice(0, 2).some(f_fields)) result.fieldAssert = true;
+        if ((!testCase || phase === 'body') && f_origin(node.arguments[0]) && node.arguments.slice(0, 2).some(f_fields)) result.fieldAssert = true;
       }
       if (f_source(node.callee) === 'node:test') {
         if (node.callee.type === 'MemberExpression' && ['skip', 'todo'].includes(node.callee.property.name)) return;
         if (node.arguments.some(arg => arg.type === 'ObjectExpression' && arg.properties.some(prop => ['skip', 'todo'].includes(prop.key?.name) && prop.value?.value === true))) return;
-        for (const arg of node.arguments) if (f_FUNCTIONS.has(arg.type)) f_live(arg.body);
+        const allowed = !testCase || node.range?.[0] === testCase.node.range[0] || [...testCase.hooks, ...testCase.suites].some(call => call.range[0] === node.range?.[0]);
+        const method = f_binding(node.callee)?.imported || node.callee.property?.name;
+        if (allowed) for (const arg of node.arguments) if (f_FUNCTIONS.has(arg.type)) f_live(arg.body, ['before', 'after', 'beforeEach', 'afterEach'].includes(method) ? 'setup' : 'body');
       }
       const binding = f_binding(node.callee);
-      if (binding?.kind === 'function' && !active.has(binding.node)) { active.add(binding.node); f_live(binding.node.body); active.delete(binding.node); }
+      if (binding?.kind === 'function' && !active.has(binding.node)) { active.add(binding.node); f_live(binding.node.body, phase); active.delete(binding.node); }
     }
-    for (const child of f_children(node)) f_live(child);
+    for (const child of f_children(node)) f_live(child, phase);
   }
-  f_live(ast);
+  f_live(ast, testCase ? 'setup' : 'body');
   return result;
 }

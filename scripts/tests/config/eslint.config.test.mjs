@@ -18,6 +18,8 @@ test('valid：根配置锚定工厂组合', function test_valid_根配置锚定�
     const text = fs.readFileSync(new URL('../../../eslint.config.mjs', import.meta.url), 'utf8');
     assert.match(text, /createLayoutConfig/, '根配置必须经公共工厂组合规则集');
     assert.match(text, /parser/, 'JSON parser 接线在位（清单面规则依赖）');
+    assert.ok(rootConfig.some(block => block.plugins?.atb), '根配置应实际注册 ATB 插件');
+    assert.ok(rootConfig.some(block => Object.keys(block.rules ?? {}).length > 0), '根配置应实际启用规则');
   } finally { fs.t_unmock(); }
 });
 

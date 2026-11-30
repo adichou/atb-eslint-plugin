@@ -39,15 +39,15 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 | `atb/no-unawaited-test-operations` | 检查异步异常断言、子测试、本地 async 操作及页面/轮询断言的 Promise 消费关系 |
 | `atb/no-fixed-sleep-in-test` | 禁止页面固定等待及裸定时 Promise；保留明确的超时竞赛和可控时钟 |
 | `atb/no-custom-timers-in-test` | 测试模拟时间统一使用 `lite-timer`；检查通用时钟注入、自制时钟调用、时钟接口替换及其他虚拟时钟启用 |
-| `atb/no-uncleanup-injection-in-test` | 持续故障注入不能丢弃移除句柄；once 注入按契约消费，不证明已执行清理 |
+| `atb/no-uncleanup-injection-in-test` | 每例的持续注入必须实际调用对应移除函数或由同生命周期的门面卸载清理；仅保存句柄无效，once 仍按契约消费 |
 | `atb/no-fake-page-interactions-in-test` | 禁止响应桩、写请求替代用户操作、force 强制操作和合成 click；按真实页面来源识别 |
-| `atb/no-undeclared-entry-in-test` | 按每个测试文件检查必需入口：bin 必须调用 package.json bin 或 hooksDir 的 hook JSON 声明的命令文件；export 必须导入 exports/main 声明的文件；config 仅允许实际读取已登记配置并对读取结果断言关键字段；ui 必须执行 uiTest.startup 并通过浏览器导航到 http://127.0.0.1:{port}/{index}（index 默认 /，端口可动态）。追踪实际调用的本地 helper，统一相对路径与包自引用的模块来源。export 允许本包公开子进程 API 自测；原生对照仅允许 litenvi-node 内置的 native-reference.test.mjs；启动本包 bin 始终按命令分区处理。bin 还认可 Agent 经 lite-ai-agent 宿主实例的 Bash / exec_command 工具发起的命令（见下文）。 |
+| `atb/no-undeclared-entry-in-test` | 按每个测试用例检查必需入口（含实际调用的 helper 与适用祖先 hook）：bin 必须调用 package.json bin 或 hooksDir 的 hook JSON 声明的命令文件；export 必须在本例实际使用 exports/main 声明的入口，文件仅有 import 不算本例证据；config 仅允许实际读取已登记配置并对读取结果断言关键字段；ui 必须执行 uiTest.startup 并通过浏览器导航到 http://127.0.0.1:{port}/{index}（index 默认 /，端口可动态）。追踪实际调用的本地 helper，统一相对路径与包自引用的模块来源。export 允许本包公开子进程 API 自测；原生对照仅允许 litenvi-node 内置的 native-reference.test.mjs；启动本包 bin 始终按命令分区处理。bin 还认可 Agent 经 lite-ai-agent 宿主实例的 Bash / exec_command 工具发起的命令（见下文）。 |
 | `atb/no-blacklist-module-imports` | 统一检查生产、测试与工具代码的原生文件、网络、进程、OS、定时器等模块加载；裸名与 node 前缀、子路径、再导出、常量动态 import、require/createRequire 别名及 getBuiltinModule 共用来源检查。仅内置 litenvi-node 必需的精确文件和模块权限，不开放项目例外配置 |
 | `atb/no-business-replacement-in-test` | 禁止测试通过 mock、赋值或 Object 写入替换本项目业务方法；环境装配数据可写 |
 | `atb/no-test-case-imports-in-test` | 禁止测试导入或再导出其他 .test.js/.mjs/.cjs 文件；普通 helper 可复用 |
 | `atb/no-observation-data-write-in-test` | 禁止修改登记观察接口的返回数据，含副本、别名及共享引用；独立新数据可写 |
-| `atb/no-unreset-onRun-hooks-in-test` | 命令 t_onRun 钩子必须有同一命令的清理复位登记 |
-| `atb/no-unrestored-process-state-in-test` | 测试修改 process.env/argv/exitCode 后须登记原值恢复 |
+| `atb/no-unreset-onRun-hooks-in-test` | 每例的命令 t_onRun 必须在本例或同生命周期清理中复位同一命令，追踪实际 helper 调用及返回的清理函数 |
+| `atb/no-unrestored-process-state-in-test` | 每例修改 process.env/argv/exitCode 后须在本例或适用 afterEach 恢复原值，兄弟用例或文件 after 不能代替本例恢复 |
 | `atb/no-missing-config-tests` | 关键配置文件必须有「真实读取 + 关键字段断言」的守护测试：锚定根配置 eslint.config.mjs（家族内置常量，无需 JSON parser），守护对象为根配置（关键字段 rules/plugins）、packageJsonPath 清单（缺省 package.json，关键字段 name/exports）及 hooksDir 下发现的 JSON（关键字段 hooks），不设自由守护清单入参；守护测试按约定命名（配置名去扩展名 + .test.mjs，如 package.json → package.test.mjs、manifest.json → manifest.test.mjs）在 testDir 树内递归定位，且须静态可解地真实读取仓库根该配置（import 说明符或 new URL(字面量, import.meta.url)、path.join(字面量…) 构造；支持常量绑定追踪）并有断言关键字段的 node:assert 调用（绑定归因，实际比较值来自对应配置，验证关键字段）；清单条目在仓库中不存在时不设该条要求 |
 | `atb/no-unmanaged-js` | 受管路径封闭集合：被枚举到的 JS 不在 managedPaths 内即报（fail-loud） |
 | `atb/no-loose-dependency-specs` | package.json 版本政策：禁全部 dist-tag 浮动标签（registry 依赖须精确版本）；本地 file:/link: 来源不检——开发分支平级仓联调形态，main 分支合入前替换为正式版本属交付流程约束（看板需求承接） |
@@ -239,3 +239,15 @@ export async function t_run(args) {
 例如，内部工厂返回 `{ Bash() {} }`，门面直接 `return { ...i_createTools() }` 会报错。应改为内部提供 `i_bash`，门面显式定义 `Bash(input) { return execution.i_bash(input); }`。内部方法只是被公开方法调用时，其自身不会因此变成公开接口。
 
 这是静态检查，当前支持 ESM 及顶层 CommonJS 的静态 require/exports 赋值，不执行源码。跨包实现、动态路径、可变绑定的内容、运行时属性写入、原型/类实例、数组返回面及无法解析的依赖不推断；未知展开可能覆盖已有键时也不猜测。模块导出位置、跨包访问和加载错误仍由既有规则分别检查。
+
+### 用例级证据与生命周期
+
+测试文件的 bin/export/ui/config 分区仍由文件路径声明，但入口证据按每个 `test/it/t.test` 分别核验。UI 启动和首页导航必须属于同例或该例实际继承的初始化 hook；配置用例必须自己对真实配置读取结果验证关键字段。包含子用例的容器允许由子用例分别承担入口责任，每个子用例仍独立检查。
+
+mock 装配、进程状态恢复、命令钩子复位和持续注入清理共用按用例建立的静态调用图。只进入实际调用的本地/同包测试 helper，保留导入别名、参数、返回句柄及清理回调的归属；不会因某个 helper 无法按名称匹配而扫描整个文件。`beforeEach/afterEach` 只覆盖所属套件及后代；用例的 `t.after` 和 `finally` 只负责当前用例。模块级 `before/after` 可成对负责模块级装配。对于用例实际调用的共享 fixture，规则保留装配调用途经的模块及收尾 hook 的注册位置，认可该 fixture 的文件级 after 负责懒初始化资源的卸载；收尾可委托其他 helper 执行，但不能借无关模块或兄弟套件的 after 补证。逐用例检查并不要求每例都关闭共享资源；共享 after 仍不能兜底本例 process 状态修改，也不豁免故障、钩子和数据隔离责任。恢复与清理还会沿当前用例的实际调用链检查 helper；独立扫描 helper 时保留原有本地清理契约检查，但它不能给其他用例补证。
+
+持续注入仅保存移除函数不算完成：必须能确认该函数被调用，或由同生命周期的 lite-fs/http/server 卸载清空注入状态。不能用其他注入的移除函数顶替。静态分析不执行源码，也不证明所有运行时分支均完成清理；动态回调、动态目标与无法解析的第三方实现仍需运行验证。无法加载 helper 或分析超过预算会明确报错，不静默计作合规。
+
+调用图按声明、赋值和数组保存/遍历的实际顺序关联移除句柄，不把最后一次赋值借给较早的注册。直接作为 throws/rejects 目标、预期注册失败的操作不推断为成功分配；但同一回调中先成功注册再由其他语句抛错，仍须清理此前注册。
+
+原有断言、注释和测试定义规则已经逐例核验；固定睡眠、跳过执行、强制页面操作等禁令继续逐调用检查。文件分区、模块依赖与配置守护文件的存在性仍保持文件或项目级职责。

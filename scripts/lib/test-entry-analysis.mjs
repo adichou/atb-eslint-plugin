@@ -98,10 +98,11 @@ export function i_testCommandWords(command) {
 }
 
 // 内部：为规则提供实际调用链中的进程、导入与页面导航证据。
-export function i_analyzeTestEntries({ context, filename, root, testDir, info }) {
+export function i_analyzeTestEntries({ context, filename, root, testDir, info, testCase = null }) {
   const modules = new Map(), imports = [], drives = [], navigations = [], failures = [];
   const activeFunctions = new Set(), activeModules = new Set();
-  const valueCaches = new WeakMap(), callContexts = new WeakMap(), analyzedCalls = new Set();
+  const calls = [], accesses = [], assignments = [], uses = [];
+  const valueCaches = new WeakMap(), callContexts = new WeakMap(), analyzedCalls = new Map();
   const processSources = new Map();
   const copiedFiles = new Map(), temporaryPaths = new WeakMap();
   const jsonArrays = new WeakSet();
@@ -179,7 +180,7 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info })
   // 私有：读取抽象对象成员，不访问被分析模块的真实运行时对象。
   function f_member(value, key, ctx) {
     if (value?.kind === 'object') return value.members.get(key) ?? value.spreads.map(item => f_member(item, key, ctx)).find(item => item !== undefined);
-    if (Array.isArray(value)) return key === 'filter' ? { kind: 'filter', items: value } : value[key];
+    if (Array.isArray(value)) return key === 'filter' ? { kind: 'filter', items: value } : ['push', 'splice', 'forEach', 'map'].includes(key) ? { kind: 'arrayMethod', method: key, items: value } : value[key];
     if (typeof value === 'string' && ['replace', 'match'].includes(key)) return { kind: key, value };
     if (value?.kind === 'external') {
       if (/lite-browser\.mjs$|^playwright$|^@playwright\/test$/.test(value.source) && key === 'page' && value.called) return { kind: 'page' };
@@ -201,7 +202,7 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info })
       const realTarget = fs.realpathSync(target);
       const packageRoot = i_projectRootOf(realTarget);
       const packageInfo = packageRoot === root ? info : packageRoot ? i_testEntryManifest(packageRoot) : null;
-      const canonical = 'litenvi-node/lite-child_process.mjs';
+      const canonical = `litenvi-node/${path.basename(realTarget)}`;
       const entry = packageInfo?.manifest.name === 'litenvi-node' ? i_resolveTestModule(packageRoot, packageInfo, realTarget, canonical) : null;
       processSources.set(target, entry && fs.realpathSync(entry) === realTarget ? canonical : null);
     }
@@ -221,6 +222,7 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info })
       const node = module.exports.get(binding.imported);
       return node ? f_value(node, scope) : undefined;
     }
+    if (target && i_isTestImportEntry(root, info, target)) uses.push({ node: ctx.origin, target, phase: ctx.phase });
     return { kind: 'external', source: f_processSource(binding.source, target), selfPublicApi: !!target && i_isTestImportEntry(root, info, target), chain: binding.imported === 'default' || binding.imported === '*' ? [] : [binding.imported] };
   }
 
@@ -229,7 +231,7 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info })
     const calls = callContexts.get(fn.node) || [];
     const cached = calls.find(call => call.closure === fn.env && call.args.length === args.length && call.args.every((arg, index) => Object.is(arg, args[index])));
     if (cached) return { ...cached.context, origin };
-    const env = new Map(fn.env);
+    const env = new Map([...fn.env].filter(([binding]) => binding.scope?.parent !== null));
     const scope = fn.module.scopes.get(fn.node);
     for (const binding of scope.bindings.values()) {
       if (binding.kind !== 'parameter') continue;
@@ -244,17 +246,36 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info })
     return context;
   }
 
+  // 私有：外部门面的抽象引用不等于真实返回值，不能按对象真值剪掉分支。
+  function f_condition(value) {
+    return value === undefined || value?.kind === 'external' ? undefined : !!value;
+  }
+
   // 私有：只推导返回值，嵌套函数体不当成当前函数的执行语句。
   function f_return(fn, args, ctx, seen) {
     if (seen.has(fn.node)) return undefined;
-    const next = new Set(seen).add(fn.node), call = f_callContext(fn, args, ctx.origin);
+    const next = new Set(seen).add(fn.node), base = f_callContext(fn, args, ctx.origin);
+    const call = { ...base, env: new Map(base.env) };
     if (fn.node.body.type !== 'BlockStatement') return f_value(fn.node.body, call, next);
     let value;
-    // 私有：读取当前函数的返回表达式。
+    // 私有：返回对象的闭包必须捕获本次初始化后的环境，不能直接扫描任意 return。
     function f_find(node) {
-      if (f_FUNCTIONS.has(node.type)) return;
-      if (node.type === 'ReturnStatement') { value ??= f_value(node.argument, call, next); return; }
-      for (const child of f_children(node)) f_find(child);
+      if (!node || f_FUNCTIONS.has(node.type)) return false;
+      if (node.type === 'ReturnStatement') { value = f_value(node.argument, call, next); return true; }
+      if (node.type === 'ThrowStatement') return true;
+      if (node.type === 'IfStatement') {
+        const condition = f_condition(f_value(node.test, call, next));
+        if (condition !== undefined) return f_find(condition ? node.consequent : node.alternate);
+        const left = f_find(node.consequent), right = f_find(node.alternate);
+        return left && right;
+      }
+      if (node.type === 'VariableDeclarator' && node.id.type === 'Identifier') {
+        call.env.set(f_binding(node.id, call), f_value(node.init, call, next));
+        valueCaches.delete(call.env);
+      }
+      if (node.type === 'ExpressionStatement') f_value(node.expression, call, next);
+      for (const child of f_children(node)) if (f_find(child)) return true;
+      return false;
     }
     f_find(fn.node.body);
     return value;
@@ -291,13 +312,40 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info })
       if (binding.kind === 'import') return f_importValue(binding, ctx);
       if (binding.kind === 'function') return { kind: 'function', node: binding.node, module: binding.scope.module, env: binding.scope.parent === null ? binding.scope.module.env : ctx.env };
       const assignments = ctx.module.assignments.filter(item => item.left.name === node.name && f_binding(item.left, ctx) === binding);
-      const initializer = binding.mutable && assignments.length ? assignments.at(-1).right : binding.node;
+      const initializer = binding.mutable && assignments.length && typeof binding.node?.value !== 'boolean' ? assignments.at(-1).right : binding.node;
       let value = f_value(initializer, ctx, seen);
       for (const key of binding.keys) value = f_member(value, key, ctx);
       if (value == null) {
         for (const assignment of assignments) value ??= f_value(assignment.right, ctx, seen);
       }
       return value === undefined && binding.fallback ? recur(binding.fallback) : value;
+    }
+    if (node.type === 'AssignmentExpression' && node.left.type === 'Identifier') {
+      const binding = f_binding(node.left, ctx), current = recur(node.left);
+      if (node.operator === '??=' && current != null || node.operator === '||=' && current || node.operator === '&&=' && current === false) return current;
+      const value = recur(node.right);
+      if (binding) { ctx.env.set(binding, value); valueCaches.delete(ctx.env); }
+      return value;
+    }
+    if (node.type === 'LogicalExpression') {
+      const left = recur(node.left);
+      if (left === undefined) return recur(node.right);
+      return node.operator === '&&' ? left && recur(node.right) : node.operator === '||' ? left || recur(node.right) : left ?? recur(node.right);
+    }
+    if (node.type === 'UnaryExpression' && node.operator === '!') {
+      const value = recur(node.argument);
+      return f_condition(value) === undefined ? undefined : !value;
+    }
+    if (node.type === 'BinaryExpression' && ['===', '!==', '==', '!='].includes(node.operator)) {
+      const left = recur(node.left), right = recur(node.right);
+      if (left === undefined || right === undefined) return undefined;
+      return node.operator === '===' ? left === right : node.operator === '!==' ? left !== right : node.operator === '==' ? left == right : left != right;
+    }
+    if (node.type === 'ConditionalExpression') {
+      const condition = f_condition(recur(node.test));
+      if (condition !== undefined) return recur(condition ? node.consequent : node.alternate);
+      const left = recur(node.consequent), right = recur(node.alternate);
+      return left ?? right;
     }
     if (node.type === 'TemplateLiteral') return node.quasis.reduce((text, part, index) => {
       const value = index < node.expressions.length ? recur(node.expressions[index]) : '';
@@ -341,6 +389,11 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info })
         if (jsonArrays.has(callee.items)) jsonArrays.add(items);
         return items;
       }
+      if (callee?.kind === 'arrayMethod') {
+        if (callee.method === 'push') return callee.items.push(...args);
+        if (callee.method === 'splice') return callee.items.splice(args[0] ?? 0, args[1] ?? callee.items.length, ...args.slice(2));
+        if (callee.method === 'map' && args[0]?.kind === 'function') return callee.items.map((item, index) => f_return(args[0], [item, index], ctx, seen));
+      }
       if (callee?.kind === 'function') return f_return(callee, args, ctx, seen);
       if (callee?.kind !== 'external') return undefined;
       const method = callee.chain.at(-1);
@@ -358,7 +411,7 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info })
         try { return fileURLToPath(args[0]?.kind === 'url' ? args[0].value : args[0]); } catch { return undefined; }
       }
       if (/lite-browser\.mjs$|^playwright$|^@playwright\/test$/.test(callee.source) && ['page', 'newPage'].includes(method)) return { kind: 'page' };
-      return { ...callee, called: true };
+      return { ...callee, called: true, ...(method === 'command' ? { resource: args[0] ?? node } : {}), ...(method === 't_inject' ? { removes: node } : {}) };
     }
     return undefined;
   }
@@ -366,9 +419,17 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info })
   // 私有：只分析实际被调用的函数，循环调用按当前调用栈截断。
   function f_invoke(fn, args, ctx) {
     if (activeFunctions.has(fn.node)) return;
-    const call = f_callContext(fn, args, ctx.origin);
-    if (analyzedCalls.has(call.env)) return;
-    analyzedCalls.add(call.env);
+    const limit = context.options[0]?.helperDepth;
+    if (limit && (ctx.depth || 0) >= limit) {
+      failures.push({ node: ctx.origin || context.sourceCode.ast, file: fn.module.file, message: 'helper 调用深度超过配置上限，无法证明当前用例的入口或清理' });
+      return;
+    }
+    f_activate(fn.module, ctx.origin);
+    const call = { ...ctx, ...f_callContext(fn, args, ctx.origin), depth: (ctx.depth || 0) + 1, viaModules: [...(ctx.viaModules || []), fn.module.file] };
+    const cacheKey = `${ctx.phase ?? 'body'}:${ctx.inCase ?? false}:${JSON.stringify(call.viaModules)}:${ctx.lifecycle?.file ?? ''}`;
+    const analyzed = analyzedCalls.get(call.env) || new Set();
+    if (analyzed.has(cacheKey)) return;
+    analyzed.add(cacheKey); analyzedCalls.set(call.env, analyzed);
     activeFunctions.add(fn.node);
     f_activate(fn.module, ctx.origin);
     f_visit(fn.node.body, call);
@@ -381,7 +442,7 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info })
     const hostField = callee.source === f_HOST_TERMINAL_SOURCE ? f_HOST_TERMINAL_FIELDS.get(method) : undefined;
     if (!f_PROCESS_SOURCES.has(callee.source) && !hostField) return;
     if (!f_DRIVERS.has(method) && !hostField) return;
-    const record = drive => drives.push({ ...drive, node: ctx.origin || node, file: ctx.module.file, source: callee.source, selfPublicApi: callee.selfPublicApi === true });
+    const record = drive => drives.push({ ...drive, node: ctx.origin || node, file: ctx.module.file, source: callee.source, phase: ctx.phase, selfPublicApi: callee.selfPublicApi === true });
     const hostInput = hostField ? f_value(node.arguments[0], ctx) : undefined;
     let command = hostField ? f_member(hostInput, hostField, ctx) : f_value(node.arguments[0], ctx), args;
     if (method === 'exec' || method === 'execSync' || hostField) {
@@ -439,10 +500,29 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info })
   // 私有：收集实际调用与 hook 装配，不展开无关业务数据矩阵的排列组合。
   function f_visit(node, ctx) {
     if (!node || budget-- <= 0 || f_FUNCTIONS.has(node.type)) return;
+    if (node.type === 'TryStatement') {
+      const exit = f_visit(node.block, ctx);
+      const caught = f_visit(node.handler, ctx);
+      const final = f_visit(node.finalizer, { ...ctx, phase: 'cleanup' });
+      return final === 'exit' || exit === 'exit' && (!node.handler || caught === 'exit') ? 'exit' : undefined;
+    }
+    // 按当前调用环境记录声明与赋值，避免把另一时刻的最后一次赋值借给较早调用。
+    if (node.type === 'VariableDeclarator' && node.id.type === 'Identifier' || node.type === 'AssignmentExpression' && node.left.type === 'Identifier') {
+      const identifier = node.id || node.left, expression = node.init || node.right;
+      const binding = f_binding(identifier, ctx);
+      if (binding) {
+        const value = f_value(expression, ctx);
+        ctx.env.set(binding, value);
+        valueCaches.delete(ctx.env);
+        if (expression) valueCaches.set(ctx.env, new WeakMap([[expression, value]]));
+      }
+    }
+    if (node.type === 'AssignmentExpression') assignments.push({ node: ctx.origin || node, actual: node, file: ctx.module.file, left: f_value(node.left, ctx), right: f_value(node.right, ctx), phase: ctx.phase, inCase: ctx.inCase });
+    if (node.type === 'MemberExpression') accesses.push({ node: ctx.origin || node, value: f_value(node, ctx), phase: ctx.phase, inCase: ctx.inCase });
     if (node.type === 'ForOfStatement' && node.left.type === 'VariableDeclaration' && node.left.declarations[0]?.id.type === 'Identifier') {
       const items = f_value(node.right, ctx);
       // 只展开 hook JSON 和明确复制脚本的路径列表，普通业务循环沿一般调用图处理。
-      if (Array.isArray(items) && (jsonArrays.has(items) || items.every(item => typeof item === 'string') && f_copiesScript(node.body))) {
+      if (Array.isArray(items) && (testCase || jsonArrays.has(items) || items.every(item => typeof item === 'string') && f_copiesScript(node.body))) {
         const binding = f_binding(node.left.declarations[0].id, ctx);
         for (const item of items) {
           if (budget <= 0) break;
@@ -452,27 +532,69 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info })
         return;
       }
     }
-    // 字面量已确定不会执行的分支不提供入口证据；未知条件保留两条可能路径。
-    if (node.type === 'IfStatement' && node.test.type === 'Literal') {
-      f_visit(node.test.value ? node.consequent : node.alternate, ctx);
+    // 已知分支只访问实际路径；未知条件仍保留可能路径，不能当成已证明的退出。
+    if (node.type === 'Program' || node.type === 'BlockStatement') {
+      for (const statement of node.body) if (f_visit(statement, ctx) === 'exit') return 'exit';
       return;
     }
-    if (node.type === 'LogicalExpression' && node.left.type === 'Literal') {
-      const executesRight = node.operator === '&&' ? !!node.left.value : node.operator === '||' ? !node.left.value : node.left.value == null;
-      if (executesRight) f_visit(node.right, ctx);
+    if (node.type === 'ReturnStatement' || node.type === 'ThrowStatement') {
+      f_visit(node.argument, ctx);
+      return 'exit';
+    }
+    if (node.type === 'IfStatement' || node.type === 'ConditionalExpression') {
+      f_visit(node.test, ctx);
+      const condition = f_condition(f_value(node.test, ctx));
+      if (condition !== undefined) return f_visit(condition ? node.consequent : node.alternate, ctx);
+      const left = f_visit(node.consequent, ctx), right = f_visit(node.alternate, ctx);
+      return left === 'exit' && right === 'exit' ? 'exit' : undefined;
+    }
+    if (node.type === 'LogicalExpression') {
+      f_visit(node.left, ctx);
+      const left = f_value(node.left, ctx);
+      if (left === undefined || (node.operator === '&&' ? !!left : node.operator === '||' ? !left : left == null)) f_visit(node.right, ctx);
       return;
     }
     if (node.type === 'CallExpression' || node.type === 'NewExpression') {
       const callee = f_value(node.callee, ctx), args = node.arguments.map(arg => f_value(arg, ctx));
+      if (callee?.kind === 'arrayMethod' && ['push', 'splice'].includes(callee.method)) f_value(node, ctx);
+      if (callee?.kind === 'arrayMethod' && ['forEach', 'map'].includes(callee.method) && args[0]?.kind === 'function') {
+        for (const [index, item] of [...callee.items].entries()) f_invoke(args[0], [item, index], { ...ctx, origin: ctx.origin || node });
+      }
       if (callee?.kind === 'function') f_invoke(callee, args, { ...ctx, origin: ctx.origin || node });
+      if (node.type === 'NewExpression' && node.callee.name === 'Promise' && !f_binding(node.callee, ctx) && args[0]?.kind === 'function') {
+        f_invoke(args[0], [{ kind: 'external', source: '@promise', chain: ['resolve'] }, { kind: 'external', source: '@promise', chain: ['reject'] }], { ...ctx, origin: ctx.origin || node });
+      }
       if (callee?.kind === 'external') {
+        calls.push({ node: ctx.origin || node, actual: node, file: ctx.module.file, callee, args, result: f_value(node, ctx), expectedFailure: ctx.expectedFailure === node, phase: ctx.phase, inCase: ctx.inCase, viaModules: ctx.viaModules, lifecycle: ctx.lifecycle });
         if (['node:fs', 'fs', 'litenvi-node/lite-fs.mjs'].includes(callee.source) && callee.chain.at(-1) === 'copyFileSync' && args.slice(0, 2).every(arg => typeof arg === 'string')) copiedFiles.set(path.resolve(root, args[1]), path.resolve(root, args[0]));
         f_drive(node, callee, ctx);
-        if (callee.source === '@page' && callee.chain.at(-1) === 'goto') navigations.push({ node: ctx.origin || node, url: args[0] });
-        if (['node:test', 'node:assert', 'node:assert/strict', '@playwright/test'].includes(callee.source) || ['then', 'catch', 'finally'].includes(callee.chain.at(-1))) {
+        if (callee.source === '@page' && callee.chain.at(-1) === 'goto') navigations.push({ node: ctx.origin || node, url: args[0], phase: ctx.phase });
+        if (['node:test', '@test-context', 'node:assert', 'node:assert/strict', '@playwright/test', context.options[0]?.testRunnerSource].includes(callee.source) || ['then', 'catch', 'finally'].includes(callee.chain.at(-1))) {
           if (callee.chain.some(name => name === 'skip' || name === 'todo') || args.some(arg => f_member(arg, 'skip', ctx) === true || f_member(arg, 'todo', ctx) === true)) return;
-          const callbackArgs = callee.source === '@playwright/test' ? [{ kind: 'object', members: new Map([['page', { kind: 'page' }]]), spreads: [] }] : [];
-          for (const arg of args) if (arg?.kind === 'function') f_invoke(arg, callbackArgs, { ...ctx, origin: ctx.origin || node });
+          const runnerSource = ['node:test', '@test-context', '@playwright/test', context.options[0]?.testRunnerSource].includes(callee.source);
+          const name = callee.chain.findLast(part => ['test', 'it', 'describe', 'suite', 'before', 'after', 'beforeEach', 'afterEach'].includes(part)) ?? (['node:test', context.options[0]?.testRunnerSource].includes(callee.source) ? 'test' : null);
+          const runner = runnerSource && name !== null;
+          const hook = ['before', 'after', 'beforeEach', 'afterEach'].includes(name);
+          if (testCase && runner) {
+            const allowed = hook ? testCase.hooks.has(node) || ctx.inCase && callee.source === '@test-context' || ctx.module.file !== filename
+              : ['describe', 'suite'].includes(name) ? testCase.suites.has(node) : node === testCase.node || testCase.suites.has(node);
+            if (!allowed) return;
+          }
+          const execution = { ...ctx, origin: ctx.origin || node, inCase: ctx.inCase || runner && (!hook && !['describe', 'suite'].includes(name) || ['beforeEach', 'afterEach'].includes(name)),
+            phase: hook ? ['after', 'afterEach'].includes(name) ? 'cleanup' : 'setup' : callee.chain.at(-1) === 'finally' ? 'cleanup' : ctx.phase,
+            lifecycle: hook ? { file: ctx.module.file, shared: ['before', 'after'].includes(name) && !ctx.inCase } : ctx.lifecycle,
+          };
+          const callbackArgs = callee.source === '@playwright/test' ? [{ kind: 'object', members: new Map([['page', { kind: 'page' }]]), spreads: [] }] : runner ? [{ kind: 'external', source: '@test-context', chain: [] }] : [];
+          for (const arg of args) {
+            if (arg?.kind === 'function') {
+              // 只有直接作为异常断言目标的操作预期失败；回调内先成功注册再抛错仍承担清理责任。
+              const failureAssertion = ['node:assert', 'node:assert/strict'].includes(callee.source) && ['throws', 'rejects'].includes(callee.chain.at(-1)) && arg === args[0];
+              const body = arg.node.body;
+              const target = body.type === 'CallExpression' ? body : body.type === 'BlockStatement' && body.body.length === 1 && body.body[0].type === 'ReturnStatement' ? body.body[0].argument : null;
+              f_invoke(arg, callbackArgs, { ...execution, expectedFailure: failureAssertion ? target : null });
+            }
+            else if (arg?.kind === 'external' && arg.removes) calls.push({ node: ctx.origin || node, actual: node, file: ctx.module.file, callee: arg, args: [], phase: execution.phase, inCase: execution.inCase });
+          }
         }
       }
     }
@@ -488,11 +610,11 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info })
     if (activeModules.has(module.file)) return;
     activeModules.add(module.file);
     for (const node of module.ast.body) if (node.type === 'ImportDeclaration') imports.push({ node: origin || node, file: module.file, specifier: node.source.value });
-    f_visit(module.ast, { module, env: new Map(), origin });
+    f_visit(module.ast, { module, env: new Map(), origin, viaModules: [module.file] });
   }
 
   const module = f_module(filename, context.sourceCode.ast);
   f_activate(module, null);
   if (budget <= 0) failures.push({ node: context.sourceCode.ast, file: filename, message: '静态调用分析超过预算，请收敛 helper 调用链' });
-  return { imports, drives, navigations, failures };
+  return { imports, drives, navigations, failures, calls, accesses, assignments, uses };
 }

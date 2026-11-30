@@ -1,6 +1,7 @@
 // 测试文件按 bin/export/ui/config 声明类型，并核验实际业务入口或配置读取与字段断言。
 // 静态分析只证明可解析的调用关系，不执行测试、业务模块或字符串形式的受检代码。
 import path from 'node:path';
+import { i_testCaseScopes } from '../lib/test-case-scopes.mjs';
 import { i_projectRootOf } from '../lib/attributions.mjs';
 import { i_hookEntries } from '../lib/hook-entries.mjs';
 import { i_builtinModuleAllows } from '../lib/test-module-exceptions.mjs';
@@ -25,7 +26,7 @@ function f_matchesIndex(url, index) {
 export default {
   meta: {
     type: 'problem',
-    docs: { description: '按测试文件检查入口：bin 调用声明命令、export 导入公开入口、ui 启动并导航首页、config 读取登记配置并断言关键字段；追踪实际调用的 helper' },
+    docs: { description: '按每个用例检查入口：bin 调用声明命令、export 导入公开入口、ui 启动并导航首页、config 读取登记配置并断言关键字段；追踪实际调用的 helper' },
     schema: [{
       type: 'object',
       properties: {
@@ -54,7 +55,7 @@ export default {
       invalidIndexConfig: 'uiTest.index 必须是站内首页路径，例如 / 或 /index.html，不能包含协议、查询或片段',
       spawnInExportPartition: 'export 分区测试的进程驱动放错分区：本包 bin 应移至 bin/ 或 ui/；本包公开子进程 API 可自测，仅 litenvi-node 内置的原生对照文件可调用原生进程',
       missingBinEntry: 'bin 分区测试必须实际调用 package.json bin 声明块或 hooksDir 的 hook 命令文件；只导入 helper 或运行测试 runner 不算业务入口',
-      missingExportEntry: 'export 分区测试必须 import package.json exports/main 声明的任一文件；内建、第三方依赖和未调用的 helper 不算被测入口',
+      missingExportEntry: 'export 分区每个用例必须实际使用 package.json exports/main 声明的入口；内建、第三方依赖和未调用的 helper 不算被测入口',
       missingStartupCall: "ui 分区测试必须实际执行 uiTest.startup 命令（'{{startup}}'），可通过已调用的 helper 完成",
       missingIndexNavigation: "ui 分区测试必须通过浏览器页面导航到 http://127.0.0.1:{port}{{index}}，可通过已调用的 helper 完成",
       invalidIndexNavigation: "未找到符合约定的首页导航：应访问 http://127.0.0.1:{port}{{index}}，实际 '{{url}}'",
@@ -90,10 +91,15 @@ export default {
           info.hookConfigs = new Set(hooks.configs.map(entry => path.resolve(root, entry.config)));
         }
         catch (error) { report('helperAnalysisFailed', { file: 'package.json', message: error.message }); return; }
+        const cases = i_testCaseScopes(context);
+        for (const testCase of cases.length ? cases : [null]) checkCase(testCase);
+        function checkCase(testCase) {
+        reported = false;
+        const report = (messageId, data = {}, location = testCase?.node || node) => { reported = true; context.report({ node: location, messageId, data }); };
         if (partition === 'config') {
           const entries = i_configEntries(root, options).filter(entry => i_configTestName(entry.config) === path.basename(filename));
           if (!entries.length) { report('undeclaredConfigTest'); return; }
-          const evidence = entries.map(entry => i_configTestEvidence(filename, path.resolve(root, entry.config), entry.fields, context.languageOptions.parser, context.sourceCode.text, root));
+          const evidence = entries.map(entry => i_configTestEvidence(filename, path.resolve(root, entry.config), entry.fields, context.languageOptions.parser, context.sourceCode.text, root, testCase));
           if (!evidence.some(item => item.read && item.fieldAssert)) report(evidence.some(item => item.read) ? 'configTestNoFieldAssertion' : 'configTestNoRead');
           return;
         }
@@ -105,14 +111,14 @@ export default {
         const indexInput = ui?.index ?? '/';
         if (uiEnabled && (!indexInput || /[:?#]|__dynamic__/.test(indexInput))) { report('invalidIndexConfig'); return; }
         const index = `/${indexInput.replace(/^\/+/, '')}`;
-        const evidence = i_analyzeTestEntries({ context, filename, root, testDir, info });
+        const evidence = i_analyzeTestEntries({ context, filename, root, testDir, info, testCase });
         for (const failure of evidence.failures) report('helperAnalysisFailed', { file: failure.file, message: failure.message }, failure.node);
         if (partition === 'export') {
-          let found = false;
+          let found = testCase ? evidence.uses.some(item => item.phase !== 'cleanup') : false;
           for (const item of evidence.imports) {
             const target = i_resolveTestModule(root, info, item.file, item.specifier);
             if (target && f_inside(testDir, target)) continue;
-            if (target && i_isTestImportEntry(root, info, target)) { found = true; continue; }
+            if (target && i_isTestImportEntry(root, info, target)) { if (!testCase) found = true; continue; }
             const self = item.specifier === info.manifest.name || item.specifier.startsWith(`${info.manifest.name}/`);
             if (self || target && f_inside(root, target)) report('importOffExportFace', { file: target ? path.relative(root, target) : item.specifier }, item.node);
           }
@@ -124,7 +130,7 @@ export default {
             if (!ownBin && (drive.selfPublicApi || native && nativeReference)) continue;
             report('spawnInExportPartition', {}, drive.node);
           }
-          if (!found && !reported) report('missingExportEntry');
+          if (!found && !reported && !testCase?.container) report('missingExportEntry');
           return;
         }
         let found = false;
@@ -134,19 +140,20 @@ export default {
           if (drive.mode === 'inline' || drive.mode === 'command') continue;
           if (!drive.target) { report('unresolvableEntry', {}, drive.node); continue; }
           if (partition === 'bin') {
-            if (info.scriptEntries.has(drive.target)) found = true;
+            if (info.scriptEntries.has(drive.target)) { if (drive.phase !== 'cleanup') found = true; }
             else if (!f_inside(testDir, drive.target)) report('undeclaredEntry', { file: drive.head }, drive.node);
-          } else if (drive.target === startupFile && startup.slice(1).every((word, index) => drive.args?.[index + 1] === word)) found = true;
+          } else if (drive.phase !== 'cleanup' && drive.target === startupFile && startup.slice(1).every((word, index) => drive.args?.[index + 1] === word)) found = true;
           else mismatches.push(drive);
         }
         if (partition === 'bin') {
-          if (!found && !reported) report('missingBinEntry');
+          if (!found && !reported && !testCase?.container) report('missingBinEntry');
           return;
         }
-        if (!found && !reported) report(mismatches.length ? 'driveOffStartup' : 'missingStartupCall', { startup: ui.startup }, mismatches[0]?.node || node);
-        if (!evidence.navigations.some(item => f_matchesIndex(item.url, index)) && !reported) {
+        if (!found && !reported && !testCase?.container) report(mismatches.length ? 'driveOffStartup' : 'missingStartupCall', { startup: ui.startup }, mismatches[0]?.node || node);
+        if (!evidence.navigations.some(item => item.phase !== 'cleanup' && f_matchesIndex(item.url, index)) && !reported && !testCase?.container) {
           const navigation = evidence.navigations[0];
           report(navigation ? 'invalidIndexNavigation' : 'missingIndexNavigation', { index, url: String(navigation?.url ?? '无法静态解析') }, navigation?.node || node);
+        }
         }
       },
     };

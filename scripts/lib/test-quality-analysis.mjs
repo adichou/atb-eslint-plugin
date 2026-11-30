@@ -111,7 +111,7 @@ export function i_testApiAnalysis(sourceCode, filename = '') {
     let parts = api.name.split('.').filter(part => part !== '*');
     if (parts[0] === 'default') parts = ['test', ...parts.slice(1)];
     if (api.source === 'node:test-context') parts = parts.filter(Boolean);
-    const name = parts[0];
+    const name = parts.findLast(part => ['test', 'it', 'describe', 'suite', 'before', 'after', 'beforeEach', 'afterEach'].includes(part)) || parts[0];
     if (!['test', 'it', 'describe', 'suite', 'before', 'after', 'beforeEach', 'afterEach', 'skip', 'todo'].includes(name)) return null;
     const callback = call.arguments.findLast(arg => /^(?:ArrowFunctionExpression|FunctionExpression)$/.test(arg.type));
     if (callback?.params[0]?.type === 'Identifier' && ['test', 'it', 'before', 'after', 'beforeEach', 'afterEach'].includes(name)) {

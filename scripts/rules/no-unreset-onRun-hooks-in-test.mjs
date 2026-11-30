@@ -1,13 +1,16 @@
+import { i_caseLifecycle } from '../lib/test-case-lifecycle.mjs';
 // 持续命令 t_onRun 钩子必须登记同一命令的复位，不证明所有运行时路径都已执行清理。
 import { i_testBoundaryContext, i_testCleanupOwner, i_testFrame } from '../lib/test-rule-context.mjs';
 import { i_testProperty, i_walkTestNodes } from '../lib/test-quality-analysis.mjs';
 export default {
-  meta: { type: 'problem', docs: { description: '命令 t_onRun 钩子必须登记同一命令的清理复位' }, schema: [{ type: 'object', properties: { testDir: { type: 'string' } }, additionalProperties: false }], messages: {
+  meta: { type: 'problem', docs: { description: '命令 t_onRun 钩子必须登记同一命令的清理复位' }, schema: [{ type: 'object', properties: { testDir: { type: 'string' } }, additionalProperties: false }], messages: { caseAnalysisFailed: '无法分析当前用例的环境调用链：{{message}}',
     missingHookReset: '命令钩子缺少同一命令的清理登记，请在 finally、after 或返回的清理函数复位',
   } },
   create(context) {
     const state = i_testBoundaryContext(context);
     if (!state) return {};
+    const perCase = i_caseLifecycle(context, 'onRun');
+    if (perCase) return { 'Program:exit'() { perCase.i_check(); } };
     const { api, report } = state, installs = [], resets = [];
     const command = (node, seen = new Set()) => {
       if (node?.type === 'Identifier') {

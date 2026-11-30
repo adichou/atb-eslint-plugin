@@ -1,12 +1,15 @@
+import { i_caseLifecycle } from '../lib/test-case-lifecycle.mjs';
 // 测试中的进程全局状态修改必须能确认保存原值和恢复登记。
 import { i_testBoundaryContext, i_testCleanupOwner, i_testFrame } from '../lib/test-rule-context.mjs';
 export default {
-  meta: { type: 'problem', docs: { description: '测试修改进程环境、参数或退出码后必须登记原值恢复' }, schema: [{ type: 'object', properties: { testDir: { type: 'string' } }, additionalProperties: false }], messages: {
+  meta: { type: 'problem', docs: { description: '测试修改进程环境、参数或退出码后必须登记原值恢复' }, schema: [{ type: 'object', properties: { testDir: { type: 'string' } }, additionalProperties: false }], messages: { caseAnalysisFailed: '无法分析当前用例的环境调用链：{{message}}',
     globalStateLeak: '修改进程全局状态后缺少原值恢复，请保存原值并在 finally/after 恢复',
   } },
   create(context) {
     const state = i_testBoundaryContext(context);
     if (!state) return {};
+    const perCase = i_caseLifecycle(context, 'process');
+    if (perCase) return { 'Program:exit'() { perCase.i_check(); } };
     const { api, report } = state, mutations = [], restores = [];
     const stateKey = node => {
       const identity = api.symbol(node);
