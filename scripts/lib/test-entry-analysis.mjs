@@ -7,6 +7,10 @@ import { i_projectRootOf } from './attributions.mjs';
 const f_FUNCTIONS = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
 const f_PROCESS_SOURCES = new Set(['node:child_process', 'child_process', 'litenvi-node/lite-child_process.mjs']);
 const f_DRIVERS = new Set(['spawn', 'spawnSync', 'exec', 'execSync', 'execFile', 'execFileSync', 'fork']);
+// 宿主终端工具：Agent 经 lite-ai-agent 的 initAdapter 实例发起终端命令的两个工具，值是命令串所在的入参字段。
+// 命令串按 exec 的口径解析（首个命令词须静态可读）；实例上的其他工具（读写文件、补丁等）不发起命令，不计入入口。
+const f_HOST_TERMINAL_SOURCE = 'litenvi-node/lite-ai-agent.mjs';
+const f_HOST_TERMINAL_FIELDS = new Map([['Bash', 'command'], ['exec_command', 'cmd']]);
 
 // 私有：仅枚举语法子节点，排除 ESLint 的父节点回链。
 function f_children(node) {
@@ -120,7 +124,7 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info })
   // 私有：每个文件单独建词法作用域，不根据变量名字猜导入来源。
   function f_module(file, ast) {
     if (modules.has(file)) return modules.get(file);
-    const module = { file, ast, scopes: new WeakMap(), exports: new Map(), assignments: [] };
+    const module = { file, ast, scopes: new WeakMap(), exports: new Map(), assignments: [], env: new Map() };
     modules.set(file, module);
     const scope = { parent: null, bindings: new Map(), module };
     // 私有：索引声明，不执行函数体。
@@ -210,9 +214,12 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info })
     if (target && f_inside(testDir, target)) {
       const module = f_load(target, ctx.origin);
       if (!module) return undefined;
-      if (binding.imported === '*') return { kind: 'object', members: new Map([...module.exports].map(([name, node]) => [name, f_value(node, { ...ctx, module })])), spreads: [] };
+      // 模块级导出的闭包环境是该模块自己的顶层环境（没有参数绑定），与调用方当时所处无关。用模块
+      // 固定的环境对象，同一调用的分析结果才能跨调用点复用；按调用方环境各建一份会让每次调用都重走一遍。
+      const scope = { ...ctx, module, env: module.env };
+      if (binding.imported === '*') return { kind: 'object', members: new Map([...module.exports].map(([name, node]) => [name, f_value(node, scope)])), spreads: [] };
       const node = module.exports.get(binding.imported);
-      return node ? f_value(node, { ...ctx, module }) : undefined;
+      return node ? f_value(node, scope) : undefined;
     }
     return { kind: 'external', source: f_processSource(binding.source, target), selfPublicApi: !!target && i_isTestImportEntry(root, info, target), chain: binding.imported === 'default' || binding.imported === '*' ? [] : [binding.imported] };
   }
@@ -271,14 +278,18 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info })
     const recur = child => f_value(child, ctx, seen);
     if (node.type === 'Literal') return node.value;
     if (node.type === 'AwaitExpression' || node.type === 'ChainExpression') return recur(node.argument || node.expression);
-    if (f_FUNCTIONS.has(node.type)) return { kind: 'function', node, module: ctx.module, env: ctx.env };
+    if (f_FUNCTIONS.has(node.type)) {
+      // 模块顶层声明的函数，闭包环境是该模块的顶层环境（与调用方当时所处无关），用固定对象让相同调用的分析可复用。
+      const declaredAtTop = ctx.module.scopes.get(node)?.parent === null;
+      return { kind: 'function', node, module: ctx.module, env: declaredAtTop ? ctx.module.env : ctx.env };
+    }
     if (node.type === 'EntryReexport') return f_importValue({ source: node.source, imported: node.imported, scope: { module: ctx.module } }, ctx);
     if (node.type === 'Identifier') {
       const binding = f_binding(node, ctx);
       if (!binding) return node.name === 'process' ? { kind: 'external', source: 'node:process', chain: [] } : undefined;
       if (ctx.env.has(binding)) return ctx.env.get(binding);
       if (binding.kind === 'import') return f_importValue(binding, ctx);
-      if (binding.kind === 'function') return { kind: 'function', node: binding.node, module: binding.scope.module, env: ctx.env };
+      if (binding.kind === 'function') return { kind: 'function', node: binding.node, module: binding.scope.module, env: binding.scope.parent === null ? binding.scope.module.env : ctx.env };
       const assignments = ctx.module.assignments.filter(item => item.left.name === node.name && f_binding(item.left, ctx) === binding);
       const initializer = binding.mutable && assignments.length ? assignments.at(-1).right : binding.node;
       let value = f_value(initializer, ctx, seen);
@@ -367,10 +378,13 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info })
   // 私有：归一 node 启动与选项，不把 --test 等参数当脚本目标。
   function f_drive(node, callee, ctx) {
     const method = callee.chain.at(-1);
-    if (!f_PROCESS_SOURCES.has(callee.source) || !f_DRIVERS.has(method)) return;
+    const hostField = callee.source === f_HOST_TERMINAL_SOURCE ? f_HOST_TERMINAL_FIELDS.get(method) : undefined;
+    if (!f_PROCESS_SOURCES.has(callee.source) && !hostField) return;
+    if (!f_DRIVERS.has(method) && !hostField) return;
     const record = drive => drives.push({ ...drive, node: ctx.origin || node, file: ctx.module.file, source: callee.source, selfPublicApi: callee.selfPublicApi === true });
-    let command = f_value(node.arguments[0], ctx), args;
-    if (method === 'exec' || method === 'execSync') {
+    const hostInput = hostField ? f_value(node.arguments[0], ctx) : undefined;
+    let command = hostField ? f_member(hostInput, hostField, ctx) : f_value(node.arguments[0], ctx), args;
+    if (method === 'exec' || method === 'execSync' || hostField) {
       const words = i_testCommandWords(command);
       if (!words) return;
       [command, ...args] = words;
@@ -381,7 +395,8 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info })
     else args = f_value(node.arguments[1], ctx);
     const second = f_value(node.arguments[1], ctx);
     const options = method === 'exec' || method === 'execSync' || second?.kind === 'object' ? second : f_value(node.arguments[2], ctx);
-    const cwd = f_member(options, 'cwd', ctx) || root;
+    // Codex 的 exec_command 以 workdir 指定命令的工作目录；ZCode 的 Bash 用宿主实例的目录，静态不可知时按仓库根。
+    const cwd = f_member(options, 'cwd', ctx) || f_member(hostInput, 'workdir', ctx) || root;
     if (typeof command !== 'string') return;
     if (!['node', 'node.exe'].includes(path.basename(command))) {
       if (['bash', 'sh', 'zsh', 'python', 'python3'].includes(path.basename(command)) && Array.isArray(args)) {

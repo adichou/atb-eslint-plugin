@@ -4,8 +4,10 @@
 // 非导出绑定不能使用 i_/t_；公开/t_ 导出需位于声明入口，默认导出、再导出与 CJS 同口径。
 // 返回对象的显式前缀须与句柄级别相符；测试内部句柄的 i_ 契约键可用于测试协作或模拟协议，
 // 对外 t_ 句柄不能泄露 i_ 成员。无前缀数据键随句柄，不参与级别核对。
+// 公开门面还追踪工厂返回值和对象展开：公开函数成员须定义于 main/exports 入口，内部协议对象不自动公开。
 // 方法注释仅核对已有级别标注是否矛盾；根 ESLint 配置继续按宿主入口识别。
 import path from 'node:path';
+import { i_checkFacadeMethods } from '../lib/facade-methods.mjs';
 import { i_entryFacesOf, i_minimatch, i_projectRootOf } from '../lib/attributions.mjs';
 
 const LEVEL_PREFIXES = ['i_', 't_'];
@@ -16,7 +18,7 @@ const COMMENT_TAGS = { filePrivate: '私有', internal: '内部', testOnly: '测
 export default {
  meta: {
  type: 'problem',
- docs: { description: '非导出方法必须以 f_ 开头（文件私有）；非导出绑定不得使用 i_/t_ 级别前缀；测试文件内部导出用 i_，对外测试导出用 t_；公开导出（含 default、类、解构、再导出与 CommonJS）须位于声明入口，根 ESLint 配置保留宿主入口身份；函数返回对象树中显式前缀键的级别须与函数同级或为 f_，无前缀键随句柄不核级，测试文件 i_ 契约键放行（返回面相干·读法 B）' },
+ docs: { description: '公开返回面的函数成员须定义于 main/exports 门面，追踪静态同包工厂、别名与展开；非导出方法必须以 f_ 开头（文件私有）；非导出绑定不得使用 i_/t_ 级别前缀；测试文件内部导出用 i_，对外测试导出用 t_；公开导出（含 default、类、解构、再导出与 CommonJS）须位于声明入口，根 ESLint 配置保留宿主入口身份；函数返回对象树中显式前缀键的级别须与函数同级或为 f_，无前缀键随句柄不核级，测试文件 i_ 契约键放行（返回面相干·读法 B）' },
  schema: [{
  type: 'object',
  properties: {
@@ -25,6 +27,7 @@ export default {
  additionalProperties: false,
  }],
  messages: {
+ publicMethodOffFace: "公开接口 '{{name}}' 定义于非门面文件 '{{file}}'，请在 package.json 声明的门面中显式定义公开方法，并调用内部协作接口",
  notFilePrivate: "非导出方法 '{{name}}' 必须以 f_ 开头（文件私有）：不在导出面的方法一律 f_ 前缀",
  wrongLocalLevel: "非导出绑定 '{{name}}' 使用了级别前缀（{{prefix}}_）：非导出局部是文件私有的——函数须 f_，数据无须前缀（i_/t_ 只用于导出面）",
  testExportLevel: "测试文件导出 '{{name}}' 必须以 i_（包内测试协作）或 t_（对外测试接口）开头，文件私有实现不得导出",
@@ -392,6 +395,7 @@ export default {
  }
  // 返回面相干驱动：全文件下行，函数级别在进入函数节点时重算。
  for (const stmt of programNode.body) walkLevels(stmt, 'f_', false);
+ if (!isTestFile) i_checkFacadeMethods(context, programNode, filename);
  },
  };
  },

@@ -28,7 +28,7 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 | --- | --- |
 | `atb/no-business-imports-in-lib` | 内部库的静态导入、再导出、动态导入与已识别的 require 共用实际目标检查；允许库内模块、Node 内置与声明的运行/可选/peer 依赖，库外本地目标、未声明依赖及未知目标明确报告；软链接、包自引用、标准条件导出与 imports 别名按实际身份处理 |
 | `atb/no-out-of-level-access` | 先禁止跨包文件路径引用和生产文件加载测试目录/可执行测试，再检查 f_ 跨文件、i_ 跨包与生产/测试跨侧访问、t_ 生产消费；跨包必须通过包名与 Node 入口加载，软链接按真实包归属判断。保留模块对象来源，普通返回值不传播接口身份；未知动态目标沿静态边界停止归因 |
-| `atb/no-wrong-access-level` | 非导出方法必须 f_；非导出绑定不得用 i_/t_ 前缀；测试内部导出用 i_、对外测试导出用 t_ 并登记入口；公开导出（含 default、类、解构、再导出与 CommonJS）必须位于 main/exports 声明入口，根 eslint.config.mjs 保留内置宿主入口身份，内部文件导出面用 i_；函数返回对象树中显式前缀键的级别须与函数同级或为 f_（无前缀键随句柄不核级）；注释对账：方法紧邻注释的级别标注（私有/内部/测试专用/外部）须与前缀及导出情况一致（缺失不报，原 no-wrong-access-comment 并入） |
+| `atb/no-wrong-access-level` | 非导出方法必须 f_；非导出绑定不得用 i_/t_ 前缀；测试内部导出用 i_、对外测试导出用 t_ 并登记入口；公开导出（含 default、类、解构、再导出与 CommonJS）必须位于 main/exports 声明入口，根 eslint.config.mjs 保留内置宿主入口身份，内部文件导出面用 i_；公开入口返回对象中的方法须定义于门面文件，禁止直接展开、返回或挂载非门面工厂的方法；函数返回对象树中显式前缀键的级别须与函数同级或为 f_（无前缀键随句柄不核级）；注释对账：方法紧邻注释的级别标注（私有/内部/测试专用/外部）须与前缀及导出情况一致（缺失不报，原 no-wrong-access-comment 并入） |
 | `atb/no-undeclared-dependencies-imports` | 未声明依赖三级判定链：dependencies(含 optional)→peerDependencies→开发路径文件（testDir、buildToolDir、根配置 eslint.config.mjs 三源并集）+devDependencies；本包自引用（specifier 包名 = 本包名）放行；不设 ignores，不支持忽略 |
 | `atb/no-import-cycles` | 按真实 AST 构建本包依赖图：相对路径、包名自引用、再导出和静态动态导入统一解析；字符串、注释与影子 require 不当作依赖；内容变更后缓存失效，成环报告完整链 |
 | `atb/no-unmocked-litenvi-in-test` | 测试直接使用需开关的 litenvi 门面时，helper 链内必须有 t_mock/t_install 装配与 t_unmock 复位 |
@@ -41,7 +41,7 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 | `atb/no-custom-timers-in-test` | 测试模拟时间统一使用 `lite-timer`；检查通用时钟注入、自制时钟调用、时钟接口替换及其他虚拟时钟启用 |
 | `atb/no-uncleanup-injection-in-test` | 持续故障注入不能丢弃移除句柄；once 注入按契约消费，不证明已执行清理 |
 | `atb/no-fake-page-interactions-in-test` | 禁止响应桩、写请求替代用户操作、force 强制操作和合成 click；按真实页面来源识别 |
-| `atb/no-undeclared-entry-in-test` | 按每个测试文件检查必需入口：bin 必须调用 package.json bin 或 hooksDir 的 hook JSON 声明的命令文件；export 必须导入 exports/main 声明的文件；config 仅允许实际读取已登记配置并对读取结果断言关键字段；ui 必须执行 uiTest.startup 并通过浏览器导航到 http://127.0.0.1:{port}/{index}（index 默认 /，端口可动态）。追踪实际调用的本地 helper，统一相对路径与包自引用的模块来源。export 允许本包公开子进程 API 自测；原生对照仅允许 litenvi-node 内置的 native-reference.test.mjs；启动本包 bin 始终按命令分区处理。 |
+| `atb/no-undeclared-entry-in-test` | 按每个测试文件检查必需入口：bin 必须调用 package.json bin 或 hooksDir 的 hook JSON 声明的命令文件；export 必须导入 exports/main 声明的文件；config 仅允许实际读取已登记配置并对读取结果断言关键字段；ui 必须执行 uiTest.startup 并通过浏览器导航到 http://127.0.0.1:{port}/{index}（index 默认 /，端口可动态）。追踪实际调用的本地 helper，统一相对路径与包自引用的模块来源。export 允许本包公开子进程 API 自测；原生对照仅允许 litenvi-node 内置的 native-reference.test.mjs；启动本包 bin 始终按命令分区处理。bin 还认可 Agent 经 lite-ai-agent 宿主实例的 Bash / exec_command 工具发起的命令（见下文）。 |
 | `atb/no-blacklist-module-imports` | 统一检查生产、测试与工具代码的原生文件、网络、进程、OS、定时器等模块加载；裸名与 node 前缀、子路径、再导出、常量动态 import、require/createRequire 别名及 getBuiltinModule 共用来源检查。仅内置 litenvi-node 必需的精确文件和模块权限，不开放项目例外配置 |
 | `atb/no-business-replacement-in-test` | 禁止测试通过 mock、赋值或 Object 写入替换本项目业务方法；环境装配数据可写 |
 | `atb/no-test-case-imports-in-test` | 禁止测试导入或再导出其他 .test.js/.mjs/.cjs 文件；普通 helper 可复用 |
@@ -131,6 +131,24 @@ export default [
 
 原生 `node:child_process`（含裸名）仅在具有 litenvi-node 包身份及公开入口结构的 `scripts/tests/export/native-reference.test.mjs` 内用于对照。普通项目采用同名文件不获权限，其他 litenvi 测试也不获原生进程权限；该文件仍须导入本包公开入口，本包 bin 启动和面外导入仍报告。
 
+### bin 中如何识别经宿主终端工具发起的命令
+
+模拟 Agent 的测试装配常常不直接 `spawn` 入口，而是把命令交给宿主：经 `litenvi-node/lite-ai-agent.mjs` 的 `initAdapter(...)` 取得宿主实例，再调用实例上的终端工具——ZCode 的 `Bash`（命令串在入参 `command`）或 Codex 的 `exec_command`（命令串在入参 `cmd`，工作目录可由 `workdir` 给出）。规则把这两种调用按 `exec` 的口径处理：命令串的首个命令词必须静态可读（写成模板字面量或字符串拼接，动态部分只能出现在首个命令词之后），再按它解析 bin 命令名或 `node <脚本>` 目标。
+
+```js
+let host;
+function f_host() { host ??= initAdapter({ protocol: 'zcode' }); return host; }
+export async function t_run(args) {
+  return f_host().Bash({ command: `my-cli list ${args.join(' ')}` }); // 首个命令词 my-cli 须在 package.json bin 声明
+}
+```
+
+实例上的其他工具（读写文件、补丁等）不发起命令，不计入入口；来源不是 lite-ai-agent 的同名方法也不计入。命令串完全来自参数、静态读不出首个命令词时不猜测执行结果，按缺少入口报告。
+
+### helper 分析的预算如何复用
+
+规则对每个测试文件的静态分析有步数预算（20 万步），超出时报「静态调用分析超过预算」。helper 模块顶层声明的函数，其闭包环境就是该模块自己的顶层环境，与调用方当时处在哪个函数、带什么参数无关；规则据此为它们使用固定的环境对象，所以同一个无参函数哪怕被几百处调用也只分析一次。带参数的函数仍按不同的参数分别分析。若仍遇到超出预算，优先检查 helper 里是否有函数体很长、又在每个用例里被带不同参数反复调用的链条。
+
 这些是静态分类约定，不能证明每条断言是否有效，也不会执行 `node -e` 等字符串载荷来推断其中的业务。
 
 ### config 分区
@@ -211,3 +229,13 @@ export default [
 检查覆盖静态 import、再导出、常量动态 import、require、module.require、标准 createRequire 及可确认的别名和 call/apply/bind 调用。支持稳定字符串、拼接/模板和来源明确的 path/URL 构造；createRequire 保留其实际解析基准。未知运行时目标仍沿既有静态边界停止归因，不宣称能够阻止所有动态加载，也不执行受检模块。包名入口的静态读取仅用于包/测试身份归因，不代替 Node 报告入口不存在、条件不匹配等加载错误。
 
 行为用例位于 scripts/tests/export/module-access.test.mjs，使用真实 Linter 与 lite-fs 内存包覆盖同包/跨包、软链接、条件入口、加载器、生产/测试边界及错误优先级。
+
+### 公开方法的定义位置
+
+`no-wrong-access-level` 使用所属包的 `package.json` 判断门面：有 `exports` 时解析子路径、条件和通配目标，没有时回退到 `main`。根 `eslint.config.mjs` 沿用宿主入口身份。此检测默认启用，不增加工厂参数。
+
+规则从公开导出出发，跟踪函数返回对象、`Object.freeze/seal`、同包静态导入、工厂调用、常量别名、解构、条件分支和对象展开。若一个公开函数成员实际定义于非门面文件，会在公开入口的相关表达式上报告 `publicMethodOffFace`，并显示定义文件。普通数据、没有流入公开面的协议对象和回调不会仅因没有前缀而报错。
+
+例如，内部工厂返回 `{ Bash() {} }`，门面直接 `return { ...i_createTools() }` 会报错。应改为内部提供 `i_bash`，门面显式定义 `Bash(input) { return execution.i_bash(input); }`。内部方法只是被公开方法调用时，其自身不会因此变成公开接口。
+
+这是静态检查，当前支持 ESM 及顶层 CommonJS 的静态 require/exports 赋值，不执行源码。跨包实现、动态路径、可变绑定的内容、运行时属性写入、原型/类实例、数组返回面及无法解析的依赖不推断；未知展开可能覆盖已有键时也不猜测。模块导出位置、跨包访问和加载错误仍由既有规则分别检查。

@@ -184,3 +184,115 @@ test('invalid：export 分区出现 spawn 驱动报告', async function test_inv
     assert.match(messages[0].message, /放错分区/, "invalid：export 分区出现 spawn 驱动报告：messages[0].message");
   } finally { fs.t_unmock(); }
 });
+
+// ---------- 宿主终端工具驱动的入口（REQ：Agent 经 lite-ai-agent 宿主实例发起终端命令） ----------
+// 夹具：helper 经 lite-ai-agent 的 initAdapter 取得宿主实例，再用实例上的终端工具发起命令。
+// 命令串是模板字面量，首个命令词静态可读；动态参数只出现在命令词之后。
+const f_HOST_HELPER = (method, field, extra = '') => [
+  "import { initAdapter } from 'litenvi-node/lite-ai-agent.mjs';",
+  'let host;',
+  'function f_host() {',
+  '  host ??= initAdapter({ protocol: "zcode" });',
+  '  return host;',
+  '}',
+  'export async function t_run(args) {',
+  `  const raw = await f_host().${method}({ ${field}: \`fixture-cli \${args.join(" ")}\`${extra} });`,
+  '  return raw;',
+  '}',
+].join('\n');
+const f_HOST_TEST = "import { t_run } from '../lib/host.mjs';\nawait t_run(['list']);\n";
+
+/** 场景：bin 分区——helper 经 lite-ai-agent 宿主实例的 Bash 工具执行 bin 命令名，命令串首个命令词静态可读，放行。 */
+test('valid：bin 分区经宿主 Bash 工具执行 bin 命令放行', async function test_valid_bin_分区经宿主_Bash_工具执行_bin_命令放行() {
+  const dir = f_fixture({ 'scripts/tests/lib/host.mjs': f_HOST_HELPER('Bash', 'command'), 'scripts/tests/bin/host.test.mjs': f_HOST_TEST });
+  try {
+    assert.deepEqual(await f_verify(dir, 'scripts/tests/bin/host.test.mjs', UI), [], '经宿主 Bash 执行 bin 命令应计入入口');
+  } finally { fs.t_unmock(); }
+});
+
+/** 场景：bin 分区——Codex 宿主的 exec_command 工具，命令串在入参 cmd，同样计入入口。 */
+test('valid：bin 分区经宿主 exec_command 工具执行 bin 命令放行', async function test_valid_bin_分区经宿主_exec_command_工具执行_bin_命令放行() {
+  const dir = f_fixture({ 'scripts/tests/lib/host.mjs': f_HOST_HELPER('exec_command', 'cmd', ", workdir: '/tmp'"), 'scripts/tests/bin/host.test.mjs': f_HOST_TEST });
+  try {
+    assert.deepEqual(await f_verify(dir, 'scripts/tests/bin/host.test.mjs', UI), [], '经宿主 exec_command 执行 bin 命令应计入入口');
+  } finally { fs.t_unmock(); }
+});
+
+/** 场景：bin 分区——宿主终端工具经 node 启动 bin 声明块之外的脚本，报告（与直接 spawn 同口径；
+ * 未声明的裸命令名与 exec 一样不提供入口证据，按缺少入口报告）。 */
+test('invalid：宿主终端工具执行非 bin 脚本报告', async function test_invalid_宿主终端工具执行非_bin_脚本报告() {
+  const dir = f_fixture({
+    'scripts/tests/lib/host.mjs': f_HOST_HELPER('Bash', 'command').replace('fixture-cli ${args.join(" ")}', 'node src/internal.mjs ${args.join(" ")}'),
+    'scripts/tests/bin/host.test.mjs': f_HOST_TEST,
+  });
+  try {
+    const messages = await f_verify(dir, 'scripts/tests/bin/host.test.mjs', UI);
+    assert.equal(messages.length, 1, "invalid：宿主终端工具执行非 bin 脚本报告：messages.length");
+    assert.equal(messages[0].messageId, 'undeclaredEntry', "invalid：宿主终端工具执行非 bin 脚本报告：messages[0].messageId");
+    const bare = f_fixture({
+      'scripts/tests/lib/host.mjs': f_HOST_HELPER('Bash', 'command').replace('fixture-cli ', 'other-cli '),
+      'scripts/tests/bin/host.test.mjs': f_HOST_TEST,
+    });
+    assert.deepEqual((await f_verify(bare, 'scripts/tests/bin/host.test.mjs', UI)).map(message => message.messageId), ['missingBinEntry'], '未声明的裸命令名不提供入口证据');
+  } finally { fs.t_unmock(); }
+});
+
+/** 场景：helper 里的模块顶层无参函数被很多处调用——只应分析一次，不因调用方参数不同而重复消耗预算。
+ * 夹具：测试文件 400 处以不同参数调用 t_run，t_run 调用模块顶层的无参函数 f_leaf，f_leaf 函数体很长。
+ * 若按调用方环境各建一份闭包，400 次重走 f_leaf 会超出静态分析预算并报错。 */
+test('valid：模块顶层无参函数多处调用不重复消耗预算', async function test_valid_模块顶层无参函数多处调用不重复消耗预算() {
+  const heavy = [
+    "import cp from 'node:child_process';",
+    'function f_leaf() {',
+    ...Array.from({ length: 400 }, (_, index) => `  const v${index} = ${index} + 1;`),
+    "  return cp.spawn('fixture-cli', ['list']);",
+    '}',
+    'export async function t_run(args) {',
+    '  return f_leaf();',
+    '}',
+  ].join('\n');
+  const calls = Array.from({ length: 400 }, (_, index) => `await t_run(['list', '${index}']);`).join('\n');
+  const dir = f_fixture({ 'scripts/tests/lib/heavy.mjs': heavy, 'scripts/tests/bin/heavy.test.mjs': `import { t_run } from '../lib/heavy.mjs';\n${calls}\n` });
+  try {
+    assert.deepEqual(await f_verify(dir, 'scripts/tests/bin/heavy.test.mjs', UI), [], '相同无参函数只分析一次，不应超出预算');
+  } finally { fs.t_unmock(); }
+});
+
+/** 场景：bin 分区——宿主终端工具的命令串完全来自参数，静态不可读，不猜测执行结果，按缺少入口报告。 */
+test('invalid：宿主终端工具命令串不可静态解析时按缺少入口报告', async function test_invalid_宿主终端工具命令串不可静态解析时按缺少入口报告() {
+  const dir = f_fixture({
+    'scripts/tests/lib/host.mjs': f_HOST_HELPER('Bash', 'command').replace('`fixture-cli ${args.join(" ")}`', 'args[0]'),
+    'scripts/tests/bin/host.test.mjs': f_HOST_TEST,
+  });
+  try {
+    const messages = await f_verify(dir, 'scripts/tests/bin/host.test.mjs', UI);
+    assert.equal(messages.length, 1, "invalid：宿主终端工具命令串不可静态解析时按缺少入口报告：messages.length");
+    assert.equal(messages[0].messageId, 'missingBinEntry', "invalid：宿主终端工具命令串不可静态解析时按缺少入口报告：messages[0].messageId");
+  } finally { fs.t_unmock(); }
+});
+
+/** 场景：bin 分区——宿主实例上只有终端工具（Bash / exec_command）发起命令；文件工具不算入口。 */
+test('invalid：宿主文件工具不计入入口', async function test_invalid_宿主文件工具不计入入口() {
+  const dir = f_fixture({
+    'scripts/tests/lib/host.mjs': f_HOST_HELPER('Write', 'file_path').replace('`fixture-cli ${args.join(" ")}`', "'/tmp/a.txt'").replace('{ file_path:', '{ file_path:'),
+    'scripts/tests/bin/host.test.mjs': f_HOST_TEST,
+  });
+  try {
+    const messages = await f_verify(dir, 'scripts/tests/bin/host.test.mjs', UI);
+    assert.equal(messages.length, 1, "invalid：宿主文件工具不计入入口：messages.length");
+    assert.equal(messages[0].messageId, 'missingBinEntry', "invalid：宿主文件工具不计入入口：messages[0].messageId");
+  } finally { fs.t_unmock(); }
+});
+
+/** 场景：bin 分区——同名方法出自其他模块，不是 lite-ai-agent 宿主实例，不计入入口。 */
+test('invalid：非宿主来源的同名方法不计入入口', async function test_invalid_非宿主来源的同名方法不计入入口() {
+  const dir = f_fixture({
+    'scripts/tests/lib/host.mjs': f_HOST_HELPER('Bash', 'command').replace("'litenvi-node/lite-ai-agent.mjs'", "'other-package/tools.mjs'").replace('initAdapter', 'createTools'),
+    'scripts/tests/bin/host.test.mjs': f_HOST_TEST,
+  });
+  try {
+    const messages = await f_verify(dir, 'scripts/tests/bin/host.test.mjs', UI);
+    assert.equal(messages.length, 1, "invalid：非宿主来源的同名方法不计入入口：messages.length");
+    assert.equal(messages[0].messageId, 'missingBinEntry', "invalid：非宿主来源的同名方法不计入入口：messages[0].messageId");
+  } finally { fs.t_unmock(); }
+});
