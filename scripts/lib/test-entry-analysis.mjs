@@ -7,10 +7,21 @@ import { i_projectRootOf } from './attributions.mjs';
 const f_FUNCTIONS = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
 const f_PROCESS_SOURCES = new Set(['node:child_process', 'child_process', 'litenvi-node/lite-child_process.mjs']);
 const f_DRIVERS = new Set(['spawn', 'spawnSync', 'exec', 'execSync', 'execFile', 'execFileSync', 'fork']);
+// 包管理器的交付命令（含 Windows 的 npm.cmd）：`pack`（打交付包）与 `install`（安装交付包，含 npm 官方别名
+// i / in / ins / isntall / add）算交付类用例，run / test / publish 等不算。
+const f_PACK_COMMANDS = new Set(['npm', 'npm.cmd']);
+const f_DELIVERY_SUBCOMMANDS = new Set(['pack', 'install', 'i', 'in', 'ins', 'isntall', 'add']);
 // 宿主终端工具：Agent 经 lite-ai-agent 的 initAdapter 实例发起终端命令的两个工具，值是命令串所在的入参字段。
 // 命令串按 exec 的口径解析（首个命令词须静态可读）；实例上的其他工具（读写文件、补丁等）不发起命令，不计入入口。
 const f_HOST_TERMINAL_SOURCE = 'litenvi-node/lite-ai-agent.mjs';
 const f_HOST_TERMINAL_FIELDS = new Map([['Bash', 'command'], ['exec_command', 'cmd']]);
+// 宿主文件与补丁工具：没有命令串，入参是工具参数对象；是否经宿主实例发起由规则结合调用链里的 initAdapter 判定。
+const f_HOST_FILE_TOOLS = new Set(['Write', 'Read', 'Edit', 'apply_patch']);
+
+// 内部：该调用是否为创建 lite-ai-agent 宿主实例（initAdapter）；宿主工具调用只在同一调用链见过它时才算入口。
+export function i_isHostAdapterInit(callee) {
+  return callee?.source === f_HOST_TERMINAL_SOURCE && callee.chain.at(-1) === 'initAdapter';
+}
 
 // 私有：仅枚举语法子节点，排除 ESLint 的父节点回链。
 function f_children(node) {
@@ -299,6 +310,12 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info, t
     const recur = child => f_value(child, ctx, seen);
     if (node.type === 'Literal') return node.value;
     if (node.type === 'AwaitExpression' || node.type === 'ChainExpression') return recur(node.argument || node.expression);
+    // 动态 import（await import('./helper.mjs')）：说明符静态可读时解析成该模块的命名空间对象，与静态的 `import * as m` 同值；
+    // 说明符动态可得时无从解析，不猜测。
+    if (node.type === 'ImportExpression') {
+      const specifier = recur(node.source);
+      return typeof specifier === 'string' ? f_importValue({ source: specifier, imported: '*', scope: { module: ctx.module } }, ctx) : undefined;
+    }
     if (f_FUNCTIONS.has(node.type)) {
       // 模块顶层声明的函数，闭包环境是该模块的顶层环境（与调用方当时所处无关），用固定对象让相同调用的分析可复用。
       const declaredAtTop = ctx.module.scopes.get(node)?.parent === null;
@@ -356,7 +373,14 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info, t
       return left !== undefined && right !== undefined ? left + right : undefined;
     }
     if (node.type === 'ArrayExpression') return node.elements.flatMap(item => item?.type === 'SpreadElement' ? recur(item.argument) || [undefined] : [recur(item)]);
-    if (node.type === 'ObjectExpression') return { kind: 'object', members: new Map(node.properties.filter(item => item.type === 'Property').map(item => [item.key.name ?? item.key.value, recur(item.value)])), spreads: node.properties.filter(item => item.type === 'SpreadElement').map(item => recur(item.argument)) };
+    if (node.type === 'ObjectExpression') {
+      // 取值器成员（get adapter() { return f_host(); }）的值按其函数体的返回值求值，否则成员只是一个函数，
+      // 经 `agent.adapter.tool()` 发起的调用会追不到宿主实例。
+      const memberValue = item => item.kind === 'get' && f_FUNCTIONS.has(item.value?.type)
+        ? f_return({ kind: 'function', node: item.value, module: ctx.module, env: ctx.env }, [], ctx, seen)
+        : recur(item.value);
+      return { kind: 'object', members: new Map(node.properties.filter(item => item.type === 'Property').map(item => [item.key.name ?? item.key.value, memberValue(item)])), spreads: node.properties.filter(item => item.type === 'SpreadElement').map(item => recur(item.argument)) };
+    }
     if (node.type === 'MemberExpression') {
       if (node.object.type === 'MetaProperty' && node.property.name === 'url') return pathToFileURL(ctx.module.file).href;
       if (node.object.type === 'MetaProperty' && node.property.name === 'dirname') return path.dirname(ctx.module.file);
@@ -440,14 +464,23 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info, t
   function f_drive(node, callee, ctx) {
     const method = callee.chain.at(-1);
     const hostField = callee.source === f_HOST_TERMINAL_SOURCE ? f_HOST_TERMINAL_FIELDS.get(method) : undefined;
-    if (!f_PROCESS_SOURCES.has(callee.source) && !hostField) return;
-    if (!f_DRIVERS.has(method) && !hostField) return;
-    const record = drive => drives.push({ ...drive, node: ctx.origin || node, file: ctx.module.file, source: callee.source, phase: ctx.phase, selfPublicApi: callee.selfPublicApi === true });
+    const hostTool = callee.source === f_HOST_TERMINAL_SOURCE && f_HOST_FILE_TOOLS.has(method);
+    if (!f_PROCESS_SOURCES.has(callee.source) && !hostField && !hostTool) return;
+    if (!f_DRIVERS.has(method) && !hostField && !hostTool) return;
+    // viaAdapter：这次调用的值是经求值模式从 initAdapter 的返回值一路取下来的（如取值器 get adapter()），
+    // 该路径不会把 initAdapter 调用记入 calls，规则据此认定「见过 initAdapter」。
+    const record = drive => drives.push({ ...drive, node: ctx.origin || node, file: ctx.module.file, source: callee.source, phase: ctx.phase, selfPublicApi: callee.selfPublicApi === true, host: !!(hostField || hostTool), viaAdapter: callee.chain?.includes('initAdapter') === true });
+    if (hostTool) { record({ mode: 'hostTool', head: method, target: null }); return; }
     const hostInput = hostField ? f_value(node.arguments[0], ctx) : undefined;
     let command = hostField ? f_member(hostInput, hostField, ctx) : f_value(node.arguments[0], ctx), args;
     if (method === 'exec' || method === 'execSync' || hostField) {
       const words = i_testCommandWords(command);
-      if (!words) return;
+      if (!words) {
+        // 宿主终端工具的命令串是被测输入而不是入口证据：含 shell 控制符、静态切不出词时仍记录这次宿主调用，
+        // 由规则按「经宿主实例发起」判定入口；命令具体是什么不再解析。
+        if (hostField) record({ mode: 'hostCommand', head: typeof command === 'string' ? command : null, target: null });
+        return;
+      }
       [command, ...args] = words;
     } else if (method === 'fork') {
       const values = f_value(node.arguments[1], ctx);
@@ -460,6 +493,11 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info, t
     const cwd = f_member(options, 'cwd', ctx) || f_member(hostInput, 'workdir', ctx) || root;
     if (typeof command !== 'string') return;
     if (!['node', 'node.exe'].includes(path.basename(command))) {
+      // 包管理器的交付命令：交付与安装由外部工具完成，本产品不提供对应入口；bin 分区按「交付类用例」单独认定。
+      if (f_PACK_COMMANDS.has(path.basename(command).toLowerCase()) && Array.isArray(args) && f_DELIVERY_SUBCOMMANDS.has(args[0])) {
+        record({ mode: 'pack', head: command, target: typeof cwd === 'string' ? path.resolve(cwd, command) : null, args });
+        return;
+      }
       if (['bash', 'sh', 'zsh', 'python', 'python3'].includes(path.basename(command)) && Array.isArray(args)) {
         const at = args.findIndex(arg => typeof arg === 'string' && !arg.startsWith('-'));
         const head = args[at];

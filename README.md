@@ -41,14 +41,14 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 | `atb/no-custom-timers-in-test` | 测试模拟时间统一使用 `lite-timer`；检查通用时钟注入、自制时钟调用、时钟接口替换及其他虚拟时钟启用 |
 | `atb/no-uncleanup-injection-in-test` | 每例的持续注入必须实际调用对应移除函数或由同生命周期的门面卸载清理；仅保存句柄无效，once 仍按契约消费 |
 | `atb/no-fake-page-interactions-in-test` | 禁止响应桩、写请求替代用户操作、force 强制操作和合成 click；按真实页面来源识别 |
-| `atb/no-undeclared-entry-in-test` | 按每个测试用例检查必需入口（含实际调用的 helper 与适用祖先 hook）：bin 必须调用 package.json bin 或 hooksDir 的 hook JSON 声明的命令文件；export 必须在本例实际使用 exports/main 声明的入口，文件仅有 import 不算本例证据；config 仅允许实际读取已登记配置并对读取结果断言关键字段；ui 必须执行 uiTest.startup 并通过浏览器导航到 http://127.0.0.1:{port}/{index}（index 默认 /，端口可动态）。追踪实际调用的本地 helper，统一相对路径与包自引用的模块来源。export 允许本包公开子进程 API 自测；原生对照仅允许 litenvi-node 内置的 native-reference.test.mjs；启动本包 bin 始终按命令分区处理。bin 还认可 Agent 经 lite-ai-agent 宿主实例的 Bash / exec_command 工具发起的命令（见下文）。 |
+| `atb/no-undeclared-entry-in-test` | 按每个测试用例检查必需入口（含实际调用的 helper 与适用祖先 hook）：bin 必须调用 package.json bin 或 hooksDir 的 hook JSON 声明的命令文件；export 必须在本例实际使用 exports/main 声明的入口，文件仅有 import 不算本例证据；config 仅允许实际读取已登记配置并对读取结果断言字段（逐例不限定字段，关键字段守护由约定守护用例按文件负责；登记范围含 packageJsonPath、eslint.config.mjs、hooksDir 配置，以及启用 skillsDir 后的一级技能目录下的 SKILL.md——技能守护用例按技能目录名命名，如 skills/litenvi-dev/SKILL.md → config/litenvi-dev.test.mjs，须对读到的原文断言，但不强制每个技能都有守护测试）；ui 必须执行 uiTest.startup 并通过浏览器导航到 http://127.0.0.1:{port}/{index}（index 默认 /，端口可动态）。追踪实际调用的本地 helper，统一相对路径与包自引用的模块来源。export 允许本包公开子进程 API 自测；原生对照仅允许 litenvi-node 内置的 native-reference.test.mjs；启动本包 bin 始终按命令分区处理。bin 还认可两类调用：一是交付类用例——经子进程执行 `npm pack`（打交付包）或 `npm install`（安装交付包，含 npm 官方别名 `i`、`in`、`ins`、`isntall`、`add`；只认这些子命令，`run`、`test`、`publish` 等不算）后检查产物或安装结果的用例，交付与安装由外部工具完成、本产品不提供对应入口，执行了这类命令就算走过入口，之后对结果的读取与断言由用例运行时保证；二是 Agent 经 lite-ai-agent 宿主实例发起的工具调用（见下文）：Bash / exec_command / Write / Read / Edit / apply_patch，只要同一用例的调用链里见过 initAdapter 就计入入口，不要求命令串是 bin 声明的命令，也不看 hooksDir 与 initAdapter 的 hooks 选项（命令有没有真的执行、钩子有没有真的拦住，由测试运行时的断言证明）。 |
 | `atb/no-blacklist-module-imports` | 统一检查生产、测试与工具代码的原生文件、网络、进程、OS、定时器等模块加载；裸名与 node 前缀、子路径、再导出、常量动态 import、require/createRequire 别名及 getBuiltinModule 共用来源检查。仅内置 litenvi-node 必需的精确文件和模块权限，不开放项目例外配置 |
 | `atb/no-business-replacement-in-test` | 禁止测试通过 mock、赋值或 Object 写入替换本项目业务方法；环境装配数据可写 |
 | `atb/no-test-case-imports-in-test` | 禁止测试导入或再导出其他 .test.js/.mjs/.cjs 文件；普通 helper 可复用 |
 | `atb/no-observation-data-write-in-test` | 禁止修改登记观察接口的返回数据，含副本、别名及共享引用；独立新数据可写 |
 | `atb/no-unreset-onRun-hooks-in-test` | 每例的命令 t_onRun 必须在本例或同生命周期清理中复位同一命令，追踪实际 helper 调用及返回的清理函数 |
 | `atb/no-unrestored-process-state-in-test` | 每例修改 process.env/argv/exitCode 后须在本例或适用 afterEach 恢复原值，兄弟用例或文件 after 不能代替本例恢复 |
-| `atb/no-missing-config-tests` | 关键配置文件必须有「真实读取 + 关键字段断言」的守护测试：锚定根配置 eslint.config.mjs（家族内置常量，无需 JSON parser），守护对象为根配置（关键字段 rules/plugins）、packageJsonPath 清单（缺省 package.json，关键字段 name/exports）及 hooksDir 下发现的 JSON（关键字段 hooks），不设自由守护清单入参；守护测试按约定命名（配置名去扩展名 + .test.mjs，如 package.json → package.test.mjs、manifest.json → manifest.test.mjs）在 testDir 树内递归定位，且须静态可解地真实读取仓库根该配置（import 说明符或 new URL(字面量, import.meta.url)、path.join(字面量…) 构造；支持常量绑定追踪）并有断言关键字段的 node:assert 调用（绑定归因，实际比较值来自对应配置，验证关键字段）；清单条目在仓库中不存在时不设该条要求 |
+| `atb/no-missing-config-tests` | 关键配置文件必须有「真实读取 + 关键字段断言」的守护测试：锚定根配置 eslint.config.mjs（家族内置常量，无需 JSON parser），守护对象为根配置（关键字段 rules/plugins）、packageJsonPath 清单（缺省 package.json，关键字段 name/exports）及 hooksDir 下发现的 JSON（关键字段 hooks），不设自由守护清单入参；守护测试按约定命名（配置名去扩展名 + .test.mjs，如 package.json → package.test.mjs、manifest.json → manifest.test.mjs）只在 testDir 的 config 目录内递归定位，其他分区的同名文件不算；且须静态可解地真实读取仓库根该配置（import 说明符或 new URL(字面量, import.meta.url)、path.join(字面量…) 构造；支持常量绑定追踪）并有断言关键字段的 node:assert 调用（绑定归因，实际比较值来自对应配置，验证关键字段）；清单条目在仓库中不存在时不设该条要求 |
 | `atb/no-unmanaged-js` | 受管路径封闭集合：被枚举到的 JS 不在 managedPaths 内即报（fail-loud） |
 | `atb/no-loose-dependency-specs` | package.json 版本政策：禁全部 dist-tag 浮动标签（registry 依赖须精确版本）；本地 file:/link: 来源不检——开发分支平级仓联调形态，main 分支合入前替换为正式版本属交付流程约束（看板需求承接） |
 | `atb/no-silent-catch` | 默认对生产、工具和测试启用：空或仅注释 catch 块，以及可确认 Promise 的空拒绝回调均报告；普通同名 catch 方法和未知返回值不猜测，无自动修复 |
@@ -131,19 +131,19 @@ export default [
 
 原生 `node:child_process`（含裸名）仅在具有 litenvi-node 包身份及公开入口结构的 `scripts/tests/export/native-reference.test.mjs` 内用于对照。普通项目采用同名文件不获权限，其他 litenvi 测试也不获原生进程权限；该文件仍须导入本包公开入口，本包 bin 启动和面外导入仍报告。
 
-### bin 中如何识别经宿主终端工具发起的命令
+### bin 中如何识别经宿主工具发起的调用
 
-模拟 Agent 的测试装配常常不直接 `spawn` 入口，而是把命令交给宿主：经 `litenvi-node/lite-ai-agent.mjs` 的 `initAdapter(...)` 取得宿主实例，再调用实例上的终端工具——ZCode 的 `Bash`（命令串在入参 `command`）或 Codex 的 `exec_command`（命令串在入参 `cmd`，工作目录可由 `workdir` 给出）。规则把这两种调用按 `exec` 的口径处理：命令串的首个命令词必须静态可读（写成模板字面量或字符串拼接，动态部分只能出现在首个命令词之后），再按它解析 bin 命令名或 `node <脚本>` 目标。
+模拟 Agent 的测试装配常常不直接 `spawn` 入口，而是把调用交给宿主：经 `litenvi-node/lite-ai-agent.mjs` 的 `initAdapter(...)` 取得宿主实例，再调用实例上的工具——终端工具 ZCode 的 `Bash`（命令串在入参 `command`）或 Codex 的 `exec_command`（命令串在入参 `cmd`，工作目录可由 `workdir` 给出），以及文件与补丁工具 `Write` / `Read` / `Edit` / `apply_patch`。
 
 ```js
 let host;
 function f_host() { host ??= initAdapter({ protocol: 'zcode' }); return host; }
 export async function t_run(args) {
-  return f_host().Bash({ command: `my-cli list ${args.join(' ')}` }); // 首个命令词 my-cli 须在 package.json bin 声明
+  return f_host().Bash({ command: `git commit -m "${args.join(' ')}"` }); // 命令串是被测输入，不要求是 bin 命令
 }
 ```
 
-实例上的其他工具（读写文件、补丁等）不发起命令，不计入入口；来源不是 lite-ai-agent 的同名方法也不计入。命令串完全来自参数、静态读不出首个命令词时不猜测执行结果，按缺少入口报告。
+bin 分区里，同一用例的调用链见过 `initAdapter(...)`、并调用了宿主实例的上述任一工具，就计入入口，不要求命令串是 bin 声明的命令。原因是这类用例测的往往是「宿主钩子对任意工具调用的拦截与放行」（例如拦截裸 `git commit`、放行只读的 `cat`），命令串本身就是被测输入，入口是「宿主工具调用 → 钩子」这条路径；命令有没有真的执行、钩子有没有真的拦住，由测试运行时的断言证明。规则不去读 hooks 配置，也不要求配置 `hooksDir`。调用链里没有 `initAdapter` 时，同名方法不能证明出自宿主实例，不计入入口；来源不是 lite-ai-agent 的同名方法同样不计入。ui 分区仍按 `uiTest.startup` 匹配命令串。
 
 ### helper 分析的预算如何复用
 

@@ -185,9 +185,9 @@ test('invalid：export 分区出现 spawn 驱动报告', async function test_inv
   } finally { fs.t_unmock(); }
 });
 
-// ---------- 宿主终端工具驱动的入口（REQ：Agent 经 lite-ai-agent 宿主实例发起终端命令） ----------
-// 夹具：helper 经 lite-ai-agent 的 initAdapter 取得宿主实例，再用实例上的终端工具发起命令。
-// 命令串是模板字面量，首个命令词静态可读；动态参数只出现在命令词之后。
+// ---------- 宿主工具驱动的入口（REQ：Agent 经 lite-ai-agent 宿主实例发起工具调用） ----------
+// 夹具：helper 经 lite-ai-agent 的 initAdapter 取得宿主实例，再用实例上的工具发起调用。
+// 终端工具的命令串是模板字面量，首个命令词静态可读；动态参数只出现在命令词之后。
 const f_HOST_HELPER = (method, field, extra = '') => [
   "import { initAdapter } from 'litenvi-node/lite-ai-agent.mjs';",
   'let host;',
@@ -218,22 +218,22 @@ test('valid：bin 分区经宿主 exec_command 工具执行 bin 命令放行', a
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：bin 分区——宿主终端工具经 node 启动 bin 声明块之外的脚本，报告（与直接 spawn 同口径；
- * 未声明的裸命令名与 exec 一样不提供入口证据，按缺少入口报告）。 */
-test('invalid：宿主终端工具执行非 bin 脚本报告', async function test_invalid_宿主终端工具执行非_bin_脚本报告() {
-  const dir = f_fixture({
+/** 场景：bin 分区——宿主终端工具执行非 bin 命令也算入口：命令串是被测输入（例如验证钩子拦截裸 git commit），
+ * 入口是「宿主工具调用 → 钩子」这条路径，不要求命令是 bin 声明的命令。 */
+test('valid：宿主终端工具执行非 bin 命令也计入入口', async function test_valid_宿主终端工具执行非_bin_命令也计入入口() {
+  const offBin = f_fixture({
     'scripts/tests/lib/host.mjs': f_HOST_HELPER('Bash', 'command').replace('fixture-cli ${args.join(" ")}', 'node src/internal.mjs ${args.join(" ")}'),
     'scripts/tests/bin/host.test.mjs': f_HOST_TEST,
   });
   try {
-    const messages = await f_verify(dir, 'scripts/tests/bin/host.test.mjs', UI);
-    assert.equal(messages.length, 1, "invalid：宿主终端工具执行非 bin 脚本报告：messages.length");
-    assert.equal(messages[0].messageId, 'undeclaredEntry', "invalid：宿主终端工具执行非 bin 脚本报告：messages[0].messageId");
+    assert.deepEqual(await f_verify(offBin, 'scripts/tests/bin/host.test.mjs', UI), [], '经宿主 Bash 执行非 bin 脚本也应计入入口');
     const bare = f_fixture({
       'scripts/tests/lib/host.mjs': f_HOST_HELPER('Bash', 'command').replace('fixture-cli ', 'other-cli '),
       'scripts/tests/bin/host.test.mjs': f_HOST_TEST,
     });
-    assert.deepEqual((await f_verify(bare, 'scripts/tests/bin/host.test.mjs', UI)).map(message => message.messageId), ['missingBinEntry'], '未声明的裸命令名不提供入口证据');
+    try {
+      assert.deepEqual(await f_verify(bare, 'scripts/tests/bin/host.test.mjs', UI), [], '未声明的裸命令名同样计入入口');
+    } finally { fs.t_unmock(); }
   } finally { fs.t_unmock(); }
 });
 
@@ -258,29 +258,226 @@ test('valid：模块顶层无参函数多处调用不重复消耗预算', async 
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：bin 分区——宿主终端工具的命令串完全来自参数，静态不可读，不猜测执行结果，按缺少入口报告。 */
-test('invalid：宿主终端工具命令串不可静态解析时按缺少入口报告', async function test_invalid_宿主终端工具命令串不可静态解析时按缺少入口报告() {
+/** 场景：bin 分区——宿主终端工具的命令串来自参数、静态读不出。命令串是被测输入而不是入口证据，
+ * bin 分区只要确认是经宿主实例发起就算入口，不再按「缺少入口」报告。 */
+test('valid：宿主终端工具命令串不可静态解析时仍计入入口', async function test_valid_宿主终端工具命令串不可静态解析时仍计入入口() {
   const dir = f_fixture({
     'scripts/tests/lib/host.mjs': f_HOST_HELPER('Bash', 'command').replace('`fixture-cli ${args.join(" ")}`', 'args[0]'),
     'scripts/tests/bin/host.test.mjs': f_HOST_TEST,
   });
   try {
-    const messages = await f_verify(dir, 'scripts/tests/bin/host.test.mjs', UI);
-    assert.equal(messages.length, 1, "invalid：宿主终端工具命令串不可静态解析时按缺少入口报告：messages.length");
-    assert.equal(messages[0].messageId, 'missingBinEntry', "invalid：宿主终端工具命令串不可静态解析时按缺少入口报告：messages[0].messageId");
+    assert.deepEqual(await f_verify(dir, 'scripts/tests/bin/host.test.mjs', UI), [], '命令串不可静态解析的宿主调用也应计入入口');
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：bin 分区——宿主实例上只有终端工具（Bash / exec_command）发起命令；文件工具不算入口。 */
-test('invalid：宿主文件工具不计入入口', async function test_invalid_宿主文件工具不计入入口() {
-  const dir = f_fixture({
-    'scripts/tests/lib/host.mjs': f_HOST_HELPER('Write', 'file_path').replace('`fixture-cli ${args.join(" ")}`', "'/tmp/a.txt'").replace('{ file_path:', '{ file_path:'),
-    'scripts/tests/bin/host.test.mjs': f_HOST_TEST,
-  });
+// ---------- 宿主文件与补丁工具（Write / Read / Edit / apply_patch）驱动的入口 ----------
+// 夹具：helper 经 lite-ai-agent 的 initAdapter 取得宿主实例，再调用实例上的文件工具（入参是路径，没有命令串）。
+const f_HOST_FILE_HELPER = method => f_HOST_HELPER(method, 'file_path').replace('`fixture-cli ${args.join(" ")}`', "'/tmp/a.txt'");
+
+/** 场景：bin 分区——调用链里有 initAdapter，并调用宿主实例的 Write / Read / Edit / apply_patch，计入入口。 */
+test('valid：bin 分区经宿主实例的文件工具计入入口', async function test_valid_bin_分区经宿主实例的文件工具计入入口() {
+  for (const method of ['Write', 'Read', 'Edit', 'apply_patch']) {
+    const dir = f_fixture({ 'scripts/tests/lib/host.mjs': f_HOST_FILE_HELPER(method), 'scripts/tests/bin/host.test.mjs': f_HOST_TEST });
+    try {
+      assert.deepEqual(await f_verify(dir, 'scripts/tests/bin/host.test.mjs', UI), [], `${method} 经 initAdapter 实例发起应计入入口`);
+    } finally { fs.t_unmock(); }
+  }
+});
+
+/** 场景：bin 分区——同名工具出自 lite-ai-agent，但调用链里没有 initAdapter，不能证明是宿主实例上的调用，按缺少入口报告。 */
+test('invalid：调用链没有 initAdapter 时宿主工具不计入入口', async function test_invalid_调用链没有_initAdapter_时宿主工具不计入入口() {
+  for (const helper of [f_HOST_FILE_HELPER('Write'), f_HOST_HELPER('Bash', 'command')]) {
+    const dir = f_fixture({
+      'scripts/tests/lib/host.mjs': helper.replace('host ??= initAdapter({ protocol: "zcode" });', 'host ??= tools;').replace("import { initAdapter } from 'litenvi-node/lite-ai-agent.mjs';", "import { tools } from 'litenvi-node/lite-ai-agent.mjs';"),
+      'scripts/tests/bin/host.test.mjs': f_HOST_TEST,
+    });
+    try {
+      const messages = await f_verify(dir, 'scripts/tests/bin/host.test.mjs', UI);
+      assert.equal(messages.length, 1, `invalid：调用链没有 initAdapter 时宿主工具不计入入口：messages.length（${helper.includes('Bash') ? 'Bash' : 'Write'}）`);
+      assert.equal(messages[0].messageId, 'missingBinEntry', "invalid：调用链没有 initAdapter 时宿主工具不计入入口：messages[0].messageId");
+    } finally { fs.t_unmock(); }
+  }
+});
+
+// 夹具：helper 经 initAdapter 取得宿主实例，但只是把实例返回，没有调用实例上的任何工具。
+const f_HOST_IDLE_HELPER = [
+  "import { initAdapter } from 'litenvi-node/lite-ai-agent.mjs';",
+  'let host;',
+  'function f_host() {',
+  '  host ??= initAdapter({ protocol: "zcode" });',
+  '  return host;',
+  '}',
+  'export async function t_run() {',
+  '  return f_host();',
+  '}',
+].join('\n');
+
+/** 场景：bin 分区——调用链里有 initAdapter，但只是创建了宿主实例，没有调用实例上的任何工具；
+ * 创建实例本身不构成入口证据（例如用例创建 mock Agent 后只做别的事），按缺少入口报告。 */
+test('invalid：只有 initAdapter 而没有工具调用不计入入口', async function test_invalid_只有_initAdapter_而没有工具调用不计入入口() {
+  const dir = f_fixture({ 'scripts/tests/lib/host.mjs': f_HOST_IDLE_HELPER, 'scripts/tests/bin/host.test.mjs': f_HOST_TEST });
   try {
     const messages = await f_verify(dir, 'scripts/tests/bin/host.test.mjs', UI);
-    assert.equal(messages.length, 1, "invalid：宿主文件工具不计入入口：messages.length");
-    assert.equal(messages[0].messageId, 'missingBinEntry', "invalid：宿主文件工具不计入入口：messages[0].messageId");
+    assert.equal(messages.length, 1, "invalid：只有 initAdapter 而没有工具调用不计入入口：messages.length");
+    assert.equal(messages[0].messageId, 'missingBinEntry', "invalid：只有 initAdapter 而没有工具调用不计入入口：messages[0].messageId");
+  } finally { fs.t_unmock(); }
+});
+
+/** 场景：bin 分区——经子进程执行 `npm pack`（打交付包）或 `npm install` 及其别名 `i` / `add`（安装交付包）后检查结果的用例：
+ * 交付与安装由外部工具完成，本产品不提供对应入口，执行了这类命令就算走过入口。spawnSync、execFile、spawn 三种驱动都认。 */
+test('valid：bin 分区执行 npm pack / npm install 计入入口', async function test_valid_bin_分区执行_npm_pack_或_install_计入入口() {
+  for (const drive of [
+    "cp.spawnSync('npm', ['pack', '--json', '--pack-destination', '/mock/out']);",
+    "cp.execFile('npm', ['pack']);",
+    "cp.spawnSync('npm', ['install', '-g', '/mock/pkg', '--prefix', '/mock/prefix']);",
+    "cp.spawn('npm', ['install', '-g', '/mock/pkg']);",
+    "cp.spawnSync('npm', ['i', '-g', '/mock/pkg']);",
+    "cp.spawnSync('npm', ['add', '-g', '/mock/pkg']);",
+  ]) {
+    const dir = f_fixture({
+      'scripts/tests/bin/pack.test.mjs': `import cp from 'node:child_process';\nconst r = ${drive}\nexport const t_x = r;\n`,
+    });
+    try {
+      assert.deepEqual(await f_verify(dir, 'scripts/tests/bin/pack.test.mjs', UI), [], `执行 ${drive.slice(0, 40)} 应计入入口`);
+    } finally { fs.t_unmock(); }
+  }
+});
+
+/** 场景：bin 分区——包管理器的其他子命令不是交付（run / test 等），不提供入口证据。 */
+test('invalid：npm 的非交付子命令不计入入口', async function test_invalid_npm_的非交付子命令不计入入口() {
+  for (const subcommand of ['run build', 'test', 'publish']) {
+    const dir = f_fixture({
+      'scripts/tests/bin/other.test.mjs': `import cp from 'node:child_process';\nconst r = cp.spawnSync('npm', [${subcommand.split(' ').map(word => `'${word}'`).join(', ')}]);\nexport const t_x = r;\n`,
+    });
+    try {
+      const messages = await f_verify(dir, 'scripts/tests/bin/other.test.mjs', UI);
+      assert.equal(messages.length, 1, `invalid：npm ${subcommand} 不计入入口：messages.length`);
+      assert.equal(messages[0].messageId, 'missingBinEntry', `invalid：npm ${subcommand} 不计入入口：messages[0].messageId`);
+    } finally { fs.t_unmock(); }
+  }
+});
+
+// 夹具：helper 返回带取值器的对象，取值器懒创建宿主实例；测试经 agent.adapter 直接调用实例工具。
+const f_HOST_GETTER_HELPER = [
+  "import { initAdapter } from 'litenvi-node/lite-ai-agent.mjs';",
+  'let host;',
+  'function f_host() {',
+  '  host ??= initAdapter({ protocol: "codex" });',
+  '  return host;',
+  '}',
+  'export function t_agent() {',
+  '  return Object.freeze({ projectRoot: "/mock/project", get adapter() { return f_host(); } });',
+  '}',
+].join('\n');
+const f_HOST_GETTER_TEST = "import { t_agent } from '../lib/host.mjs';\nconst agent = t_agent();\nconst first = await agent.adapter.exec_command({ cmd: 'node -e \"setTimeout(() => {}, 5000)\"', yield_time_ms: 10 });\nawait agent.adapter.write_stdin({ session_id: first.session_id, chars: '\\u0003' });\n";
+
+/** 场景：bin 分区——宿主终端工具的命令串含 shell 控制符（如箭头函数的 =>、&&、|），静态切不出命令词。
+ * 命令串是被测输入而不是入口证据，只要是经宿主实例发起就算入口，不因控制符放弃记录。 */
+test('valid：宿主终端工具命令含 shell 控制符仍计入入口', async function test_valid_宿主终端工具命令含_shell_控制符仍计入入口() {
+  for (const command of ['node -e "setTimeout(() => {}, 5000)"', 'echo a && echo b', 'cat x | grep y', 'echo a; echo b']) {
+    const dir = f_fixture({
+      'scripts/tests/lib/host.mjs': f_HOST_HELPER('Bash', 'command').replace(/\{ command:.*\}/, `{ command: '${command}' }`),
+      'scripts/tests/bin/host.test.mjs': f_HOST_TEST,
+    });
+    try {
+      assert.deepEqual(await f_verify(dir, 'scripts/tests/bin/host.test.mjs', UI), [], `命令含控制符也应计入入口：${command}`);
+    } finally { fs.t_unmock(); }
+  }
+});
+
+/** 场景：bin 分区——宿主实例经对象上的取值器取得（get adapter() { return f_host(); }），测试直接调用 agent.adapter 上的工具。
+ * 取值器的值应按其返回值求值，这样调用链能追到 initAdapter。 */
+test('valid：经取值器取得的宿主实例上的工具调用计入入口', async function test_valid_经取值器取得的宿主实例上的工具调用计入入口() {
+  const dir = f_fixture({ 'scripts/tests/lib/host.mjs': f_HOST_GETTER_HELPER, 'scripts/tests/bin/host.test.mjs': f_HOST_GETTER_TEST });
+  try {
+    assert.deepEqual(await f_verify(dir, 'scripts/tests/bin/host.test.mjs', UI), [], '经取值器取得的宿主实例上的工具调用应计入入口');
+  } finally { fs.t_unmock(); }
+});
+
+/** 场景：ui 分区——宿主终端命令含 shell 控制符时没有可匹配的启动命令，仍按缺少启动调用报告，不被宿主判定带过。 */
+test('invalid：ui 分区宿主终端命令含控制符不计入启动', async function test_invalid_ui_分区宿主终端命令含控制符不计入启动() {
+  const dir = f_fixture({
+    'scripts/tests/lib/host.mjs': f_HOST_HELPER('Bash', 'command').replace(/\{ command:.*\}/, "{ command: 'node src/cli.mjs serve && echo ok' }"),
+    'scripts/tests/ui/host.test.mjs': f_HOST_TEST,
+  });
+  try {
+    const messages = await f_verify(dir, 'scripts/tests/ui/host.test.mjs', UI);
+    assert.equal(messages.length, 1, "invalid：ui 分区宿主终端命令含控制符不计入启动：messages.length");
+    assert.equal(messages[0].messageId, 'missingStartupCall', "invalid：ui 分区宿主终端命令含控制符不计入启动：messages[0].messageId");
+  } finally { fs.t_unmock(); }
+});
+
+/** 场景：ui 分区——用例经动态 import 取得本地 helper，再由 helper 启动服务并访问首页。
+ * 说明符是静态字符串时，动态 import 应解析成模块命名空间，调用链能追进 helper。 */
+test('valid：ui 分区经动态 import 的本地 helper 启动并导航放行', async function test_valid_ui_分区经动态_import_的本地_helper_启动并导航放行() {
+  const dir = f_fixture({
+    'scripts/tests/lib/page.mjs': "import cp from 'node:child_process';\nimport { chromium } from 'playwright';\nexport async function t_open() {\n  const c = cp.spawn('node', ['src/cli.mjs', 'serve']);\n  const browser = await chromium.launch();\n  const page = await browser.newPage();\n  await page.goto('http://127.0.0.1:8888/');\n  return { c, page };\n}\n",
+    'scripts/tests/ui/dynamic.test.mjs': "const { t_open } = await import('../lib/page.mjs');\nawait t_open();\n",
+  });
+  try {
+    assert.deepEqual(await f_verify(dir, 'scripts/tests/ui/dynamic.test.mjs', UI), [], '动态 import 的 helper 应能追进');
+    const namespace = f_fixture({
+      'scripts/tests/lib/page.mjs': "import cp from 'node:child_process';\nimport { chromium } from 'playwright';\nexport async function t_open() {\n  const c = cp.spawn('node', ['src/cli.mjs', 'serve']);\n  const browser = await chromium.launch();\n  const page = await browser.newPage();\n  await page.goto('http://127.0.0.1:8888/');\n  return { c, page };\n}\n",
+      'scripts/tests/ui/dynamic.test.mjs': "const page = await import('../lib/page.mjs');\nawait page.t_open();\n",
+    });
+    try {
+      assert.deepEqual(await f_verify(namespace, 'scripts/tests/ui/dynamic.test.mjs', UI), [], '命名空间形式调用同样应能追进');
+    } finally { fs.t_unmock(); }
+  } finally { fs.t_unmock(); }
+});
+
+/** 场景：ui 分区——某条用例既没启动服务也没有任何页面调用时，报告应落在这条用例的声明行，
+ * 带上行号便于定位，而不是落在整个文件的根节点。 */
+test('invalid：缺少启动调用时报告定位到用例声明行', async function test_invalid_缺少启动调用时报告定位到用例声明行() {
+  const dir = f_fixture({
+    'scripts/tests/ui/idle.test.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\ntest('只做断言没有启动服务', async function test_只做断言没有启动服务() {\n  assert.equal(1, 1);\n});\n",
+  });
+  try {
+    const messages = await f_verify(dir, 'scripts/tests/ui/idle.test.mjs', UI);
+    assert.equal(messages.length, 1, "invalid：缺少启动调用时报告定位到用例声明行：messages.length");
+    assert.equal(messages[0].messageId, 'missingStartupCall', "invalid：缺少启动调用时报告定位到用例声明行：messages[0].messageId");
+    assert.equal(messages[0].line, 3, '报告应落在用例声明所在行');
+  } finally { fs.t_unmock(); }
+});
+
+// ---------- 技能文件作为 config 分区可测配置（skillsDir） ----------
+// 夹具：技能文件 skills/<name>/SKILL.md；守护用例 scripts/tests/config/<name>.test.mjs 真实读取并对原文断言。
+const f_SKILL_GUARD = "import assert from 'node:assert/strict';\nimport fs from 'node:fs';\nconst skill = fs.readFileSync(new URL('../../../skills/litenvi-dev/SKILL.md', import.meta.url), 'utf8');\nassert.match(skill, /code-ref-js/);\n";
+
+/** 场景：config 分区——启用 skillsDir 后，按技能目录名命名的守护用例读取该技能文件并断言原文，放行。 */
+test('valid：config 分区的技能守护用例读取 SKILL.md 并断言放行', async function test_valid_config_分区的技能守护用例读取_SKILL_md_并断言放行() {
+  const dir = f_fixture({
+    'skills/litenvi-dev/SKILL.md': '# 开发技能\n登记用例用 code-ref-js 引用块。\n',
+    'scripts/tests/config/litenvi-dev.test.mjs': f_SKILL_GUARD,
+  });
+  try {
+    assert.deepEqual(await f_verify(dir, 'scripts/tests/config/litenvi-dev.test.mjs', { ...UI, skillsDir: 'skills' }), [], '技能守护用例应放行');
+  } finally { fs.t_unmock(); }
+});
+
+/** 场景：config 分区——未启用 skillsDir 时技能文件不是登记配置，同名用例按「只能测试已登记配置」报告。 */
+test('invalid：未启用 skillsDir 时技能守护用例报告', async function test_invalid_未启用_skillsDir_时技能守护用例报告() {
+  const dir = f_fixture({
+    'skills/litenvi-dev/SKILL.md': '# 开发技能\n',
+    'scripts/tests/config/litenvi-dev.test.mjs': f_SKILL_GUARD,
+  });
+  try {
+    const messages = await f_verify(dir, 'scripts/tests/config/litenvi-dev.test.mjs', UI);
+    assert.equal(messages.length, 1, "invalid：未启用 skillsDir 时技能守护用例报告：messages.length");
+    assert.equal(messages[0].messageId, 'undeclaredConfigTest', "invalid：未启用 skillsDir 时技能守护用例报告：messages[0].messageId");
+  } finally { fs.t_unmock(); }
+});
+
+/** 场景：config 分区——技能守护用例只读取不断言，仍按缺字段断言报告（对原文的断言是必须的）。 */
+test('invalid：技能守护用例只读不断言报告', async function test_invalid_技能守护用例只读不断言报告() {
+  const dir = f_fixture({
+    'skills/litenvi-dev/SKILL.md': '# 开发技能\n',
+    'scripts/tests/config/litenvi-dev.test.mjs': "import fs from 'node:fs';\nconst skill = fs.readFileSync(new URL('../../../skills/litenvi-dev/SKILL.md', import.meta.url), 'utf8');\n",
+  });
+  try {
+    const messages = await f_verify(dir, 'scripts/tests/config/litenvi-dev.test.mjs', { ...UI, skillsDir: 'skills' });
+    assert.equal(messages.length, 1, "invalid：技能守护用例只读不断言报告：messages.length");
+    assert.equal(messages[0].messageId, 'configTestNoFieldAssertion', "invalid：技能守护用例只读不断言报告：messages[0].messageId");
   } finally { fs.t_unmock(); }
 });
 

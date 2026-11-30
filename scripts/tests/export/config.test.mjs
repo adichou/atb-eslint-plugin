@@ -33,8 +33,8 @@ beforeEach(() => {
     'scripts/tests/export/config.test.mjs': "const f_configs = ['package.json', 'eslint.config.mjs'];\n",
     // 配置守护规则的证据面：假仓库作为「最佳模板仓库」自带两个守护测试（真实读取 + 字段断言），
     // 依赖链用例不被配置守护块干扰。
-    'scripts/tests/export/package.test.mjs': "import assert from 'node:assert/strict';\nimport fs from 'node:fs';\nconst m = JSON.parse(fs.readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));\nassert.equal(m.name, 'atb-eslint-plugin');\nassert.ok(Object.hasOwn(m.exports, '.'));\n",
-    'scripts/tests/export/eslint.config.test.mjs': "import assert from 'node:assert/strict';\nimport cfg from '../../../eslint.config.mjs';\nassert.ok(cfg.plugins !== undefined, 'plugins 在位');\n",
+    'scripts/tests/config/package.test.mjs': "import assert from 'node:assert/strict';\nimport fs from 'node:fs';\nconst m = JSON.parse(fs.readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));\nassert.equal(m.name, 'atb-eslint-plugin');\nassert.ok(Object.hasOwn(m.exports, '.'));\n",
+    'scripts/tests/config/eslint.config.test.mjs': "import assert from 'node:assert/strict';\nimport cfg from '../../../eslint.config.mjs';\nassert.ok(cfg.plugins !== undefined, 'plugins 在位');\n",
   });
 });
 

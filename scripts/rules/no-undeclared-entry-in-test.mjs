@@ -6,7 +6,7 @@ import { i_projectRootOf } from '../lib/attributions.mjs';
 import { i_hookEntries } from '../lib/hook-entries.mjs';
 import { i_builtinModuleAllows } from '../lib/test-module-exceptions.mjs';
 import { i_configEntries, i_configTestName, i_configTestEvidence } from '../lib/config-test-analysis.mjs';
-import { i_testEntryManifest, i_testCommandWords, i_resolveTestModule, i_isTestImportEntry, i_analyzeTestEntries } from '../lib/test-entry-analysis.mjs';
+import { i_testEntryManifest, i_testCommandWords, i_resolveTestModule, i_isTestImportEntry, i_analyzeTestEntries, i_isHostAdapterInit } from '../lib/test-entry-analysis.mjs';
 
 // 私有：路径包含关系按完整目录段判定。
 function f_inside(root, file) {
@@ -32,6 +32,7 @@ export default {
       properties: {
         testDir: { type: 'string' },
         hooksDir: { type: 'string' },
+        skillsDir: { type: 'string' },
         packageJsonPath: { type: 'string' },
         uiTest: {
           type: ['object', 'null'],
@@ -43,9 +44,9 @@ export default {
     }],
     messages: {
       testOutsidePartitions: "测试文件 '{{file}}' 不在测试分区（bin/export/ui/config）内：每篇测试必须归入一个分区声明所测业务",
-      undeclaredConfigTest: 'config 分区只能测试已登记的 packageJsonPath、eslint.config.mjs 或 hooksDir 配置，文件名须采用对应的约定守护名',
+      undeclaredConfigTest: 'config 分区只能测试已登记的 packageJsonPath、eslint.config.mjs、hooksDir 配置或 skillsDir 下的技能文件，文件名须采用对应的约定守护名',
       configTestNoRead: 'config 分区测试必须实际导入或通过已绑定的 fs API 读取对应配置；路径字符串、未调用函数和假读取对象不算证据',
-      configTestNoFieldAssertion: 'config 分区测试必须用 node:assert 对真实配置读取结果断言关键字段，假对象与断言说明文本不能代替',
+      configTestNoFieldAssertion: 'config 分区测试必须用 node:assert 对真实配置读取结果断言字段（逐例不限定字段，关键字段由约定守护用例负责），假对象与断言说明文本不能代替',
       undeclaredEntry: "bin 分区测试的驱动目标 '{{file}}' 不在 package.json bin 声明块或 hooksDir 的 hook 命令声明中",
       unresolvableEntry: '进程驱动的脚本目标无法静态解析，请改为明确路径常量以便入口核验',
       importOffExportFace: "export 分区测试 import 的 '{{file}}' 不在 package.json exports/main 声明面：导出 API 业务测试只能经声明面文件测试",
@@ -99,8 +100,11 @@ export default {
         if (partition === 'config') {
           const entries = i_configEntries(root, options).filter(entry => i_configTestName(entry.config) === path.basename(filename));
           if (!entries.length) { report('undeclaredConfigTest'); return; }
-          const evidence = entries.map(entry => i_configTestEvidence(filename, path.resolve(root, entry.config), entry.fields, context.languageOptions.parser, context.sourceCode.text, root, testCase));
-          if (!evidence.some(item => item.read && item.fieldAssert)) report(evidence.some(item => item.read) ? 'configTestNoFieldAssertion' : 'configTestNoRead');
+          const evidence = entries.map(entry => ({ fields: entry.fields, ...i_configTestEvidence(filename, path.resolve(root, entry.config), entry.fields, context.languageOptions.parser, context.sourceCode.text, root, testCase) }));
+          // 逐例只要求对真实读取结果断言字段；关键字段（entry.fields）由守护用例按文件级负责（no-missing-config-tests）。
+          // 技能文件没有固定关键字段（fields 为空）：文件级也只要求对读到的原文有断言。
+          const asserted = item => testCase ? item.assertOrigin : item.fieldAssert || !item.fields.length && item.assertOrigin;
+          if (!evidence.some(item => item.read && asserted(item))) report(evidence.some(item => item.read) ? 'configTestNoFieldAssertion' : 'configTestNoRead');
           return;
         }
         const startup = uiEnabled ? i_testCommandWords(ui.startup) || [] : [];
@@ -135,24 +139,37 @@ export default {
         }
         let found = false;
         const mismatches = [];
+        // 宿主工具（终端 Bash / exec_command 与文件 Write / Read / Edit / apply_patch）只证明出自 lite-ai-agent；
+        // 同一用例的调用链里见过 initAdapter 才认定是宿主实例上的调用。遍历模式下 initAdapter 调用会记入 calls；
+        // 取值器等求值模式路径不记 calls，但驱动的值链自带 initAdapter（viaAdapter）。
+        const hostReady = drive => !drive.host || drive.viaAdapter || evidence.calls.some(call => i_isHostAdapterInit(call.callee));
         for (const drive of evidence.drives) {
+          // 宿主终端工具的命令串是被测输入：bin 分区里只要是经宿主实例发起的调用就算入口，不按命令模式（裸命令等）提前排除。
+          if (drive.host && partition === 'bin') { if (drive.phase !== 'cleanup' && hostReady(drive)) found = true; continue; }
+          // 宿主终端调用含 shell 控制符、命令串未解析：bin 分区已按宿主发起判定；ui 分区没有可匹配的启动命令，不参与判定。
+          if (drive.mode === 'hostCommand') continue;
+          // 交付类用例：交付包由 `npm pack` 生成、命令由 `npm install` 安装，本产品不提供对应入口；bin 分区里执行了
+          // 这类命令就算走过入口，之后对产物与安装结果的读取与断言由用例运行时保证。其他分区不认。
+          if (drive.mode === 'pack') { if (partition === 'bin' && drive.phase !== 'cleanup') found = true; continue; }
           // 内联脚本可用于测试进程装配，但不能充当清单文件或服务启动的正向证据。
           if (drive.mode === 'inline' || drive.mode === 'command') continue;
+          if (drive.mode === 'hostTool') { if (drive.phase !== 'cleanup' && hostReady(drive)) found = true; continue; }
           if (!drive.target) { report('unresolvableEntry', {}, drive.node); continue; }
           if (partition === 'bin') {
             if (info.scriptEntries.has(drive.target)) { if (drive.phase !== 'cleanup') found = true; }
             else if (!f_inside(testDir, drive.target)) report('undeclaredEntry', { file: drive.head }, drive.node);
-          } else if (drive.phase !== 'cleanup' && drive.target === startupFile && startup.slice(1).every((word, index) => drive.args?.[index + 1] === word)) found = true;
+          } else if (drive.phase !== 'cleanup' && hostReady(drive) && drive.target === startupFile && startup.slice(1).every((word, index) => drive.args?.[index + 1] === word)) found = true;
           else mismatches.push(drive);
         }
         if (partition === 'bin') {
           if (!found && !reported && !testCase?.container) report('missingBinEntry');
           return;
         }
-        if (!found && !reported && !testCase?.container) report(mismatches.length ? 'driveOffStartup' : 'missingStartupCall', { startup: ui.startup }, mismatches[0]?.node || node);
+        // 没有可定位的调用节点时，把报告落到这条用例的声明处，而不是整个文件的根节点——否则诊断不带用例名与行号，难以定位。
+        if (!found && !reported && !testCase?.container) report(mismatches.length ? 'driveOffStartup' : 'missingStartupCall', { startup: ui.startup }, mismatches[0]?.node || testCase?.node || node);
         if (!evidence.navigations.some(item => item.phase !== 'cleanup' && f_matchesIndex(item.url, index)) && !reported && !testCase?.container) {
           const navigation = evidence.navigations[0];
-          report(navigation ? 'invalidIndexNavigation' : 'missingIndexNavigation', { index, url: String(navigation?.url ?? '无法静态解析') }, navigation?.node || node);
+          report(navigation ? 'invalidIndexNavigation' : 'missingIndexNavigation', { index, url: String(navigation?.url ?? '无法静态解析') }, navigation?.node || testCase?.node || node);
         }
         }
       },

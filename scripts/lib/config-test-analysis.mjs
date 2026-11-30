@@ -9,19 +9,41 @@ const f_ASSERT = new Set(['node:assert', 'node:assert/strict']);
 const f_FS = new Set(['node:fs', 'fs', 'node:fs/promises', 'fs/promises', 'litenvi-node/lite-fs.mjs']);
 const f_FUNCTIONS = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
 
-// 内部：配置登记来自既有清单、根 ESLint 配置与明确指定的 hook 目录。
-export function i_configEntries(root, { packageJsonPath = 'package.json', hooksDir = '' } = {}) {
+// 内部：配置登记来自既有清单、根 ESLint 配置、明确指定的 hook 目录与技能目录。
+// 技能文件（skillsDir 下的 */SKILL.md）是交付给 Agent 的配置，只供 config 分区承放对它的守护用例，
+// 不强制每个技能都有守护测试（guard: false），no-missing-config-tests 不为它们提要求。
+export function i_configEntries(root, { packageJsonPath = 'package.json', hooksDir = '', skillsDir = '' } = {}) {
   if (path.isAbsolute(packageJsonPath) || path.relative(root, path.resolve(root, packageJsonPath)).startsWith('..')) throw new Error('packageJsonPath 必须是相对包根的相对路径，不能越界');
   return [
     { config: packageJsonPath, fields: ['name', 'exports'] },
     { config: 'eslint.config.mjs', fields: ['rules', 'plugins'] },
     ...i_hookEntries(root, hooksDir).configs,
+    ...f_skillEntries(root, skillsDir),
   ].filter(entry => fs.existsSync(path.resolve(root, entry.config)));
 }
 
-// 内部：配置对应的约定守护测试名称。
+// 私有：skillsDir 缺省关闭；只登记一级技能目录下的 SKILL.md，不递归。
+function f_skillEntries(root, skillsDir) {
+  if (!skillsDir) return [];
+  const directory = path.resolve(root, skillsDir);
+  if (path.isAbsolute(skillsDir) || !f_inside(root, directory) || directory === root) throw new Error('skillsDir 必须是项目内的相对目录，不能是绝对路径、项目根或越界路径');
+  if (!fs.existsSync(directory)) return [];
+  return fs.readdirSync(directory, { withFileTypes: true })
+    .filter(entry => entry.isDirectory() && !entry.name.startsWith('.'))
+    .filter(entry => fs.existsSync(path.join(directory, entry.name, 'SKILL.md')))
+    .map(entry => ({ config: `${skillsDir}/${entry.name}/SKILL.md`, fields: [], guard: false }));
+}
+
+// 私有：目录包含关系以完整目录段判定。
+function f_inside(root, file) {
+  const relative = path.relative(root, file);
+  return relative === '' || (!path.isAbsolute(relative) && relative !== '..' && !relative.startsWith(`..${path.sep}`));
+}
+
+// 内部：配置对应的约定守护测试名称；技能文件按所在技能目录命名（skills/<name>/SKILL.md → <name>.test.mjs），避免多个技能撞名。
 export function i_configTestName(config) {
   const base = path.basename(config);
+  if (base === 'SKILL.md') return `${path.basename(path.dirname(config))}.test.mjs`;
   return `${base.slice(0, base.lastIndexOf('.'))}.test.mjs`;
 }
 
@@ -32,7 +54,7 @@ function f_children(node) {
 
 // 内部：核验配置实际读取结果是否参与了 node:assert 的关键字段断言。
 export function i_configTestEvidence(testFile, configPath, fields, parser, sourceText, cwd = path.dirname(configPath), testCase = null) {
-  const result = { read: false, assertCall: false, fieldAssert: false };
+  const result = { read: false, assertCall: false, fieldAssert: false, assertOrigin: false };
   let ast;
   try {
     const options = { ecmaVersion: 'latest', sourceType: testFile.endsWith('.cjs') ? 'commonjs' : 'module', range: true };
@@ -99,12 +121,29 @@ export function i_configTestEvidence(testFile, configPath, fields, parser, sourc
     if (node.type === 'MemberExpression') return f_origin(node.object, seen);
     if (node.type === 'CallExpression') {
       if (f_reads(node)) return true;
+      // 本地读取/加工函数（如 f_readManifest、f_registryOf）的返回值：沿已声明函数的 return 语句追到真实读取；
+      // return 的是对形参加工后无法再追的结果时，退回看调用实参——把配置值交给本地函数加工后的产物仍视为源自配置。
+      const local = node.callee.type === 'Identifier' ? f_binding(node.callee) : null;
+      if (local?.kind === 'function' && local.node.body?.type === 'BlockStatement') {
+        const returns = f_statements(local.node.body.body).filter(statement => statement.type === 'ReturnStatement');
+        if (returns.some(statement => f_origin(statement.argument, seen))) return true;
+        return returns.length > 0 && node.arguments.some(arg => f_origin(arg, seen));
+      }
       const object = node.callee.type === 'MemberExpression' ? node.callee.object : null;
       if (object?.type === 'Identifier' && ['JSON', 'Object', 'Array'].includes(object.name) && !f_binding(object)) return node.arguments.some(arg => f_origin(arg, seen));
       return f_origin(object, seen);
     }
     if (['BinaryExpression', 'LogicalExpression', 'UnaryExpression'].includes(node.type)) return f_children(node).some(child => f_origin(child, seen));
     return false;
+  }
+  // 私有：函数体的顶层语句，以及 if 分支、try/catch/finally 块和循环体里的 return，都算函数的返回路径。
+  function f_statements(statements) {
+    return statements.flatMap(statement => {
+      if (statement.type === 'IfStatement') return [...f_statements([statement.consequent].filter(Boolean)), ...f_statements([statement.alternate].filter(Boolean))];
+      if (statement.type === 'TryStatement') return [statement.block, statement.handler?.body, statement.finalizer].filter(Boolean).flatMap(block => f_statements(block.body));
+      if (['ForStatement', 'ForOfStatement', 'ForInStatement', 'WhileStatement', 'DoWhileStatement'].includes(statement.type)) return f_statements([statement.body]);
+      return [statement];
+    });
   }
   // 私有：字段须出现在实际比较表达式中，断言说明文本不提供证据。
   function f_fields(node) {
@@ -124,7 +163,11 @@ export function i_configTestEvidence(testFile, configPath, fields, parser, sourc
       if (f_reads(node)) result.read = true;
       if (f_ASSERT.has(f_source(node.callee))) {
         result.assertCall = true;
-        if ((!testCase || phase === 'body') && f_origin(node.arguments[0]) && node.arguments.slice(0, 2).some(f_fields)) result.fieldAssert = true;
+        if ((!testCase || phase === 'body') && f_origin(node.arguments[0])) {
+          // 逐例口径：断言对象来自真实配置读取即可，不限定字段。
+          if (phase === 'body') result.assertOrigin = true;
+          if (node.arguments.slice(0, 2).some(f_fields)) result.fieldAssert = true;
+        }
       }
       if (f_source(node.callee) === 'node:test') {
         if (node.callee.type === 'MemberExpression' && ['skip', 'todo'].includes(node.callee.property.name)) return;

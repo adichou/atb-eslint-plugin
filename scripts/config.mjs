@@ -27,6 +27,9 @@
 // - packageJsonPath（缺省 'package.json'）：package.json 面规则的文件目标（相对项目根）。
 // - hooksDir（缺省 ''，不启用）：AI Agent 的 hook JSON 目录（相对项目根，递归扫描）。命令文件
 //   加入 bin 测试入口，JSON 配置加入 no-missing-config-tests 的读取与字段断言守护。
+// - skillsDir（缺省 ''，不启用）：交付给 Agent 的技能目录（相对项目根，只看一级子目录下的 SKILL.md）。
+//   技能文件登记为 config 分区可测的配置，守护用例按技能目录名命名（skills/<name>/SKILL.md → <name>.test.mjs），
+//   须真实读取并对原文断言；不强制每个技能都有守护测试。
 // - uiTest（缺省 null，关闭）：UI 分区接线——{ enabled（缺省 true）, startup, index（缺省 /） }
 //   启动命令为「入口文件 + 参数」词序列，入口文件须在 bin 中声明；UI 用例还须导航到
 //   http://127.0.0.1:{port}/{index}，端口可动态，首页 index 缺省 /。
@@ -50,6 +53,7 @@ export function createConfig({
   uiTest = null,
   packageJsonPath = 'package.json',
   hooksDir = '',
+  skillsDir = '',
   requireItemNumberInTest = false,
   deniedModules = ['node:fs', 'node:http', 'node:https', 'node:child_process', 'node:process'],
   ...unsupportedOptions
@@ -200,7 +204,7 @@ export function createConfig({
     files: f_jsFilesUnder(testDir),
     languageOptions: { ...jsLanguage },
     rules: {
-      'atb/no-undeclared-entry-in-test': ['error', { testDir, packageJsonPath, hooksDir, uiTest }],
+      'atb/no-undeclared-entry-in-test': ['error', { testDir, packageJsonPath, hooksDir, skillsDir, uiTest }],
     },
   },
   // ----- 禁止编写不合规范的测试用例 ----------

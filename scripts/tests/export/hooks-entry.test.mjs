@@ -1,4 +1,6 @@
 // AI Agent 的 hook 声明作为命令入口与配置守护来源，全部夹具在内存卷中装配。
+// 配置守护只认 testDir 的 config 目录内的约定名文件：package / eslint.config 的守护文件放在那里，
+// 是为了让规则对这两份必备配置不报缺守护，使 config 场景的断言只反映 hooks。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -27,7 +29,8 @@ export function t_agent() {
   return Object.freeze({ write });
 }`;
 
-// 私有：执行实际规则；源码字符串作为测试输入，不启动其中的子进程。
+// 私有：执行实际规则；源码字符串作为测试输入，不启动其中的子进程。配置守护场景的受检文件是包根 eslint.config.mjs，
+// 其所在目录就是规则定位项目根的起点，所以夹具根必须自带 package.json 与 eslint.config.mjs。
 function f_verify({ files = {}, code = '', partition = 'bin', hooksDir = 'hooks', config = false }) {
   const root = i_createFixture({
     'package.json': '{"name":"fixture","bin":{"cli":"scripts/cli.mjs"}}',
@@ -35,8 +38,8 @@ function f_verify({ files = {}, code = '', partition = 'bin', hooksDir = 'hooks'
     'scripts/cli.mjs': '',
     'scripts/guard.mjs': '',
     'hooks/hooks.json': f_PROCESS,
-    'scripts/tests/bin/package.test.mjs': "import assert from 'node:assert/strict'; import manifest from '../../../package.json'; assert.ok(manifest.name);",
-    'scripts/tests/bin/eslint.config.test.mjs': "import assert from 'node:assert/strict'; import cfg from '../../../eslint.config.mjs'; assert.ok(cfg.rules);",
+    'scripts/tests/config/package.test.mjs': "import assert from 'node:assert/strict'; import manifest from '../../../package.json'; assert.ok(manifest.name);",
+    'scripts/tests/config/eslint.config.test.mjs': "import assert from 'node:assert/strict'; import cfg from '../../../eslint.config.mjs'; assert.ok(cfg.rules);",
     ...files,
   });
   try {
@@ -69,10 +72,10 @@ const f_CASES = [
   { name: '业务数据矩阵不展开排列组合而耗尽入口分析预算', code: `import cp from 'node:child_process'; const values = ${JSON.stringify(Array.from({ length: 25 }, (_, index) => String(index)))}; for (const a of values) for (const b of values) for (const c of values) { cp.spawn('node', ['scripts/cli.mjs']); }`, expected: [] },
   { name: 'export 不能启动声明的 hook 命令', partition: 'export', code: "import cp from 'node:child_process'; cp.spawn('node', ['scripts/guard.mjs']);", expected: ['spawnInExportPartition'] },
   { name: 'hook JSON 缺少约定守护用例即报告', config: true, expected: ['missingConfigTestFile'] },
-  { name: 'hook 守护真实读取并断言 hooks 字段后通过', config: true, files: { 'scripts/tests/bin/hooks.test.mjs': f_GUARD }, expected: [] },
-  { name: 'hook 守护只读取但不做字段断言仍报告', config: true, files: { 'scripts/tests/bin/hooks.test.mjs': "import fs from 'node:fs'; fs.readFileSync(new URL('../../../hooks/hooks.json', import.meta.url));" }, expected: ['configTestNoFieldAssertion'] },
-  { name: 'hook 守护只断言假数据不能代替读取配置', config: true, files: { 'scripts/tests/bin/hooks.test.mjs': "import assert from 'node:assert/strict'; assert.ok({ hooks: [] }.hooks);" }, expected: ['configTestNoRead'] },
-  { name: '目录中的每份 JSON 都要求守护', config: true, files: { 'hooks/codex.json': f_COMMAND, 'scripts/tests/bin/hooks.test.mjs': f_GUARD }, expected: ['missingConfigTestFile'] },
+  { name: 'hook 守护真实读取并断言 hooks 字段后通过', config: true, files: { 'scripts/tests/config/hooks.test.mjs': f_GUARD }, expected: [] },
+  { name: 'hook 守护只读取但不做字段断言仍报告', config: true, files: { 'scripts/tests/config/hooks.test.mjs': "import fs from 'node:fs'; fs.readFileSync(new URL('../../../hooks/hooks.json', import.meta.url));" }, expected: ['configTestNoFieldAssertion'] },
+  { name: 'hook 守护只断言假数据不能代替读取配置', config: true, files: { 'scripts/tests/config/hooks.test.mjs': "import assert from 'node:assert/strict'; assert.ok({ hooks: [] }.hooks);" }, expected: ['configTestNoRead'] },
+  { name: '目录中的每份 JSON 都要求守护', config: true, files: { 'hooks/codex.json': f_COMMAND, 'scripts/tests/config/hooks.test.mjs': f_GUARD }, expected: ['missingConfigTestFile'] },
   { name: '未配置目录时不追加 hook 配置守护', hooksDir: '', config: true, expected: [] },
   { name: 'hook JSON 损坏应明确报告', files: { 'hooks/hooks.json': '{bad json' }, expected: ['helperAnalysisFailed'] },
   { name: 'hook 命令指向不存在的文件应明确报告', files: { 'hooks/hooks.json': f_COMMAND.replace('guard.mjs', 'missing.mjs') }, expected: ['helperAnalysisFailed'] },
@@ -90,6 +93,15 @@ for (const scenario of f_CASES) {
     assert.deepEqual(f_verify(scenario).map(message => message.id), scenario.expected, `${scenario.name}：诊断应匹配`);
   });
 }
+
+/** 场景：skillsDir 只经工厂传到入口检查（技能文件登记为 config 分区可测配置），不追加到 no-missing-config-tests 的守护要求。 */
+test('skillsDir 只经工厂传给入口检查', function test_skillsDir_只经工厂传给入口检查() {
+  const config = createConfig({ skillsDir: 'skills' });
+  const entry = config.find(item => item.rules?.['atb/no-undeclared-entry-in-test']).rules['atb/no-undeclared-entry-in-test'][1];
+  assert.equal(entry.skillsDir, 'skills', 'no-undeclared-entry-in-test 应收到技能目录');
+  const guard = config.find(item => item.rules?.['atb/no-missing-config-tests']).rules['atb/no-missing-config-tests'][1];
+  assert.equal(Object.hasOwn(guard, 'skillsDir'), false, 'no-missing-config-tests 不应收到技能目录（不强制每个技能都有守护测试）');
+});
 
 /** 场景：目录配置经公共工厂同时传到入口检查与配置守护，不改变默认未启用的行为。 */
 test('hooksDir 经工厂传给两个规则', function test_hooksDir_经工厂传给两个规则() {

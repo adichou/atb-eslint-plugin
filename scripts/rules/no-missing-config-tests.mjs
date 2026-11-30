@@ -7,8 +7,8 @@
 // - hooksDir 下每份 hook JSON：关键字段 hooks；目录由同名工厂入参指定，不执行 hook 命令。
 // 证据三级（不满足即报，messageId 分列）：
 // ① 守护测试文件存在：按约定命名定位——配置 basename 去扩展名 + '.test.mjs'
-//   （package.json → package.test.mjs、eslint.config.mjs → eslint.config.test.mjs），在
-//   testDir 树内递归查找，任一命中文件可作守护载体。
+//   （package.json → package.test.mjs、eslint.config.mjs → eslint.config.test.mjs），只在
+//   testDir 的 config 目录内递归查找；其他分区的同名文件不算守护载体。
 // ② 真实读取：与 config 分区共用 AST 证据，识别实际配置 import 或绑定到 fs 的读取调用。
 //   路径须可静态确认，可追踪常量别名；仅提到路径、未调用函数与普通同名读取对象不算。
 // ③ 关键字段断言：node:assert 按词法绑定归因，实际比较值须来自配置读取结果，且验证
@@ -49,7 +49,7 @@ export default {
    additionalProperties: false,
   }],
   messages: {
-   missingConfigTestFile: "配置 '{{config}}' 的守护测试文件 '{{test}}' 不存在：按约定命名（配置名去扩展名 + .test.mjs，如 package.json → package.test.mjs）在 testDir 内提供守护测试",
+   missingConfigTestFile: "配置 '{{config}}' 的守护测试文件 '{{test}}' 不存在：按约定命名（配置名去扩展名 + .test.mjs，如 package.json → package.test.mjs）放在 testDir 的 config 目录内提供守护测试，其他分区的同名文件不算",
    configTestNoRead: "守护测试 '{{test}}' 未真实读取配置 '{{config}}'：须实际导入该配置，或通过已绑定的 fs API 读取可静态确认的路径；只提到路径或未调用的函数不能作证",
    configTestNoFieldAssertion: "守护测试 '{{test}}' 未断言配置 '{{config}}' 的关键字段（{{fields}}）：node:assert 的实际比较值须来自配置读取结果，假对象与说明文本不能代替",
   },
@@ -82,7 +82,9 @@ export default {
   function guardOf(entry) {
    const configPath = path.join(root, entry.config);
    const displayName = i_configTestName(entry.config);
-   const candidates = fs.existsSync(testDir) ? f_walkNamed(testDir, displayName): [];
+   // 守护测试只认 testDir 下 config 分区内的约定名文件：其他分区的同名文件各有入口纪律，不能充当配置守护。
+   const configDir = path.join(testDir, 'config');
+   const candidates = fs.existsSync(configDir) ? f_walkNamed(configDir, displayName) : [];
    const existing = candidates.filter((file) => fs.existsSync(file));
    if (existing.length === 0) {
    return { ok: false, messageId: 'missingConfigTestFile', data: { config: entry.config, test: displayName } };

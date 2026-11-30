@@ -2,7 +2,7 @@
 // 清单），守护测试的「真实读取 + 关键字段断言」证据需要真实卷上的可解析测试源码——全部在
 // lite-fs 内存卷装配，经真实 Linter.verify 执行，每例独立项目路径并复位内存卷。覆盖：三级
 // 证据（守护文件存在 / import 说明符与 new URL(import.meta.url) 静态读取 / assert 绑定字段
-// 断言）、约定命名递归定位、packageJsonPath 定制（manifest.json → manifest.test.mjs）、
+// 断言）、约定名在 testDir 的 config 目录内递归定位、config 目录之外的同名文件不算、packageJsonPath 定制（manifest.json → manifest.test.mjs）、
 // 锚点外不受检、绝对路径 fail-loud。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -39,8 +39,8 @@ test('valid：双配置守护齐放行', async function test_valid_双配置守�
   const dir = i_createFixture({
     'package.json': f_MANIFEST,
     'eslint.config.mjs': 'export default [];\n',
-    'scripts/tests/export/package.test.mjs': f_PKG_GUARD,
-    'scripts/tests/export/eslint.config.test.mjs': f_LINT_GUARD,
+    'scripts/tests/config/package.test.mjs': f_PKG_GUARD,
+    'scripts/tests/config/eslint.config.test.mjs': f_LINT_GUARD,
   });
   try {
     const messages = await f_lint(dir);
@@ -48,13 +48,13 @@ test('valid：双配置守护齐放行', async function test_valid_双配置守�
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：约定名在 testDir 深层递归定位（分区无关；深层守护文件相对路径按自身深度书写）。 */
-test('valid：约定名深层递归定位', async function test_valid_约定名深层递归定位() {
+/** 场景：约定名在 config 分区内深层递归定位（深层守护文件相对路径按自身深度书写）。 */
+test('valid：约定名在 config 分区内深层递归定位', async function test_valid_约定名在_config_分区内深层递归定位() {
   const dir = i_createFixture({
     'package.json': f_MANIFEST,
     'eslint.config.mjs': 'export default [];\n',
-    'scripts/tests/export/deep/nested/package.test.mjs': "import assert from 'node:assert/strict';\nimport fs from 'node:fs';\nconst m = JSON.parse(fs.readFileSync(new URL('../../../../../package.json', import.meta.url), 'utf8'));\nassert.equal(m.name, 'fixture');\n",
-    'scripts/tests/export/eslint.config.test.mjs': f_LINT_GUARD,
+    'scripts/tests/config/deep/nested/package.test.mjs': "import assert from 'node:assert/strict';\nimport fs from 'node:fs';\nconst m = JSON.parse(fs.readFileSync(new URL('../../../../../package.json', import.meta.url), 'utf8'));\nassert.equal(m.name, 'fixture');\n",
+    'scripts/tests/config/eslint.config.test.mjs': f_LINT_GUARD,
   });
   try {
     const messages = await f_lint(dir);
@@ -67,12 +67,28 @@ test('valid：packageJsonPath 定制守护名', async function test_valid_packag
   const dir = i_createFixture({
     'manifest.json': f_MANIFEST,
     'eslint.config.mjs': 'export default [];\n',
-    'scripts/tests/export/manifest.test.mjs': "import assert from 'node:assert/strict';\nimport fs from 'node:fs';\nconst m = JSON.parse(fs.readFileSync(new URL('../../../manifest.json', import.meta.url), 'utf8'));\nassert.equal(m.name, 'fixture');\nassert.ok(Object.hasOwn(m.exports, 'x'));\n",
-    'scripts/tests/export/eslint.config.test.mjs': f_LINT_GUARD,
+    'scripts/tests/config/manifest.test.mjs': "import assert from 'node:assert/strict';\nimport fs from 'node:fs';\nconst m = JSON.parse(fs.readFileSync(new URL('../../../manifest.json', import.meta.url), 'utf8'));\nassert.equal(m.name, 'fixture');\nassert.ok(Object.hasOwn(m.exports, 'x'));\n",
+    'scripts/tests/config/eslint.config.test.mjs': f_LINT_GUARD,
   });
   try {
     const messages = await f_lint(dir, { packageJsonPath: 'manifest.json' });
     assert.deepEqual(messages, [], '定制清单路径应按约定名定位守护');
+  } finally { fs.t_unmock(); }
+});
+
+/** 场景：config 分区之外的同名文件不算守护——守护内容齐全但放在 bin 分区，仍按缺守护测试文件报告。 */
+test('invalid：config 目录之外的同名守护文件不算', async function test_invalid_config_目录之外的同名守护文件不算() {
+  const dir = i_createFixture({
+    'package.json': f_MANIFEST,
+    'eslint.config.mjs': 'export default [];\n',
+    'scripts/tests/bin/package.test.mjs': f_PKG_GUARD.replace("../../../package.json", "../../../../package.json"),
+    'scripts/tests/config/eslint.config.test.mjs': f_LINT_GUARD,
+  });
+  try {
+    const messages = await f_lint(dir);
+    assert.equal(messages.length, 1, '应恰好一条报告');
+    assert.equal(messages[0].messageId, 'missingConfigTestFile', 'messageId 应为 missingConfigTestFile');
+    assert.match(messages[0].message, /config 目录/, '报告消息应说明只认 config 目录');
   } finally { fs.t_unmock(); }
 });
 
@@ -94,7 +110,7 @@ test('invalid：缺守护测试文件报告', async function test_invalid_缺守
   const dir = i_createFixture({
     'package.json': f_MANIFEST,
     'eslint.config.mjs': 'export default [];\n',
-    'scripts/tests/export/eslint.config.test.mjs': f_LINT_GUARD,
+    'scripts/tests/config/eslint.config.test.mjs': f_LINT_GUARD,
   });
   try {
     const messages = await f_lint(dir);
@@ -109,8 +125,8 @@ test('invalid：无真实读取报告', async function test_invalid_无真实读
   const dir = i_createFixture({
     'package.json': f_MANIFEST,
     'eslint.config.mjs': 'export default [];\n',
-    'scripts/tests/export/package.test.mjs': f_NO_READ_GUARD,
-    'scripts/tests/export/eslint.config.test.mjs': f_LINT_GUARD,
+    'scripts/tests/config/package.test.mjs': f_NO_READ_GUARD,
+    'scripts/tests/config/eslint.config.test.mjs': f_LINT_GUARD,
   });
   try {
     const messages = await f_lint(dir);
@@ -125,8 +141,8 @@ test('invalid：有读取无断言报告', async function test_invalid_有读取
   const dir = i_createFixture({
     'package.json': f_MANIFEST,
     'eslint.config.mjs': 'export default [];\n',
-    'scripts/tests/export/package.test.mjs': f_NO_ASSERT_GUARD,
-    'scripts/tests/export/eslint.config.test.mjs': f_LINT_GUARD,
+    'scripts/tests/config/package.test.mjs': f_NO_ASSERT_GUARD,
+    'scripts/tests/config/eslint.config.test.mjs': f_LINT_GUARD,
   });
   try {
     const messages = await f_lint(dir);
@@ -141,8 +157,8 @@ test('invalid：断言不含关键字段报告', async function test_invalid_断
   const dir = i_createFixture({
     'package.json': f_MANIFEST,
     'eslint.config.mjs': 'export default [];\n',
-    'scripts/tests/export/package.test.mjs': f_WRONG_FIELD_GUARD,
-    'scripts/tests/export/eslint.config.test.mjs': f_LINT_GUARD,
+    'scripts/tests/config/package.test.mjs': f_WRONG_FIELD_GUARD,
+    'scripts/tests/config/eslint.config.test.mjs': f_LINT_GUARD,
   });
   try {
     const messages = await f_lint(dir);
