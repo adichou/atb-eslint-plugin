@@ -45,12 +45,15 @@ export function i_caseLifecycle(context, kind, switches = {}) {
       if (kind === 'mock') {
         if (i_builtinModuleAllows(context.filename, 'node:fs')) continue;
         const uses = new Map();
-        for (const access of [...evidence.accesses, ...calls.map(call => ({ ...call, value: call.callee }))]) {
+        for (const access of [...evidence.accesses, ...calls.map(call => ({ ...call, value: call.callee, invocation: true }))]) {
           const value = access.value;
           if (!value?.source?.startsWith('litenvi-node/')) continue;
           const module = value.source.slice('litenvi-node/'.length).replace(/\.mjs$/, '');
           const method = value.chain.at(-1);
           if (!switches[module] || ['t_mock', 't_unmock', 't_install'].includes(method) || access.phase === 'cleanup') continue;
+          // 从模块命名空间取出门面对象本身只取得引用。调用或读取其运行字段仍需装配。
+          const facadeExport = method === 'default' || module === 'lite-process' && method === 'liteProcess';
+          if (!access.invocation && value.namespace && value.chain.length === 1 && facadeExport) continue;
           uses.set(module, value.source);
         }
         for (const [module, source] of uses) {

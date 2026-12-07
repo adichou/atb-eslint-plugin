@@ -234,7 +234,7 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info, t
       return node ? f_value(node, scope) : undefined;
     }
     if (target && i_isTestImportEntry(root, info, target)) uses.push({ node: ctx.origin, target, phase: ctx.phase });
-    return { kind: 'external', source: f_processSource(binding.source, target), selfPublicApi: !!target && i_isTestImportEntry(root, info, target), chain: binding.imported === 'default' || binding.imported === '*' ? [] : [binding.imported] };
+    return { kind: 'external', source: f_processSource(binding.source, target), selfPublicApi: !!target && i_isTestImportEntry(root, info, target), namespace: binding.imported === '*', chain: binding.imported === 'default' || binding.imported === '*' ? [] : [binding.imported] };
   }
 
   // 私有：为一次 helper 调用绑定参数，返回闭包环境。
