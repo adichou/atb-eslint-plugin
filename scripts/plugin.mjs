@@ -27,6 +27,7 @@ import unawaitedTestOperations from './rules/no-unawaited-test-operations.mjs';
 import fixedSleepInTest from './rules/no-fixed-sleep-in-test.mjs';
 import uncleanupInjectionInTest from './rules/no-uncleanup-injection-in-test.mjs';
 import fakePageInteractionsInTest from './rules/no-fake-page-interactions-in-test.mjs';
+import externalReferenceInPageEvaluate from './rules/no-external-reference-in-page-evaluate.mjs';
 import businessReplacementInTest from './rules/no-business-replacement-in-test.mjs';
 import testCaseImportsInTest from './rules/no-test-case-imports-in-test.mjs';
 import observationDataWriteInTest from './rules/no-observation-data-write-in-test.mjs';
@@ -61,6 +62,7 @@ const plugin = {
  'no-fixed-sleep-in-test': fixedSleepInTest,
  'no-uncleanup-injection-in-test': uncleanupInjectionInTest,
  'no-fake-page-interactions-in-test': fakePageInteractionsInTest,
+ 'no-external-reference-in-page-evaluate': externalReferenceInPageEvaluate,
  'no-business-replacement-in-test': businessReplacementInTest,
  'no-test-case-imports-in-test': testCaseImportsInTest,
  'no-observation-data-write-in-test': observationDataWriteInTest,
@@ -96,8 +98,9 @@ export {
  unawaitedTestOperations,
  fixedSleepInTest,
  uncleanupInjectionInTest,
- fakePageInteractionsInTest,
- businessReplacementInTest,
+   fakePageInteractionsInTest,
+   externalReferenceInPageEvaluate,
+   businessReplacementInTest,
  testCaseImportsInTest,
  observationDataWriteInTest,
  unresetOnRunHooksInTest,

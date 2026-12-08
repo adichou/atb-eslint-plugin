@@ -14,7 +14,7 @@ export const i_MESSAGE_RULES = Object.fromEntries([
   ['no-missing-test-comment', ['missingScenario', 'missingItemNumber']],
   ['no-invalid-test-assertions', ['missingAssertion', 'missingAssertMessage', 'constantAssertion', 'throwsAsync', 'throwsExpectation']],
   ['no-unawaited-test-operations', ['unawaitedRejects', 'unawaitedSubtest', 'unawaitedOperation', 'unawaitedExpect']],
-  ['no-fixed-sleep-in-test', ['fixedSleep']], ['no-uncleanup-injection-in-test', ['unregisteredInject']],
+  ['no-fixed-sleep-in-test', ['fixedSleep']], ['no-uncleanup-injection-in-test', ['unregisteredInject', 'unregisteredAssembly']],
   ['no-fake-page-interactions-in-test', ['routeStub', 'fetchWrite', 'directHttp', 'forcedInteraction', 'syntheticClick']],
   ['no-business-replacement-in-test', ['businessReplacement']], ['no-test-case-imports-in-test', ['testFileDependency']],
   ['no-observation-data-write-in-test', ['observationMutation']], ['no-unreset-onRun-hooks-in-test', ['missingHookReset']],

@@ -35,6 +35,12 @@ export default {
           if (options.routeStub && method === 'route') report(node, 'routeStub');
           if (options.syntheticClick && method === 'dispatchEvent' && value(node.arguments[0]).value === 'click') report(node, 'syntheticClick');
         }
+        // 页面回调里的合成 DOM 交互：元素 .click() 与 dispatchEvent('click') 代替真实用户点击，
+        // 与 page/locator 上的同名合成操作同一口径；locator/page 接收器（真实交互入口）放行。
+        if (options.syntheticClick && pages.inEvaluate(node) && !pages.page(target)) {
+          if (method === 'click') report(node, 'syntheticClick');
+          if (method === 'dispatchEvent' && value(node.arguments[0]).value === 'click') report(node, 'syntheticClick');
+        }
         if (global(callee, 'fetch')) {
           if (options.banDirectHttp && !pages.inEvaluate(node)) report(node, 'directHttp');
           const write = node.arguments[1]?.properties?.some(property => (property.key?.name || property.key?.value) === 'method' && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(String(value(property.value).value).toUpperCase()));

@@ -1,6 +1,17 @@
 // 按模块和接口契约追踪观察引用；只分析当前文件，不执行受检代码。
 import { i_testProperty } from './test-quality-analysis.mjs';
 
+// 页面有意公开的只读诊断全局（生态约定，内置登记）：页面承诺「测试只读、不上报服务端」的
+// 浏览器内存诊断出口，如 agent-team-board 页面的 window.boardPerf（请求耗时记录）。只登记
+// 页面对外承诺的只读出口，不收 state、ATBActions 这类页面内部对象；新增出口在清单中登记
+// 并补用例，不能凭 window 上的任意属性自动认定。
+const f_PAGE_PUBLISHED_GLOBALS = new Set(['boardPerf']);
+
+// 内部：判断 window.<名字> 是否落在登记的页面只读诊断出口；页面回调规则据此放行读取。
+export function i_isPagePublishedGlobal(name) {
+  return f_PAGE_PUBLISHED_GLOBALS.has(name);
+}
+
 const f_MUTATORS = new Set(['push', 'pop', 'shift', 'unshift', 'splice', 'reverse', 'sort', 'fill', 'copyWithin']);
 const f_WRITERS = new Set(['Object.assign', 'Object.defineProperty', 'Object.defineProperties', 'Object.setPrototypeOf', 'Object.freeze', 'Object.seal', 'Object.preventExtensions', 'Reflect.set', 'Reflect.deleteProperty', 'Reflect.defineProperty', 'Reflect.setPrototypeOf', 'Reflect.preventExtensions']);
 const f_FUNCTION = /^(?:FunctionDeclaration|FunctionExpression|ArrowFunctionExpression)$/;
@@ -13,6 +24,9 @@ const f_join = values => {
 };
 
 // 私有：登记真实公开接口；其他 t_ 接口和普通同名方法不成为观察源。
+// lite-browser 门面默认导出下 t_clipboard.t_calls 返回 { method, text }[]、t_events.t_calls
+// 返回 { type, defaultPrevented }[]；页面端 lite-browser-clipboard / lite-browser-events 模块的
+// 默认导出提供同名 t_calls，形状一致，同为只读观察记录。
 function f_observation(source, name) {
   if (source === 'litenvi-node/lite-child_process.mjs' && name === 'default.t_calls') {
     return f_array(f_object(new Map([['command', undefined], ['args', f_array(undefined, true)], ['options', f_object(new Map(), true)]]), true), true);
@@ -20,7 +34,27 @@ function f_observation(source, name) {
   if (source === 'litenvi-node/lite-server.mjs' && name === 'default.t_requests') return f_array(f_object(new Map(), true), true);
   if (source === 'litenvi-node/lite-process.mjs' && name === 'liteProcess.t_exitCodes'
     || source === 'litenvi-node/lite-cmd-mgr.mjs' && name === 'default.t_defined') return f_array(undefined, true);
+  if (source === 'litenvi-node/lite-browser.mjs' && name === 'default.t_clipboard.t_calls'
+    || source === 'litenvi-node/lite-browser-clipboard.mjs' && name === 'default.t_calls') {
+    return f_array(f_object(new Map([['method', undefined], ['text', undefined]]), true), true);
+  }
+  if (source === 'litenvi-node/lite-browser.mjs' && name === 'default.t_events.t_calls'
+    || source === 'litenvi-node/lite-browser-events.mjs' && name === 'default.t_calls') {
+    return f_array(f_object(new Map([['type', undefined], ['defaultPrevented', undefined]]), true), true);
+  }
   return undefined;
+}
+
+// 登记观察面覆盖的模块来源；根对象成员链（如 liteBrowser.clipboard.t_calls）按模块放行。
+const f_OBSERVATION_MODULES = new Set([
+  'litenvi-node/lite-server.mjs', 'litenvi-node/lite-child_process.mjs', 'litenvi-node/lite-process.mjs',
+  'litenvi-node/lite-cmd-mgr.mjs', 'litenvi-node/lite-browser.mjs', 'litenvi-node/lite-browser-clipboard.mjs',
+  'litenvi-node/lite-browser-events.mjs',
+]);
+
+// 内部：判断「模块 + 接口」是否落在登记观察面内；页面回调规则据此放行已登记观察来源。
+export function i_isObservationSource(source, name) {
+  return f_OBSERVATION_MODULES.has(source) || f_observation(source, name) !== undefined;
 }
 
 // 内部：以词法绑定维护别名和共享关系，诊断落在实际写入处。
@@ -37,6 +71,8 @@ export function i_checkReadonlyObservations(sourceCode, api, report) {
   const read = (base, key) => {
     if (base?.kind === 'union') return f_join(base.values.map(value => read(value, key)));
     if (!base) return undefined;
+    // 页面只读诊断出口：登记的 window.<名字> 按只读观察数组对待（元素为只读诊断记录）。
+    if (base.kind === 'pageGlobal') return i_isPagePublishedGlobal(key) ? f_array(f_object(new Map(), true), true) : undefined;
     if (base.kind === 'api') return { ...base, name: base.name === '*' ? key : `${base.name}.${key}` };
     if (base.kind === 'builtin') return { ...base, name: `${base.name}.${key}` };
     if (base.props?.has(key)) return base.props.get(key);
@@ -44,8 +80,8 @@ export function i_checkReadonlyObservations(sourceCode, api, report) {
     if (base.kind === 'array' && (key === null || /^\d+$/.test(key))) return base.items[Number(key)] ?? base.element;
     if (f_MUTATORS.has(key)) return { kind: 'method', target: base, key };
     // 未知字段仍可能是共享对象；已知的基础值字段不会被当作容器。
-    if (base.kind === 'object' && (base.readonly || base.sharedUnknown)) {
-      if (['command', 'method', 'url', 'path', 'status', 'statusCode', 'finished', 'aborted'].includes(key)) return undefined;
+      if (base.kind === 'object' && (base.readonly || base.sharedUnknown)) {
+        if (['command', 'method', 'url', 'path', 'status', 'statusCode', 'finished', 'aborted', 'type', 'defaultPrevented', 'text'].includes(key)) return undefined;
       const child = f_object(new Map(), true);
       if (key !== null) base.props.set(key, child);
       return child;
@@ -84,7 +120,9 @@ export function i_checkReadonlyObservations(sourceCode, api, report) {
     if (!fn) return undefined;
     if (fn.kind === 'bound') return invoke(fn.fn, [...fn.args, ...args], node, fn.receiver);
     if (fn.kind === 'api') {
+      // 门面装配方法返回门面自身：装配链（t_mock().t_calls() 等）之后的成员仍按原模块解析。
       if (['litenvi-node/lite-child_process.mjs', 'litenvi-node/lite-server.mjs'].includes(fn.source) && fn.name === 'default.t_mock') return { ...fn, name: 'default' };
+      if (fn.source === 'litenvi-node/lite-browser.mjs' && /\.(?:t_mock|t_watch)$/.test(fn.name)) return { ...fn, name: fn.name.replace(/\.(?:t_mock|t_watch)$/, '') };
       return f_observation(fn.source, fn.name);
     }
     if (fn.kind === 'function') {
@@ -164,6 +202,7 @@ export function i_checkReadonlyObservations(sourceCode, api, report) {
         const binding = api.binding(node);
         if (env.has(binding)) return env.get(binding);
         if (binding?.defs[0]?.type === 'ImportBinding') return { kind: 'api', ...api.symbol(node) };
+        if (!binding?.defs.length && node.name === 'window') return { kind: 'pageGlobal' };
         if (!binding?.defs.length && ['Object', 'Reflect', 'Array', 'structuredClone', 'require'].includes(node.name)) return { kind: 'builtin', name: node.name };
         return undefined;
       }

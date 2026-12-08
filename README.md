@@ -39,8 +39,9 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 | `atb/no-unawaited-test-operations` | 检查异步异常断言、子测试、本地 async 操作及页面/轮询断言的 Promise 消费关系 |
 | `atb/no-fixed-sleep-in-test` | 禁止页面固定等待及裸定时 Promise；保留明确的超时竞赛和可控时钟 |
 | `atb/no-custom-timers-in-test` | 测试模拟时间统一使用 `lite-timer`；检查通用时钟注入、自制时钟调用、时钟接口替换及其他虚拟时钟启用 |
-| `atb/no-uncleanup-injection-in-test` | 每例的持续注入必须实际调用对应移除函数或由同生命周期的门面卸载清理；仅保存句柄无效，once 仍按契约消费 |
-| `atb/no-fake-page-interactions-in-test` | 禁止响应桩、写请求替代用户操作、force 强制操作和合成 click；按真实页面来源识别 |
+| `atb/no-uncleanup-injection-in-test` | 每例的持续注入必须实际调用对应移除函数或由同生命周期的门面卸载清理；仅保存句柄无效，once 仍按契约消费。登记的装配→清理配对按子对象逐对核对（清理须在本例 finally 或 t.after/afterEach 等同生命周期清理钩子，兄弟用例与文件级 after 不能代替本例）：`lite-browser` 的 `t_clipboard.t_mock → t_clipboard.t_unmock`、`t_events.t_watch → t_events.t_unwatch`、`t_timer.t_mock → t_timer.t_unmock`；卸载一个子对象不能顶替另一个，剪贴板「写入挂起」装配定名后按同一清单形态追加 |
+| `atb/no-fake-page-interactions-in-test` | 禁止响应桩、写请求替代用户操作、force 强制操作和合成 click；按真实页面来源识别——页面句柄覆盖 playwright 构造链、lite-browser 的 `page()`、用例参数解构 `{ page }` 与夹具对象的 `page` 成员（如 lite-board 夹具的 `f.page`，成员名即契约、不依赖变量名）；`page.evaluate` 回调内的 DOM 合成点击（元素 `.click()`、`dispatchEvent('click')`）与页面对象上的同名操作同一口径 |
+| `atb/no-external-reference-in-page-evaluate` | 页面回调只判「名字来源」：`page.evaluate` / `locator.evaluate` / `$eval` / `evaluateHandle` 的回调里只允许浏览器内置全局、回调自己声明的参数与局部变量、已登记观察接口；页面内部名字（`state` 等）、测试文件导入的辅助模块与外层变量、借 `window` 访问页面属性、`navigator.clipboard`（读写都报）一律报告。字符串形式与无回调不检查；行为的性质（合成点击、回调内发请求）由 no-fake-page-interactions-in-test 负责 |
 | `atb/no-undeclared-entry-in-test` | 按每个测试用例检查必需入口（含实际调用的 helper 与适用祖先 hook）：bin 必须调用 package.json bin 或 hooksDir 的 hook JSON 声明的命令文件；export 必须在本例实际使用 exports/main 声明的入口，文件仅有 import 不算本例证据；config 仅允许实际读取已登记配置并对读取结果断言字段（逐例不限定字段，关键字段守护由约定守护用例按文件负责；登记范围含 packageJsonPath、eslint.config.mjs、hooksDir 配置，以及启用 skillsDir 后的一级技能目录下的 SKILL.md——技能守护用例按技能目录名命名，如 skills/litenvi-dev/SKILL.md → config/litenvi-dev.test.mjs，须对读到的原文断言，但不强制每个技能都有守护测试）；ui 必须执行 uiTest.startup 并通过浏览器导航到 http://127.0.0.1:{port}/{index}（index 默认 /，端口可动态）。追踪实际调用的本地 helper，统一相对路径与包自引用的模块来源。export 允许本包公开子进程 API 自测；原生对照仅允许 litenvi-node 内置的 native-reference.test.mjs；启动本包 bin 始终按命令分区处理。bin 还认可两类调用：一是交付类用例——经子进程执行 `npm pack`（打交付包）或 `npm install`（安装交付包，含 npm 官方别名 `i`、`in`、`ins`、`isntall`、`add`；只认这些子命令，`run`、`test`、`publish` 等不算）后检查产物或安装结果的用例，交付与安装由外部工具完成、本产品不提供对应入口，执行了这类命令就算走过入口，之后对结果的读取与断言由用例运行时保证；二是 Agent 经 lite-ai-agent 宿主实例发起的工具调用（见下文）：Bash / exec_command / Write / Read / Edit / apply_patch，只要同一用例的调用链里见过 initAdapter 就计入入口，不要求命令串是 bin 声明的命令，也不看 hooksDir 与 initAdapter 的 hooks 选项（命令有没有真的执行、钩子有没有真的拦住，由测试运行时的断言证明）。 |
 | `atb/no-blacklist-module-imports` | 统一检查生产、测试与工具代码的原生文件、网络、进程、OS、定时器等模块加载；裸名与 node 前缀、子路径、再导出、常量动态 import、require/createRequire 别名及 getBuiltinModule 共用来源检查。仅内置 litenvi-node 必需的精确文件和模块权限，不开放项目例外配置 |
 | `atb/no-business-replacement-in-test` | 禁止测试通过 mock、赋值或 Object 写入替换本项目业务方法；环境装配数据可写 |
@@ -75,7 +76,15 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 - **packageJsonPath**（缺省 `'package.json'`，相对包根）— 清单文件路径：package.json 面规则的文件目标，也是配置测试守护（no-missing-config-tests）的守护对象之一——基础守护对象为固定双配置（根配置 `eslint.config.mjs` 内置常量 + packageJsonPath 清单），另追加 hooksDir 下发现的 JSON，不设守护清单入参。守护测试按约定命名（配置名去扩展名 + `.test.mjs`）在 testDir 树内递归定位，须静态可解地真实读取该配置（import 说明符 / `new URL(字面量, import.meta.url)` / `path.join(字面量…)`，支持常量绑定追踪）并断言关键字段（node:assert 绑定归因，实际比较值来自对应配置，验证关键字段：清单 → name/exports、根配置 → rules/plugins）。
 - **hooksDir**（缺省 `''`，关闭；相对 root）— AI Agent hook JSON 目录，递归提取 process 型 `command/args` 与 command 型命令字符串中的本地脚本，作为 bin 分区入口；每份 JSON 自动加入配置守护。目录与脚本必须在项目内，无法解析的变量、损坏配置、缺失脚本与 shell 复合命令明确报错，不执行命令。
 - **uiTest**（缺省 `null`，关闭）— UI 测试启动与首页约定；启用时传入 `{ startup, index?, enabled? }`，`enabled: false` 也表示关闭。工厂将 `hooksDir`、`uiTest` 等参数直接传给相应规则，默认空值继续表示关闭。
+- **browserDir**（缺省 `''`，关闭；相对项目根）— 浏览器环境代码目录：该目录下的受管 JS 声明浏览器内置全局（`window`、`document`、`fetch` 等）+ 语言内置；其余受管 JS 声明 Node 内置全局（`process`、`Buffer` 等）+ 语言内置。浏览器目录文件不混入 Node 全局，`process` 照样报未定义。
+- **browserGlobalsInTest**（缺省 `false`）— 测试目录是否在 Node 全局外叠加浏览器全局。界面测试文件本身跑在 Node，其中 `page.evaluate` 的回调跑在浏览器，两套全局都必须在位，否则读 `document` 的回调被误报。`uiTest` 启用时工厂自动按 true 处理，无须显式传参；纯库项目（无 UI 分区、`uiTest` 关闭）但测试会往页面送回调的（如 litenvi-node 的 `lite-browser-timer` 用例），显式传 `true` 打开。
 - **buildToolDir**（缺省不启用）— 构建工具目录：构建期/开发期辅助支撑代码的角色目录——依赖 devDependencies 的多为构建期工具，生产期用的工具不在其列；同名桥接进依赖三级链规则。开发路径代码 = 三源并集：`testDir` 测试代码（同名桥接）、`buildToolDir` 构建工具、根配置 `eslint.config.mjs`（规则内置识别，不经参数，未声明依赖照抓）；第三级判定（devDependencies）仅对开发路径代码放行。
+
+## 未定义名字检查（no-undef）
+
+**禁止什么**：引用一个在哪里都没有定义的名字。**为什么**：靠「碰巧存在的全局」工作的代码（页面顶层变量、其他脚本挂到 window 上的对象）与页面实现绑定，改名或拆文件就直接断，而且测试里这类名字往往说明测试越过了公开入口、直接绑定了页面内部实现。**该怎么写**：先导入再使用；页面回调里只用浏览器内置能力、回调自己的参数和局部变量，页面数据经回调参数传入；确实需要浏览器全局的名字由工厂按环境声明。
+
+工厂默认以 error 启用 `no-undef`，使用方无须也不应另行开关。全局声明按目录角色自动分配，不接受调用方追加：全部受管 JS 基线为 Node 内置 + 语言内置（es 预设）；`browserDir` 目录整目录换声明为浏览器内置 + 语言内置（flat config 的 globals 跨块按名字合并，所以浏览器目录在基线块 ignores 后由专属块独立声明，不混入 Node 全局）；测试目录在 `uiTest` 启用或 `browserGlobalsInTest: true` 时声明 Node ∪ 浏览器双全局。
 
 ## 接入示例
 
@@ -90,6 +99,8 @@ export default createConfig({
   // testDir: 'tests', libDir: 'src/lib', depsDir: 'vendor', buildToolDir: 'tools', packageJsonPath: 'package.json',
   hooksDir: '',                        // Agent 插件可填写 'hooks'，自动发现 hook 命令与 JSON 配置
   uiTest: null,                         // 有页面测试时填写 { startup: 'src/cli.mjs serve', index: '/' }
+  browserDir: '',                       // 浏览器环境代码目录，如 'scripts/web'；其余代码按 Node 环境声明全局
+  browserGlobalsInTest: false,          // 测试目录叠加浏览器全局（page.evaluate 回调用）；uiTest 启用时自动开启
   requireItemNumberInTest: false,       // 使用看板编号的项目设为 true，要求测试用例注释带单号
   deniedModules: [],                    // 可追加禁止模块；固定原生环境组不受此数组清空影响
 });
@@ -163,7 +174,7 @@ bin 分区里，同一用例的调用链见过 `initAdapter(...)`、并调用了
 
 ## 依赖
 
-运行时依赖 [litenvi-node](../litenvi-node) 的 `lite-fs`，文件读取走内存世界门面。公共配置工厂（config.mjs）通过运行时依赖 `eslint-plugin-package-json` 提供 JSON parser，消费项目无需直接声明或传入它。`globals` 与 `eslint-plugin-playwright` 用于本包自检和测试，仍为开发依赖。
+运行时依赖 [litenvi-node](../litenvi-node) 的 `lite-fs`，文件读取走内存世界门面。公共配置工厂（config.mjs）通过运行时依赖 `eslint-plugin-package-json` 提供 JSON parser，消费项目无需直接声明或传入它。`globals` 是运行时依赖：工厂的 no-undef 环境块与页面回调规则都用它声明/判定 Node 与浏览器内置全局；`eslint-plugin-playwright` 用于本包自检和测试，仍为开发依赖。
 
 本地使用 file: 软链接联调时，应在 atb-eslint-plugin 仓库安装其自身依赖；消费项目不再直接安装或传入 JSON parser。
 
@@ -174,7 +185,7 @@ bin 分区里，同一用例的调用链见过 `initAdapter(...)`、并调用了
 
 ### 默认测试质量与黑盒边界
 
-`createConfig` 将测试检查按定义与可读性、断言与等待、隔离与真实交互、清理登记分类，默认以 error 启用表中的 13 条独立规则，范围由 flat config 的 files 与 testDir 决定。原 no-bad-patterns-in-test 和 no-boundary-violations-in-test 已移除，不保留规则 ID、命名导出或旧子路径别名；手动接线须按职责迁移。默认工厂调用无需修改。
+`createConfig` 将测试检查按定义与可读性、断言与等待、隔离与真实交互、清理登记分类，默认以 error 启用表中的 14 条独立规则（含按名字来源检查页面回调的 no-external-reference-in-page-evaluate），范围由 flat config 的 files 与 testDir 决定。原 no-bad-patterns-in-test 和 no-boundary-violations-in-test 已移除，不保留规则 ID、命名导出或旧子路径别名；手动接线须按职责迁移。默认工厂调用无需修改。
 
 `allowedTestOptions` 仅属于 no-invalid-test-definition，`requireItemNumber` 仅属于 no-missing-test-comment；原 pageInteraction 的 routeStub、fetchWriteInEvaluate、banDirectHttp、syntheticClick 直接作为 no-fake-page-interactions-in-test 的选项，默认值保持。五条隔离与状态清理规则接受 testDir。各规则不提供 scanPath、文件例外或断言 helper 名称白名单，无关选项由 schema 拒绝。内部库导入库外代码继续由 no-business-imports-in-lib 负责。
 
@@ -190,11 +201,23 @@ bin 分区里，同一用例的调用链见过 `initAdapter(...)`、并调用了
 
 ### 观察数据只读
 
-`no-observation-data-write-in-test` 按真实模块与导出接口登记观察来源，当前包括 litenvi-node 的 `lite-server` 默认导出 `t_requests()`、`lite-child_process` 默认导出 `t_calls()`、`lite-process` 具名导出 `liteProcess.t_exitCodes()`、`lite-cmd-mgr` 默认导出 `t_defined()`。即使接口返回独立副本，测试也不能修改这些观察结果。普通同名方法、其他 `t_` 接口、输入参数及环境装配数据保持原有可写性。
+`no-observation-data-write-in-test` 按真实模块与导出接口登记观察来源，当前包括 litenvi-node 的 `lite-server` 默认导出 `t_requests()`、`lite-child_process` 默认导出 `t_calls()`、`lite-process` 具名导出 `liteProcess.t_exitCodes()`、`lite-cmd-mgr` 默认导出 `t_defined()`，以及 `lite-browser` 默认导出下的 `t_clipboard.t_calls()`（返回 `{ method, text }[]`，剪贴板写入/读取记录）与 `t_events.t_calls()`（返回 `{ type, defaultPrevented }[]`，到达 window 的事件记录）；页面端 `lite-browser-clipboard` / `lite-browser-events` 模块默认导出提供同名 `t_calls()`，形状一致、同在登记面。即使接口返回独立副本，测试也不能修改这些观察结果。普通同名方法、其他 `t_` 接口、输入参数及环境装配数据保持原有可写性。
 
 规则追踪本文件内可确认的别名、解构、对象包装、辅助函数传参与返回、闭包、数组回调及 for-of 元素。赋值、自增、自减、删除、数组修改方法、Object/Reflect 写入及其可确认的别名、call/apply/bind 调用均受检。`map` 投影出的独立值可修改；展开、slice、filter 等产生的新容器可修改，其中共享的观察记录和嵌套引用仍只读。`structuredClone` 得到的独立数据可以修改。防御性复制测试通过引用不相同及内容断言验证隔离，无需改写观察结果。
 
-这是静态检查：不执行源码，不追踪任意跨模块辅助函数、运行时反射或动态生成的属性和调用关系；无法确认的数据来源不猜测。新增观察接口需要在规则中明确登记契约并补用例，不能仅凭变量名或 `t_` 前缀自动认定。对应行为用例位于 `scripts/tests/export/readonly-observations.test.mjs`。
+这是静态检查：不执行源码，不追踪任意跨模块辅助函数、运行时反射或动态生成的属性和调用关系；无法确认的数据来源不猜测。新增观察接口需要在规则中明确登记契约并补用例，不能仅凭变量名或 `t_` 前缀自动认定。对应行为用例位于 `scripts/tests/export/readonly-observations.test.mjs` 与 `scripts/tests/export/lite-browser-observations.test.mjs`。
+
+**观察接口的装配要在用例结束后清空**：`lite-browser` 的内存剪贴板（`t_clipboard.t_mock`）、事件观察（`t_events.t_watch`）和内存时钟（`t_timer.t_mock`）都会改变用例共享的页面环境，`no-uncleanup-injection-in-test` 按登记的配对逐例核对——每个子对象各自配对（`t_clipboard.t_mock → t_clipboard.t_unmock`、`t_events.t_watch → t_events.t_unwatch`、`t_timer.t_mock → t_timer.t_unmock`），只清理其中一个不等于清理了全部；清理必须发生在本例的 finally 或 `t.after`/`afterEach` 等同生命周期清理钩子里，兄弟用例和文件级 after 不能代替本例清理，经 helper 间接装配的沿既有调用链追踪；条件分支里的装配同样承担清理责任，登记了同生命周期清理即放行，漏清照报。行为用例位于 `scripts/tests/export/lite-browser-cleanup.test.mjs`。
+
+**页面公开的只读诊断出口**：页面有意留给测试的浏览器内存诊断全局（如 agent-team-board 页面的 `window.boardPerf`，页面注释承诺只记耗时、不上报服务端）登记在 `readonly-observations.mjs` 的页面只读诊断全局清单（内置生态约定，当前仅 `boardPerf`）：evaluate 回调里可以读取（含解构、赋给局部变量后读取），测试对其中数据只能读不能改（与观察数据同一口径报 `observationMutation`）。这条通道是给「页面对外承诺的只读诊断数据」用的，**不是给页面内部状态开口子**——登记前要确认该对象确实是页面承诺的只读出口；`state`、`ATBActions` 这类页面内部对象不登记，未登记的 `window.<名字>` 照常报告。对应行为用例位于 `scripts/tests/export/page-published-globals.test.mjs`。
+
+### 页面回调的名字来源（page.evaluate 不得越界）
+
+**禁止什么**：界面测试里传给 `page.evaluate` / `locator.evaluate` / `page.$eval` / `evaluateHandle` 的回调中，出现浏览器页面里不存在的名字——被测页面的内部名字（`state`、`f_renderDrawer` 等，靠页面顶层脚本碰巧存在）、测试文件导入的辅助模块和外层变量（它们不会被序列化进页面，要到运行时才报错）、借 `window` 访问页面挂上去的对象（`window.ATBActions` 这类，防止把 `state.x` 改写成 `window.某对象.x` 绕过），以及 `navigator.clipboard`（读和写都报，防止间接写法漏网）。**为什么**：这些名字在浏览器里并不存在或属于页面内部实现，测试绑上它们就等于绑定实现细节；在静态阶段报出来，可以避免「要到页面跑起来才发现引用了不存在的东西」。**该怎么写**：回调里只用浏览器内置能力（`document`、`getComputedStyle`、`sessionStorage`、`window.getSelection()` 等）、回调自己声明的参数和局部变量、已登记的观察接口；页面数据经 evaluate 的参数传入；剪贴板统一经 `lite-browser` 门面装配与观察。用浏览器公开接口准备前置状态（如 `window.getSelection().addRange(range)`、在回调里建分离 DOM 夹具）不受影响——「被验证的交互必须真实，前置条件可以用浏览器公开接口准备」，所以读计算样式、滚动尺寸、焦点、存储都放行。
+
+本规则只判「名字来源」，不判「行为的性质」：回调里用浏览器公开接口伪造交互（`el.click()`、合成事件）、发请求、改 DOM 内容由 `no-fake-page-interactions-in-test` 负责。两条规则互补后的合法写法只有三类：读浏览器自身状态、用浏览器公开接口准备前置状态、读取已登记的观察接口。字符串形式或无回调的 `evaluate` 不在本规则范围（不解析字符串里的代码）。`window.<名字>` 的判定基准是浏览器全局属性清单（内置浏览器预设 + 语言内置），登记的页面只读诊断出口（见上一节）同样放行读取；`window` 解构、`globalThis` 别名等形态不识别，属静态边界。
+
+页面句柄识别覆盖：playwright 构造链、lite-browser 的 `page` / `t_page` / `t_context()`、夹具对象的 `page` 成员（`f.page`）、`t_open()` 返回对象的 `page` 解构（含改名键），以及 **helper 的页面形参**——调用点实参是页面句柄时（如 `f_seed(t, f.page)`），helper 里同名形参同为页面句柄；只认具名函数声明的形参，匿名箭头 helper 留静态边界。`no-fake-page-interactions-in-test` 与 `no-fixed-sleep-in-test` 共用同一套识别。对应行为用例位于 `scripts/tests/export/page-evaluate-scope.test.mjs` 与 `scripts/tests/export/fake-page-interactions-gaps.test.mjs`。
 
 ### 原生环境能力统一入口
 

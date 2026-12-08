@@ -142,7 +142,11 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info, t
     // 私有：索引声明，不执行函数体。
     function f_index(node, current, parent) {
       if (node.type === 'FunctionDeclaration' && node.id) f_declare(current, node.id, { kind: 'function', node, scope: current });
-      if (f_FUNCTIONS.has(node.type) || node.type === 'BlockStatement') current = { parent: current, bindings: new Map(), module };
+      // 词法作用域：for/for-in/for-of 头部的 const/let 声明与 catch 参数属于各自子作用域；
+      // 不建子作用域会落进所在块，从声明前的语句起遮蔽同名外层绑定（如 test 回调的 t 形参）。
+      if (f_FUNCTIONS.has(node.type) || node.type === 'BlockStatement'
+        || ['ForStatement', 'ForInStatement', 'ForOfStatement'].includes(node.type) && node.left?.type === 'VariableDeclaration' && node.left.kind !== 'var'
+        || node.type === 'CatchClause' && node.param) current = { parent: current, bindings: new Map(), module };
       module.scopes.set(node, current);
       if (f_FUNCTIONS.has(node.type)) {
         node.params.forEach((param, index) => f_declare(current, param, { kind: 'parameter', index, scope: current }));
@@ -434,7 +438,9 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info, t
       if (/^(node:)?url$/.test(callee.source) && method === 'fileURLToPath') {
         try { return fileURLToPath(args[0]?.kind === 'url' ? args[0].value : args[0]); } catch { return undefined; }
       }
-      if (/lite-browser\.mjs$|^playwright$|^@playwright\/test$/.test(callee.source) && ['page', 'newPage'].includes(method)) return { kind: 'page' };
+      // lite-browser 改名后的页面创建入口 t_page 与上下文链（t_context().newPage()）同 page/newPage 一口径；
+      // t_open 返回夹具对象不算页面，其 .page 成员与解构键走成员识别。
+      if (/lite-browser\.mjs$|^playwright$|^@playwright\/test$/.test(callee.source) && ['page', 'newPage', 't_page'].includes(method)) return { kind: 'page' };
       return { ...callee, called: true, ...(method === 'command' ? { resource: args[0] ?? node } : {}), ...(method === 't_inject' ? { removes: node } : {}) };
     }
     return undefined;

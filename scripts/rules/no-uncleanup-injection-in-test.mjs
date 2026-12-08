@@ -3,8 +3,9 @@ import { i_caseLifecycle } from '../lib/test-case-lifecycle.mjs';
 import { i_testRuleContext } from '../lib/test-rule-context.mjs';
 import { i_testProperty } from '../lib/test-quality-analysis.mjs';
 export default {
-  meta: { type: 'problem', docs: { description: '逐例确认持续故障注入的有效清理' }, schema: [], messages: { caseAnalysisFailed: '无法分析当前用例的环境调用链：{{message}}',
+  meta: { type: 'problem', docs: { description: '逐例确认持续故障注入与登记装配的有效清理' }, schema: [], messages: { caseAnalysisFailed: '无法分析当前用例的环境调用链：{{message}}',
     unregisteredInject: '未确认持续故障注入已清理：仅保存句柄无效，请调用对应移除函数或登记有效卸载',
+    unregisteredAssembly: '用例「{{test}}」调用装配「{{assembly}}」后，未确认在本例或同生命周期清理钩子内调用「{{cleanup}}」——装配出的内存实现与观察记录会泄漏到后续用例',
   } },
   create(context) {
     const perCase = i_caseLifecycle(context, 'injection');

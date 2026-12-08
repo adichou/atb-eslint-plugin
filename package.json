@@ -29,11 +29,11 @@
   },
   "dependencies": {
     "eslint-plugin-package-json": "0.91.2",
+    "globals": "17.14.0",
     "litenvi-node": "0.1.0"
   },
   "devDependencies": {
     "eslint": "9.39.4",
-    "eslint-plugin-playwright": "2.12.2",
-    "globals": "17.14.0"
+    "eslint-plugin-playwright": "2.12.2"
   }
 }

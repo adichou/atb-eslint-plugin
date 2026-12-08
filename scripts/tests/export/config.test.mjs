@@ -376,14 +376,14 @@ test('valid：真实 ESLint files 范围外不受管辖', async function test_va
 /** 场景：finally 安全块真实执行——仅清理语句的 finally 放行。 */
 test('valid：真实 ESLint finally 清理放行', async function test_valid_真实_ESLint_finally_清理放行() {
   const eslint = f_eslint();
-  const results = await eslint.lintText('try {\n  run();\n} catch (error) {\n  handle(error);\n} finally {\n  cleanup();\n}\n', { filePath: 'src/flow.js' });
+  const results = await eslint.lintText('function f_run() {}\nfunction f_handle(error) {}\nfunction f_cleanup() {}\ntry {\n  f_run();\n} catch (error) {\n  f_handle(error);\n} finally {\n  f_cleanup();\n}\n', { filePath: 'src/flow.js' });
   assert.deepEqual(results[0].messages, [], '仅清理语句的 finally 应放行');
 });
 
 /** 场景：finally 内函数作用域的 return 放行——声明函数与箭头函数两形态。 */
 test('valid：真实 ESLint finally 内函数作用域 return 放行', async function test_valid_真实_ESLint_finally_内函数作用域_return_放行() {
   const eslint = f_eslint();
-  const code = 'function f_declared() {\n  try {\n    run();\n  } finally {\n    function inner() {\n      return 1;\n    }\n  }\n}\n\nconst f_arrow = () => {\n  try {\n    run();\n  } finally {\n    const g = () => {\n      return 2;\n    };\n  }\n};\nf_declared();\nf_arrow();\n';
+  const code = 'function f_run() {}\n' + 'function f_declared() {\n  try {\n    f_run();\n  } finally {\n    function inner() {\n      return 1;\n    }\n  }\n}\n\nconst f_arrow = () => {\n  try {\n    f_run();\n  } finally {\n    const g = () => {\n      return 2;\n    };\n  }\n};\nf_declared();\nf_arrow();\n';
   const results = await eslint.lintText(code, { filePath: 'src/flow.js' });
   assert.deepEqual(results[0].messages, [], '函数作用域内的 return 不覆盖外部控制流，应放行');
 });
@@ -391,7 +391,7 @@ test('valid：真实 ESLint finally 内函数作用域 return 放行', async fun
 /** 场景：吞错检查真实执行——catch 内有恢复语句放行。 */
 test('valid：真实 ESLint 处理型 catch 放行', async function test_valid_真实_ESLint_处理型_catch_放行() {
   const eslint = f_eslint();
-  const code = 'try {\n  run();\n} catch (error) {\n  handle(error);\n}\n';
+  const code = 'function f_run() {}\nfunction f_handle(error) {}\n' + 'try {\n  f_run();\n} catch (error) {\n  f_handle(error);\n}\n';
   const results = await eslint.lintText(code, { filePath: 'src/flow.js' });
   assert.deepEqual(results[0].messages, [], '有错误处理的 catch 应放行');
 });
@@ -465,7 +465,7 @@ test('invalid：cjs 的 ESM 语法致命解析', async function test_invalid_cjs
 /** 场景：finally 安全块真实执行——finally 内 return 覆盖 catch 语义命中。 */
 test('invalid：finally 内 return 命中', async function test_invalid_finally_内_return_命中() {
   const eslint = f_eslint();
-  const code = 'function f_flow() {\n  try {\n    run();\n  } catch (error) {\n    handle(error);\n  } finally {\n    return 1;\n  }\n}\nf_flow();\n';
+  const code = 'function f_run() {}\nfunction f_handle(error) {}\n' + 'function f_flow() {\n  try {\n    f_run();\n  } catch (error) {\n    f_handle(error);\n  } finally {\n    return 1;\n  }\n}\nf_flow();\n';
   const [result] = await eslint.lintText(code, { filePath: 'src/flow.js' });
   assert.equal(result.messages.length, 1, 'finally 内 return 应命中一条');
   assert.equal(result.messages[0].ruleId, 'no-unsafe-finally', '命中规则应为 no-unsafe-finally');
@@ -474,7 +474,7 @@ test('invalid：finally 内 return 命中', async function test_invalid_finally_
 /** 场景：finally 内 throw 覆盖 try/catch 抛出语义命中。 */
 test('invalid：finally 内 throw 命中', async function test_invalid_finally_内_throw_命中() {
   const eslint = f_eslint();
-  const code = 'function f_flow() {\n  try {\n    run();\n  } finally {\n    throw new Error("boom");\n  }\n}\nf_flow();\n';
+  const code = 'function f_run() {}\n' + 'function f_flow() {\n  try {\n    f_run();\n  } finally {\n    throw new Error("boom");\n  }\n}\nf_flow();\n';
   const [result] = await eslint.lintText(code, { filePath: 'src/flow.js' });
   assert.equal(result.messages.length, 1, 'finally 内 throw 应命中一条');
   assert.equal(result.messages[0].ruleId, 'no-unsafe-finally', '命中规则应为 no-unsafe-finally');
@@ -483,7 +483,7 @@ test('invalid：finally 内 throw 命中', async function test_invalid_finally_�
 /** 场景：finally 内 break 覆盖迭代语义命中（break 须在循环内才合法）。 */
 test('invalid：finally 内 break 命中', async function test_invalid_finally_内_break_命中() {
   const eslint = f_eslint();
-  const code = 'for (;;) {\n  try {\n    run();\n  } finally {\n    break;\n  }\n}\n';
+  const code = 'function f_run() {}\n' + 'for (;;) {\n  try {\n    f_run();\n  } finally {\n    break;\n  }\n}\n';
   const [result] = await eslint.lintText(code, { filePath: 'src/flow.js' });
   assert.equal(result.messages.length, 1, 'finally 内 break 应命中一条');
   assert.equal(result.messages[0].ruleId, 'no-unsafe-finally', '命中规则应为 no-unsafe-finally');
@@ -492,7 +492,7 @@ test('invalid：finally 内 break 命中', async function test_invalid_finally_�
 /** 场景：finally 内 continue 覆盖迭代语义命中（continue 须在循环内才合法）。 */
 test('invalid：finally 内 continue 命中', async function test_invalid_finally_内_continue_命中() {
   const eslint = f_eslint();
-  const code = 'while (check()) {\n  try {\n    run();\n  } finally {\n    continue;\n  }\n}\n';
+  const code = 'function f_run() {}\nfunction f_check() { return false; }\n' + 'while (f_check()) {\n  try {\n    f_run();\n  } finally {\n    continue;\n  }\n}\n';
   const [result] = await eslint.lintText(code, { filePath: 'src/flow.js' });
   assert.equal(result.messages.length, 1, 'finally 内 continue 应命中一条');
   assert.equal(result.messages[0].ruleId, 'no-unsafe-finally', '命中规则应为 no-unsafe-finally');
@@ -501,7 +501,7 @@ test('invalid：finally 内 continue 命中', async function test_invalid_finall
 /** 场景：嵌套 try 的内层 finally return 命中（规则递归到嵌套 finalizer）。 */
 test('invalid：嵌套 finally 的内层 return 命中', async function test_invalid_嵌套_finally_的内层_return_命中() {
   const eslint = f_eslint();
-  const code = 'function f_flow() {\n  try {\n    run();\n  } finally {\n    try {\n      step();\n    } finally {\n      return 1;\n    }\n  }\n}\nf_flow();\n';
+  const code = 'function f_run() {}\nfunction f_step() {}\n' + 'function f_flow() {\n  try {\n    f_run();\n  } finally {\n    try {\n      f_step();\n    } finally {\n      return 1;\n    }\n  }\n}\nf_flow();\n';
   const [result] = await eslint.lintText(code, { filePath: 'src/flow.js' });
   assert.equal(result.messages.length, 1, '嵌套内层 finally 的 return 应命中一条');
   assert.equal(result.messages[0].ruleId, 'no-unsafe-finally', '命中规则应为 no-unsafe-finally');
@@ -510,7 +510,7 @@ test('invalid：嵌套 finally 的内层 return 命中', async function test_inv
 /** 场景：块语句与 if 包裹的 return 命中（规则递归到嵌套语句，两形态各报一条）。 */
 test('invalid：finally 内嵌套包裹的 return 命中', async function test_invalid_finally_内嵌套包裹的_return_命中() {
   const eslint = f_eslint();
-  const code = 'function f_block() {\n  try {\n    run();\n  } finally {\n    { return 1; }\n  }\n}\n\nfunction f_branch() {\n  try {\n    run();\n  } finally {\n    if (flag) {\n      return 2;\n    }\n  }\n}\nf_block();\nf_branch();\n';
+  const code = 'function f_run() {}\nconst flag = true;\n' + 'function f_block() {\n  try {\n    f_run();\n  } finally {\n    { return 1; }\n  }\n}\n\nfunction f_branch() {\n  try {\n    f_run();\n  } finally {\n    if (flag) {\n      return 2;\n    }\n  }\n}\nf_block();\nf_branch();\n';
   const [result] = await eslint.lintText(code, { filePath: 'src/flow.js' });
   assert.equal(result.messages.length, 2, '块包裹与 if 包裹应各命中一条');
   for (const message of result.messages) {
@@ -521,7 +521,7 @@ test('invalid：finally 内嵌套包裹的 return 命中', async function test_i
 /** 场景：吞错检查真实执行——生产目录空 catch 命中。 */
 test('invalid：生产目录空 catch 命中', async function test_invalid_生产目录空_catch_命中() {
   const eslint = f_eslint();
-  const [result] = await eslint.lintText('try {\n  run();\n} catch (error) {\n}\n', { filePath: 'src/app.js' });
+  const [result] = await eslint.lintText('function f_run() {}\n' + 'try {\n  f_run();\n} catch (error) {\n}\n', { filePath: 'src/app.js' });
   assert.equal(result.messages.length, 1, '空 catch 应命中一条');
   assert.equal(result.messages[0].ruleId, 'atb/no-silent-catch', '命中规则应为 atb/no-silent-catch');
 });
@@ -529,14 +529,14 @@ test('invalid：生产目录空 catch 命中', async function test_invalid_生�
 /** 场景：吞错检查为全域基线——测试目录的空 catch 同受管辖。 */
 test('invalid：测试目录空 catch 同受管辖', async function test_invalid_测试目录空_catch_同受管辖() {
   const eslint = f_eslint();
-  const [result] = await eslint.lintText('try {\n  run();\n} catch {}\n', { filePath: 'scripts/tests/a.mjs' });
+  const [result] = await eslint.lintText('function f_run() {}\n' + 'try {\n  f_run();\n} catch {}\n', { filePath: 'scripts/tests/a.mjs' });
   assert.deepEqual(result.messages.map(message => message.ruleId), ['atb/no-silent-catch'], '测试目录空 catch 应只由统一吞错规则报告一次');
 });
 
 /** 场景：生产和测试代码的空 Promise 拒绝回调由全域规则报告一次。 */
 test('invalid：Promise 吞错在生产与测试代码中统一检查', async function testPromiseCatchAcrossRoles() {
   for (const filePath of ['src/promise.mjs', 'scripts/tests/lib/promise.mjs']) {
-    const [result] = await f_eslint().lintText('Promise.resolve(value).catch(() => {});', { filePath });
+    const [result] = await f_eslint().lintText('const value = 1;\nPromise.resolve(value).catch(() => {});', { filePath });
     assert.deepEqual(result.messages.map(message => [message.ruleId, message.messageId]), [['atb/no-silent-catch', 'swallowedPromiseError']], `${filePath}应只报告统一的 Promise 吞错诊断`);
   }
 });

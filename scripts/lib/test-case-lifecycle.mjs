@@ -33,6 +33,16 @@ function f_state(value) {
   return /^env\.[^.]+$/.test(name) || ['argv', 'exitCode'].includes(name) ? name : null;
 }
 
+// 按子对象逐对登记「装配方法 → 清理方法」：键为来源模块 + 成员链（不含导入根），配对区分到
+// 子对象——卸载剪贴板不等于停事件观察或复位定时器，跨子对象的清理方法不能顶替。剪贴板
+// 「写入挂起」的装配方法定名后在本表追加一行（t_clipboard 下的装配 → t_clipboard.t_unmock），
+// 清单形态已就绪，判定逻辑无需改动。
+const f_LIFECYCLE_PAIRS = new Map([
+  ['litenvi-node/lite-browser.mjs t_clipboard.t_mock', { assembly: 't_clipboard.t_mock', cleanup: 't_clipboard.t_unmock' }],
+  ['litenvi-node/lite-browser.mjs t_events.t_watch', { assembly: 't_events.t_watch', cleanup: 't_events.t_unwatch' }],
+  ['litenvi-node/lite-browser.mjs t_timer.t_mock', { assembly: 't_timer.t_mock', cleanup: 't_timer.t_unmock' }],
+]);
+
 // 内部：返回逐例检查 visitor；没有用例注册的 helper 文件继续由原规则核对本地契约。
 export function i_caseLifecycle(context, kind, switches = {}) {
   const cases = f_cases(context);
@@ -87,6 +97,21 @@ export function i_caseLifecycle(context, kind, switches = {}) {
           const disposed = calls.some(reset => reset.callee.source === install.callee.source && ['litenvi-node/lite-fs.mjs', 'litenvi-node/lite-http.mjs', 'litenvi-node/lite-server.mjs'].includes(reset.callee.source)
             && reset.callee.chain.at(-1) === 't_unmock' && reset.phase === 'cleanup' && !!reset.inCase === !!install.inCase);
           if (!removed && !disposed) emit(install.node, 'unregisteredInject');
+        }
+        // 登记的子对象装配逐对核对：清理须发生在清理阶段（本例内、t.after/afterEach 或同生命
+        // 周期钩子），且与装配同为用例内或同为钩子内——兄弟用例和文件级 after 不能代替本例清理。
+        const test = testCase.node.arguments[0]?.value ?? testCase.callback.id?.name ?? '(匿名用例)';
+        const assemblies = calls.filter(call => f_LIFECYCLE_PAIRS.has(`${call.callee.source} ${call.callee.chain.join('.')}`) && !call.expectedFailure);
+        if (process.env.ATB_DEBUG_CLEANUP) {
+          console.error('[cleanup-debug] 用例', test);
+          for (const call of calls) if (call.callee.source === 'litenvi-node/lite-browser.mjs') console.error('[cleanup-debug]  call', JSON.stringify({ chain: call.callee.chain, phase: call.phase, inCase: call.inCase, lifecycle: call.lifecycle, file: call.file }));
+          console.error('[cleanup-debug]  装配数', assemblies.length);
+        }
+        for (const install of assemblies) {
+          const { assembly, cleanup } = f_LIFECYCLE_PAIRS.get(`${install.callee.source} ${install.callee.chain.join('.')}`);
+          const cleaned = calls.some(reset => reset.callee.source === install.callee.source && reset.callee.chain.join('.') === cleanup
+            && reset.phase === 'cleanup' && !!reset.inCase === !!install.inCase);
+          if (!cleaned) emit(install.node, 'unregisteredAssembly', { test, assembly, cleanup });
         }
       }
     }
