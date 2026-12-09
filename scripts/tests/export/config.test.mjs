@@ -61,6 +61,23 @@ test('valid：无参数与空对象生成相同配置', function test_valid_无�
   assert.deepEqual(createConfig(), createConfig({}), '默认配置不应依赖多余的根目录参数');
 });
 
+/** 场景：默认配置和可选规则块中的所有诊断均为 error。 */
+test('valid：配置工厂声明的所有规则均为 error', function test_valid_配置工厂声明的所有规则均为_error() {
+  const variants = [
+    {},
+    { browserDir: 'scripts/web', uiTest: { startup: 'node scripts/atb.mjs serve' }, requireItemNumberInTest: true },
+  ];
+  for (const options of variants) {
+    const config = createConfig(options);
+    const rules = config.flatMap(block => Object.entries(block.rules ?? {}));
+    assert.ok(rules.length > 0, '配置工厂应至少声明一条规则');
+    for (const [id, setting] of rules) {
+      const severity = Array.isArray(setting) ? setting[0] : setting;
+      assert.ok(severity === 'error' || severity === 2, `${id} 的严重级别应为 error，实际为 ${severity}`);
+    }
+  }
+});
+
 /** 场景：最佳模板形态无需参数，默认包含 JSON 清单检查及原有 JS 规则。 */
 test('valid：最佳模板默认包含清单检查', function test_valid_最佳模板默认包含清单检查() {
   const config = createConfig();

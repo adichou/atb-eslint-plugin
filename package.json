@@ -1,6 +1,6 @@
 {
   "name": "atb-eslint-plugin",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "ATB 访问级别与测试边界 ESLint 规则集：f_/i_/t_ 前缀越级访问、依赖作用域、测试纪律与受管路径",
   "type": "module",
   "license": "MIT",
