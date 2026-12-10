@@ -3,6 +3,7 @@ export const i_QUALITY_RULES = [
   'no-skip-test-exectution', 'no-invalid-test-definition', 'no-missing-test-comment',
   'no-invalid-test-assertions', 'no-unawaited-test-operations', 'no-fixed-sleep-in-test',
   'no-uncleanup-injection-in-test', 'no-fake-page-interactions-in-test',
+  'no-direct-page-clock-in-test',
 ];
 export const i_BOUNDARY_RULES = [
   'no-business-replacement-in-test', 'no-test-case-imports-in-test', 'no-observation-data-write-in-test',
@@ -14,7 +15,8 @@ export const i_MESSAGE_RULES = Object.fromEntries([
   ['no-missing-test-comment', ['missingScenario', 'missingItemNumber']],
   ['no-invalid-test-assertions', ['missingAssertion', 'missingAssertMessage', 'constantAssertion', 'throwsAsync', 'throwsExpectation']],
   ['no-unawaited-test-operations', ['unawaitedRejects', 'unawaitedSubtest', 'unawaitedOperation', 'unawaitedExpect']],
-  ['no-fixed-sleep-in-test', ['fixedSleep']], ['no-uncleanup-injection-in-test', ['unregisteredInject', 'unregisteredAssembly']],
+  ['no-fixed-sleep-in-test', ['fixedSleep', 'realTimer']], ['no-uncleanup-injection-in-test', ['unregisteredInject', 'unregisteredAssembly']],
+  ['no-direct-page-clock-in-test', ['directInstall', 'directPauseAt', 'missingResume']],
   ['no-fake-page-interactions-in-test', ['routeStub', 'fetchWrite', 'directHttp', 'forcedInteraction', 'syntheticClick']],
   ['no-business-replacement-in-test', ['businessReplacement']], ['no-test-case-imports-in-test', ['testFileDependency']],
   ['no-observation-data-write-in-test', ['observationMutation']], ['no-unreset-onRun-hooks-in-test', ['missingHookReset']],

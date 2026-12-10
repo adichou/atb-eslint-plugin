@@ -40,7 +40,8 @@ function f_state(value) {
 const f_LIFECYCLE_PAIRS = new Map([
   ['litenvi-node/lite-browser.mjs t_clipboard.t_mock', { assembly: 't_clipboard.t_mock', cleanup: 't_clipboard.t_unmock' }],
   ['litenvi-node/lite-browser.mjs t_events.t_watch', { assembly: 't_events.t_watch', cleanup: 't_events.t_unwatch' }],
-  ['litenvi-node/lite-browser.mjs t_timer.t_mock', { assembly: 't_timer.t_mock', cleanup: 't_timer.t_unmock' }],
+  // 定时门面 t_timer 随 lite-browser-timer 模块退役不再登记（REQ-20261208-006）：看板轮询改回
+  // 原生 setInterval 后由页面时钟（page.clock 统一入口）驱动，页面端周期 gate 无装配可配对。
 ]);
 
 // 内部：返回逐例检查 visitor；没有用例注册的 helper 文件继续由原规则核对本地契约。

@@ -34,6 +34,7 @@ import observationDataWriteInTest from './rules/no-observation-data-write-in-tes
 import unresetOnRunHooksInTest from './rules/no-unreset-onRun-hooks-in-test.mjs';
 import unrestoredProcessStateInTest from './rules/no-unrestored-process-state-in-test.mjs';
 import customTimersInTest from './rules/no-custom-timers-in-test.mjs';
+import directPageClockInTest from './rules/no-direct-page-clock-in-test.mjs';
 
 const plugin = {
  rules: {
@@ -69,6 +70,7 @@ const plugin = {
  'no-unreset-onRun-hooks-in-test': unresetOnRunHooksInTest,
  'no-unrestored-process-state-in-test': unrestoredProcessStateInTest,
  'no-custom-timers-in-test': customTimersInTest,
+ 'no-direct-page-clock-in-test': directPageClockInTest,
  },
 };
 
@@ -106,4 +108,5 @@ export {
  unresetOnRunHooksInTest,
  unrestoredProcessStateInTest,
  customTimersInTest,
+ directPageClockInTest,
 };

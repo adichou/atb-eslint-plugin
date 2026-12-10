@@ -2,8 +2,8 @@
 // 产出 flat config 数组——布局事实全部有默认值，最佳模板形态下调用方无需传参。
 // 布局模型：
 // - 管辖面 = 项目内全部 js/mjs/cjs（统一三扩展名），除全局忽略层外一律有角色；
-// - 角色目录（相对路径，互不重叠）：testDir（测试身份——t_ 授权 + 测试规则）、libDir
-//   （内部库——生产侧分层底座，附加依赖单向检测）、depsDir（第三方依赖——全局忽略）、
+// - 角色目录（相对路径，互不重叠）：testDir（测试身份——t_ 授权 + 测试规则）、
+//   depsDir（第三方依赖——全局忽略）、
 //   buildToolDir（构建工具目录——devDependencies 开放面，缺省不启用）；
 // - 未落入角色的受管文件默认生产角色；根配置 eslint.config.mjs（内置常量）受越级访问/f_
 //   分级/吞错与依赖三级链管辖（规则内置识别为开发代码：devDependencies 合法，未声明依赖照抓），
@@ -20,7 +20,7 @@
 // 路径基准沿规则既有实现：context.cwd 或受检文件最近的 package.json；工厂不接收 root。
 // options 契约（随规则块启用逐步回归）：
 // - testDir（缺省 'scripts/tests'）：测试代码目录——测试规则块的管辖面（t_ 授权随越级规则回归）。
-// - libDir（缺省 'scripts/lib'）：内部库目录——lib 单向分层的管辖面。
+// - libDir：兼容旧调用，内部库边界由项目自行配置。
 // - depsDir（缺省 'node_modules'）：依赖目录——全局忽略第一层。
 // - buildToolDir（缺省 ''）：构建工具目录——构建期/开发期辅助支撑代码的角色目录，devDependencies
 //   对它开放（依赖三级链块同名桥接）；空字符串表示不启用。
@@ -64,7 +64,6 @@ const f_ENVIRONMENTS = {
 
 export function createConfig({
   testDir = 'scripts/tests',
-  libDir = 'scripts/lib',
   depsDir = 'node_modules',
   buildToolDir = '',
   browserDir = '',
@@ -74,14 +73,18 @@ export function createConfig({
   hooksDir = '',
   skillsDir = '',
   requireItemNumberInTest = false,
+  fixedSleepAllowedFiles = [],
   deniedModules = ['node:fs', 'node:http', 'node:https', 'node:child_process', 'node:process'],
   ...unsupportedOptions
 } = {}) {
-  const unsupported = Object.keys(unsupportedOptions);
+  const unsupported = Object.keys(unsupportedOptions).filter(key => key !== 'libDir');
   if (unsupported.length) throw new TypeError(`createConfig 不支持配置参数：${unsupported.join(', ')}`);
   if (typeof requireItemNumberInTest !== 'boolean') throw new TypeError('requireItemNumberInTest 必须为布尔值');
   if (typeof browserDir !== 'string') throw new TypeError('browserDir 必须为字符串（相对项目根的目录，空字符串表示不启用）');
   if (typeof browserGlobalsInTest !== 'boolean') throw new TypeError('browserGlobalsInTest 必须为布尔值');
+  if (!Array.isArray(fixedSleepAllowedFiles) || fixedSleepAllowedFiles.some(item => typeof item !== 'string')) {
+    throw new TypeError('fixedSleepAllowedFiles 必须为字符串数组（相对项目根的文件路径清单）');
+  }
   const uiEnabled = Boolean(uiTest) && uiTest.enabled !== false;
   const jsLanguage = { ecmaVersion: 'latest' }; // 解析面不锁 sourceType：按扩展名与清单 type 推断（.mjs=module、.cjs=commonjs、.js 按最近 package.json）
   const jsGlobs = ['**/*.js', '**/*.mjs', '**/*.cjs'];
@@ -201,14 +204,6 @@ export function createConfig({
       'atb/no-import-cycles': 'error',
     },
   },
-  // ---------- 禁止内部库反向导入业务代码 ----------
-  {
-    files: f_jsFilesUnder(libDir),
-    languageOptions: { ...jsLanguage },
-    rules: {
-      'atb/no-business-imports-in-lib': ['error', { libDir }],
-    },
-  },
   // ----- 禁止错误的访问级别和注释：非导出方法必须 f_，测试文件导出面必须 t_  --------
   {
     files: jsGlobs,
@@ -261,7 +256,13 @@ export function createConfig({
       'atb/no-missing-test-comment': requireItemNumberInTest ? ['error', { requireItemNumber: true }] : 'error',
       'atb/no-invalid-test-assertions': 'error',
       'atb/no-unawaited-test-operations': 'error',
-      'atb/no-fixed-sleep-in-test': 'error',
+      // REQ-20261208-006：no-fixed-sleep-in-test 收紧为「测试目录出现真实 setTimeout / setInterval /
+      // setImmediate 调用即报错」；fixedSleepAllowedFiles 是文件级豁免清单（缺省空——不传参时保持
+      // 与旧形态一致的裸 'error'），供个别必须演示原生定时器的参考用例登记。
+      ...(fixedSleepAllowedFiles.length
+        ? { 'atb/no-fixed-sleep-in-test': ['error', { fixedSleepAllowedFiles }] }
+        : { 'atb/no-fixed-sleep-in-test': 'error' }),
+      'atb/no-direct-page-clock-in-test': 'error',
       'atb/no-custom-timers-in-test': ['error', { testDir }],
       'atb/no-business-replacement-in-test': ['error', { testDir }],
       'atb/no-test-case-imports-in-test': ['error', { testDir }],

@@ -8,7 +8,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'litenvi-node/lite-fs.mjs';
 import path from 'node:path';
-import { ESLint } from 'eslint';
+import { ESLint, Linter } from 'eslint';
 import createConfigDefault, { createConfig } from 'atb-eslint-plugin/config.mjs';
 import atbRules from 'atb-eslint-plugin/plugin.mjs';
 import { i_createFixture } from '../lint-fixture.mjs';
@@ -45,11 +45,16 @@ const BUILTIN_IGNORES = [
   '**/coverage/**', '**/output/**', '**/*.min.js', 'image/**', 'agent-team-board/**',
 ];
 // 真实 ESLint 实例装配：overrideConfig 注入工厂产出（overrides 覆盖布局选项），忽略豁免由 ESLint 文件面判定。
-const f_eslint = (overrides = {}) => new ESLint({
+const f_eslint = (overrides = {}, extraConfig = []) => new ESLint({
   overrideConfigFile: true,
-  overrideConfig: createConfig(overrides),
+  overrideConfig: [...createConfig(overrides), ...extraConfig],
   cwd: repoRoot,
 });
+
+const LIB_BOUNDARY = [{
+  files: ['scripts/lib/**/*.{js,mjs,cjs}'],
+  rules: { 'atb/no-business-imports-in-lib': ['error', { libDir: 'scripts/lib' }] },
+}];
 
 // 配置分组可调整顺序，按规则身份定位待验证的作用范围与选项。
 const f_ruleBlock = (config, id) => config.find(block => Object.hasOwn(block.rules || {}, id));
@@ -119,8 +124,7 @@ test('valid：最佳模板默认包含清单检查', function test_valid_最佳�
   assert.deepEqual(f_ruleBlock(config, 'atb/no-out-of-level-access').files, ['**/*.js', '**/*.mjs', '**/*.cjs'], '越级访问块统一覆盖三扩展名');
   assert.deepEqual(f_ruleBlock(config, 'atb/no-out-of-level-access').languageOptions, { ecmaVersion: 'latest' }, '解析面不锁 sourceType');
   assert.deepEqual(f_ruleBlock(config, 'atb/no-out-of-level-access').rules['atb/no-out-of-level-access'], ['error', { testDir: 'scripts/tests' }], '越级访问规则应原样透传 testDir');
-  assert.deepEqual(f_ruleBlock(config, 'atb/no-business-imports-in-lib').files, ['scripts/lib/**/*.js', 'scripts/lib/**/*.mjs', 'scripts/lib/**/*.cjs'], 'lib 单向分层块以 libDir 为管辖面');
-  assert.deepEqual(f_ruleBlock(config, 'atb/no-business-imports-in-lib').rules['atb/no-business-imports-in-lib'], ['error', { libDir: 'scripts/lib' }], '内部库加载边界应保持 libDir 参数');
+  assert.equal(f_ruleBlock(config, 'atb/no-business-imports-in-lib'), undefined, '公共配置应由项目自行启用内部库边界');
   assert.deepEqual(f_ruleBlock(config, 'atb/no-import-cycles').files, ['**/*.js', '**/*.mjs', '**/*.cjs'], '循环导入块统一覆盖三扩展名');
   assert.equal(f_ruleBlock(config, 'atb/no-import-cycles').rules['atb/no-import-cycles'], 'error', '循环导入规则应默认启用');
   assert.deepEqual(f_ruleBlock(config, 'atb/no-blacklist-module-imports').files, ['**/*.js', '**/*.mjs', '**/*.cjs'], '原生环境模块约束覆盖全部代码');
@@ -216,9 +220,7 @@ test('valid：布局选项按块启用状态回归', function test_valid_布局�
   const withBuildTool = createConfig({ buildToolDir: 'tools' });
   assert.deepEqual(f_ruleBlock(withBuildTool, 'atb/no-undeclared-dependencies-imports').rules['atb/no-undeclared-dependencies-imports'][1],
     { testDir: 'scripts/tests', buildToolDir: 'tools' }, 'buildToolDir 同名桥接进依赖三级链块');
-  const withLibDir = createConfig({ libDir: 'src/lib' });
-  assert.deepEqual(f_ruleBlock(withLibDir, 'atb/no-business-imports-in-lib').files, ['src/lib/**/*.js', 'src/lib/**/*.mjs', 'src/lib/**/*.cjs'],
-    'libDir 覆盖应反映进 lib 单向分层块的管辖面');
+  assert.deepEqual(createConfig({ libDir: 'src/lib' }), createConfig(), '旧 libDir 参数兼容保留，规则范围由项目配置');
   assert.deepEqual(f_ruleBlock(createConfig(), 'atb/no-undeclared-dependencies-imports').rules['atb/no-undeclared-dependencies-imports'][1],
     { testDir: 'scripts/tests', buildToolDir: '' }, 'buildToolDir 缺省为空（不启用）');
 });
@@ -249,7 +251,7 @@ test('valid：真实 ESLint 根配置 devDependencies 放行', async function te
 
 /** 场景：lib 单向分层真实执行——依赖包（清单声明）、node: 内建与 lib 内相对引用放行。 */
 test('valid：真实 ESLint lib 引依赖包与内建放行', async function test_valid_真实_ESLint_lib_引依赖包与内建放行() {
-  const eslint = f_eslint();
+  const eslint = f_eslint({}, LIB_BOUNDARY);
   const code = "import fs from 'litenvi-node/lite-fs.mjs';\nimport path from 'node:path';\nimport { i_minimatch } from './attributions.mjs';\nfunction f_probe() { return [fs, path, i_minimatch]; }\nf_probe();\n";
   const results = await eslint.lintText(code, { filePath: 'scripts/lib/probe.mjs' });
   assert.deepEqual(results[0].messages, [], '依赖包子路径 / node: 内建 / lib 内相对引用应放行');
@@ -257,7 +259,7 @@ test('valid：真实 ESLint lib 引依赖包与内建放行', async function tes
 
 /** 场景：lib 单向分层真实执行——静态上溯业务代码命中内部库边界。 */
 test('invalid：真实 ESLint lib 静态上溯命中', async function test_invalid_真实_ESLint_lib_静态上溯命中() {
-  const eslint = f_eslint();
+  const eslint = f_eslint({}, LIB_BOUNDARY);
   const [result] = await eslint.lintText("import { thing } from '../atb.mjs';\nfunction f_x() { return thing; }\nf_x();\n", { filePath: 'scripts/lib/probe.mjs' });
   assert.equal(result.messages.length, 1, '静态上溯应命中一条');
   assert.equal(result.messages[0].ruleId, 'atb/no-business-imports-in-lib', '静态上溯应由内部库边界规则报告');
@@ -266,7 +268,7 @@ test('invalid：真实 ESLint lib 静态上溯命中', async function test_inval
 
 /** 场景：lib 单向分层真实执行——动态 import 上溯仍按实际目标报告越界。 */
 test('invalid：真实 ESLint lib 动态上溯命中', async function test_invalid_真实_ESLint_lib_动态上溯命中() {
-  const eslint = f_eslint();
+  const eslint = f_eslint({}, LIB_BOUNDARY);
   const [result] = await eslint.lintText("const m = await import('../atb.mjs');\nfunction f_x() { return m; }\nf_x();\n", { filePath: 'scripts/lib/probe.mjs' });
   assert.equal(result.messages.length, 1, '动态上溯应命中一条');
   assert.equal(result.messages[0].ruleId, 'atb/no-business-imports-in-lib', '动态上溯与静态上溯使用同一规则');
@@ -285,7 +287,7 @@ test('invalid：真实 ESLint lib 通配符导入禁令不失守', async functio
 
 /** 场景：内部库内的固定动态加载与声明依赖允许，未知目标仍明确拒绝。 */
 test('valid：真实 ESLint 内部库动态加载按目标判断', async function test_valid_真实_ESLint_内部库动态加载按目标判断() {
-  const eslint = f_eslint();
+  const eslint = f_eslint({}, LIB_BOUNDARY);
   const code = "const modules = await Promise.all([import('./attributions.mjs'), import('node:path'), import('litenvi-node/lite-fs.mjs')]); console.log(modules);";
   const [allowed] = await eslint.lintText(code, { filePath: 'scripts/lib/probe.mjs' });
   assert.deepEqual(allowed.messages, [], '明确的库内模块、内置与已声明运行依赖应允许动态加载');
@@ -556,4 +558,33 @@ test('invalid：Promise 吞错在生产与测试代码中统一检查', async fu
     const [result] = await f_eslint().lintText('const value = 1;\nPromise.resolve(value).catch(() => {});', { filePath });
     assert.deepEqual(result.messages.map(message => [message.ruleId, message.messageId]), [['atb/no-silent-catch', 'swallowedPromiseError']], `${filePath}应只报告统一的 Promise 吞错诊断`);
   }
+});
+
+// ---------- REQ-20261208-006：固定睡眠收紧的文件豁免清单与页面时钟统一入口规则接线 ----------
+
+/** 场景：fixedSleepAllowedFiles 缺省保持裸 error 形态；传清单时映射为规则选项，非字符串数组明确报错。 */
+test('fixedSleepAllowedFiles 按清单接线固定睡眠规则', function test_fixedSleepAllowedFiles_按清单接线固定睡眠规则() {
+  const config = createConfig();
+  assert.equal(f_ruleBlock(config, 'atb/no-fixed-sleep-in-test').rules['atb/no-fixed-sleep-in-test'], 'error', '缺省清单应保持裸 error 形态');
+  const listed = createConfig({ fixedSleepAllowedFiles: ['scripts/tests/export/native-reference.test.mjs'] });
+  assert.deepEqual(f_ruleBlock(listed, 'atb/no-fixed-sleep-in-test').rules['atb/no-fixed-sleep-in-test'],
+    ['error', { fixedSleepAllowedFiles: ['scripts/tests/export/native-reference.test.mjs'] }], '清单应原样映射为规则选项');
+  assert.equal(f_ruleBlock(listed, 'atb/no-direct-page-clock-in-test').rules['atb/no-direct-page-clock-in-test'], 'error', '页面时钟统一入口规则应默认以 error 接线');
+  assert.throws(() => createConfig({ fixedSleepAllowedFiles: 'scripts/tests/x.test.mjs' }), /fixedSleepAllowedFiles/, '非数组取值应明确报错');
+});
+
+/** 场景：豁免清单内文件不检查真实定时器调用，清单外文件照报；helper 文件（无用例注册）不检查页面时钟直接安装。 */
+test('fixedSleepAllowedFiles 只豁免清单内文件', function test_fixedSleepAllowedFiles_只豁免清单内文件() {
+  // 单规则检查：全量工厂配置会把 helper 夹具的其他规则（入口/无用导出等）一并报出，与本用例无关
+  const f_messages = (code, overrides, filePath) => new Linter({ cwd: repoRoot }).verify(code,
+    [{ plugins: { atb: atbRules }, rules: { 'atb/no-fixed-sleep-in-test': overrides.allowed
+      ? ['error', { fixedSleepAllowedFiles: ['scripts/tests/lib/sample.mjs'] }] : 'error' } }], { filename: filePath })
+    .map(message => [message.ruleId, message.messageId]);
+  const fixture = 'globalThis.setTimeout(() => {}, 10);\n';
+  const filePath = path.join(repoRoot, 'scripts/tests/lib/sample.mjs');
+  assert.deepEqual(f_messages(fixture, { allowed: true }, filePath), [], '清单内文件不应报告真实定时器诊断');
+  assert.deepEqual(f_messages(fixture, {}, filePath), [['atb/no-fixed-sleep-in-test', 'realTimer']], '清单外文件应报告真实定时器诊断');
+  const clock = new Linter({ cwd: repoRoot }).verify("export async function i_pauseClock(t, page) {\n  await page.clock.install({});\n}\n",
+    [{ plugins: { atb: atbRules }, rules: { 'atb/no-direct-page-clock-in-test': 'error' } }], { filename: filePath });
+  assert.deepEqual(clock.map(message => [message.ruleId, message.messageId]), [], 'helper 文件（无用例注册）不检查页面时钟直接安装');
 });

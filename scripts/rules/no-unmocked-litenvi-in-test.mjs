@@ -7,7 +7,9 @@ import { i_caseLifecycle } from '../lib/test-case-lifecycle.mjs';
 const DEFAULT_SWITCHES = {
  'lite-fs': 't_mock', 'lite-child_process': 't_mock', 'lite-process': 't_mock',
  'lite-http': 't_mock', 'lite-server': 't_mock', 'lite-timer': 't_mock',
- 'lite-browser-timer': 't_mock', 'lite-cmd-git': 't_install',
+ // lite-browser-timer 随模块退役移出装配清单（REQ-20261208-006）：看板轮询改回原生 setInterval，
+ // 页面时间统一由 page.clock（统一入口）控制，页面端不再有该门面装配。
+ 'lite-cmd-git': 't_install',
 };
 
 export default {
