@@ -79,14 +79,13 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 - **hooksDir**（缺省 `''`，关闭；相对 root）— AI Agent hook JSON 目录，递归提取 process 型 `command/args` 与 command 型命令字符串中的本地脚本，作为 bin 分区入口；每份 JSON 自动加入配置守护。目录与脚本必须在项目内，无法解析的变量、损坏配置、缺失脚本与 shell 复合命令明确报错，不执行命令。
 - **uiTest**（缺省 `null`，关闭）— UI 测试启动与首页约定；启用时传入 `{ startup, index?, enabled? }`，`enabled: false` 也表示关闭。工厂将 `hooksDir`、`uiTest` 等参数直接传给相应规则，默认空值继续表示关闭。
 - **browserDir**（缺省 `''`，关闭；相对项目根）— 浏览器环境代码目录：该目录下的受管 JS 声明浏览器内置全局（`window`、`document`、`fetch` 等）+ 语言内置；其余受管 JS 声明 Node 内置全局（`process`、`Buffer` 等）+ 语言内置。浏览器目录文件不混入 Node 全局，`process` 照样报未定义。
-- **browserGlobalsInTest**（缺省 `false`）— 测试目录是否在 Node 全局外叠加浏览器全局。界面测试文件本身跑在 Node，其中 `page.evaluate` 的回调跑在浏览器，两套全局都必须在位，否则读 `document` 的回调被误报。`uiTest` 启用时工厂自动按 true 处理，无须显式传参；纯库项目（无 UI 分区、`uiTest` 关闭）但测试会往页面送回调的（如 litenvi-node 的 `lite-browser-timer` 用例），显式传 `true` 打开。
 - **buildToolDir**（缺省不启用）— 构建工具目录：构建期/开发期辅助支撑代码的角色目录——依赖 devDependencies 的多为构建期工具，生产期用的工具不在其列；同名桥接进依赖三级链规则。开发路径代码 = 三源并集：`testDir` 测试代码（同名桥接）、`buildToolDir` 构建工具、根配置 `eslint.config.mjs`（规则内置识别，不经参数，未声明依赖照抓）；第三级判定（devDependencies）仅对开发路径代码放行。
 
 ## 未定义名字检查（no-undef）
 
 **禁止什么**：引用一个在哪里都没有定义的名字。**为什么**：靠「碰巧存在的全局」工作的代码（页面顶层变量、其他脚本挂到 window 上的对象）与页面实现绑定，改名或拆文件就直接断，而且测试里这类名字往往说明测试越过了公开入口、直接绑定了页面内部实现。**该怎么写**：先导入再使用；页面回调里只用浏览器内置能力、回调自己的参数和局部变量，页面数据经回调参数传入；确实需要浏览器全局的名字由工厂按环境声明。
 
-工厂默认以 error 启用 `no-undef`，使用方无须也不应另行开关。全局声明按目录角色自动分配，不接受调用方追加：全部受管 JS 基线为 Node 内置 + 语言内置（es 预设）；`browserDir` 目录整目录换声明为浏览器内置 + 语言内置（flat config 的 globals 跨块按名字合并，所以浏览器目录在基线块 ignores 后由专属块独立声明，不混入 Node 全局）；测试目录在 `uiTest` 启用或 `browserGlobalsInTest: true` 时声明 Node ∪ 浏览器双全局。
+工厂默认以 error 启用 `no-undef`。受管 JS 默认声明 Node 和语言内置全局，`browserDir` 内改为浏览器和语言内置全局。UI 入口配置不影响全局声明。跨环境文件可以在项目的 `eslint.config.mjs` 展开工厂配置后，追加类似 `{ files: ["scripts/tests/ui/example.test.mjs"], languageOptions: { globals: { document: "readonly" } } }` 的配置块。ESLint 会合并匹配块的全局声明，其他文件仍沿用原有环境。
 
 ## 接入示例
 
@@ -102,7 +101,6 @@ export default createConfig({
   hooksDir: '',                        // Agent 插件可填写 'hooks'，自动发现 hook 命令与 JSON 配置
   uiTest: null,                         // 有页面测试时填写 { startup: 'src/cli.mjs serve', index: '/' }
   browserDir: '',                       // 浏览器环境代码目录，如 'scripts/web'；其余代码按 Node 环境声明全局
-  browserGlobalsInTest: false,          // 测试目录叠加浏览器全局（page.evaluate 回调用）；uiTest 启用时自动开启
   requireItemNumberInTest: false,       // 使用看板编号的项目设为 true，要求测试用例注释带单号
   deniedModules: [],                    // 可追加禁止模块；固定原生环境组不受此数组清空影响
 });

@@ -41,10 +41,6 @@
 //   eslint.config.test.mjs）在 testDir 内定位，须真实读取并断言关键字段。
 // - browserDir（缺省 ''，不启用）：浏览器环境代码目录（相对项目根）——该目录下的受管 JS 声明
 //   浏览器内置全局 + 语言内置（es 预设），其余受管 JS 声明 Node 内置全局 + 语言内置。
-// - browserGlobalsInTest（缺省 false）：测试目录是否在 Node 全局外叠加浏览器全局。界面测试
-//   文件本身跑在 Node，其中 page.evaluate 的回调跑在浏览器，两套全局都必须在位；uiTest 启用
-//   时工厂自动按 true 处理（无需显式传参），纯库项目（无 UI 分区、uiTest 关闭）但测试会往页面
-//   送回调的，显式传 true 打开。
 // - no-undef 默认启用（error，使用方无须也不应另行开关）：工厂按目录角色声明运行环境全局，
 //   名字未在任何环境定义即报。
 import atbRules from './plugin.mjs';
@@ -54,20 +50,11 @@ import globals from 'globals';
 // 目录 → JS 受管面：统一覆盖 js/mjs/cjs 三扩展名（glob 由 ESLint 配置作用域解析）。
 const f_jsFilesUnder = (dir) => [`${dir}/**/*.js`, `${dir}/**/*.mjs`, `${dir}/**/*.cjs`];
 
-// 运行环境全局：Node 与浏览器内置 + 语言内置（es 预设含 Promise、Map 等语言对象）；
-// UI 测试文件跑在 Node 而页面回调跑在浏览器，取两套并集。
-const f_ENVIRONMENTS = {
-  node: { ...globals.node, ...globals.es2025 },
-  browser: { ...globals.browser, ...globals.es2025 },
-  uiTest: { ...globals.node, ...globals.browser, ...globals.es2025 },
-};
-
 export function createConfig({
   testDir = 'scripts/tests',
   depsDir = 'node_modules',
   buildToolDir = '',
   browserDir = '',
-  browserGlobalsInTest = false,
   uiTest = null,
   packageJsonPath = 'package.json',
   hooksDir = '',
@@ -81,7 +68,6 @@ export function createConfig({
   if (unsupported.length) throw new TypeError(`createConfig 不支持配置参数：${unsupported.join(', ')}`);
   if (typeof requireItemNumberInTest !== 'boolean') throw new TypeError('requireItemNumberInTest 必须为布尔值');
   if (typeof browserDir !== 'string') throw new TypeError('browserDir 必须为字符串（相对项目根的目录，空字符串表示不启用）');
-  if (typeof browserGlobalsInTest !== 'boolean') throw new TypeError('browserGlobalsInTest 必须为布尔值');
   if (!Array.isArray(fixedSleepAllowedFiles) || fixedSleepAllowedFiles.some(item => typeof item !== 'string')) {
     throw new TypeError('fixedSleepAllowedFiles 必须为字符串数组（相对项目根的文件路径清单）');
   }
@@ -104,22 +90,16 @@ export function createConfig({
   // ---------- 运行环境与未定义名字：no-undef 默认启用，全局按目录角色声明 ----------
   // 基线为 Node 全局（es 预设补语言内置）。flat config 的 globals 跨块按名字合并，
   // 因此浏览器目录文件在基线块 ignores 后由专属块独立声明浏览器全局，避免混入 Node
-  // 全局；（uiTest 启用时的）测试目录块直接声明 Node ∪ 浏览器双全局。各块都带
-  // no-undef（同一级别，块间无覆盖语义），保证任一环境单独在位时检查不缺位。
+  // 全局。跨环境文件由调用方追加文件级 globals 声明。
   {
     files: jsGlobs,
     ...(browserDir ? { ignores: f_jsFilesUnder(browserDir) } : {}),
-    languageOptions: { ...jsLanguage, globals: f_ENVIRONMENTS.node },
+    languageOptions: { ...jsLanguage, globals: { ...globals.node, ...globals.es2025 } },
     rules: { 'no-undef': 'error' },
   },
   ...(browserDir ? [{
     files: f_jsFilesUnder(browserDir),
-    languageOptions: { ...jsLanguage, globals: f_ENVIRONMENTS.browser },
-    rules: { 'no-undef': 'error' },
-  }] : []),
-  ...((uiEnabled || browserGlobalsInTest) ? [{
-    files: f_jsFilesUnder(testDir),
-    languageOptions: { ...jsLanguage, globals: f_ENVIRONMENTS.uiTest },
+    languageOptions: { ...jsLanguage, globals: { ...globals.browser, ...globals.es2025 } },
     rules: { 'no-undef': 'error' },
   }] : []),
 
