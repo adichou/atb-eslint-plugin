@@ -1,6 +1,6 @@
 // 工厂运行环境用例：no-undef 默认启用与目录全局声明（REQ-20261208-005 SPEC-01）。
 // 结构断言环境块的形态与全局集合；行为面经真实 ESLint 验证 Node / 浏览器 / UI 测试
-// 三个环境各自的全局在位，未知名字照报。
+// 文件各自的全局范围，未知名字照报。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
@@ -11,11 +11,9 @@ import { createConfig } from 'atb-eslint-plugin/config.mjs';
 import { i_createFixture } from '../lint-fixture.mjs';
 
 const f_JSGLOBS = ['**/*.js', '**/*.mjs', '**/*.cjs'];
-const f_TESTGLOBS = ['scripts/tests/**/*.js', 'scripts/tests/**/*.mjs', 'scripts/tests/**/*.cjs'];
 const f_WEBGLOBS = ['scripts/web/**/*.js', 'scripts/web/**/*.mjs', 'scripts/web/**/*.cjs'];
 const f_NODE_GLOBALS = { ...globals.node, ...globals.es2025 };
 const f_BROWSER_GLOBALS = { ...globals.browser, ...globals.es2025 };
-const f_UI_GLOBALS = { ...globals.node, ...globals.browser, ...globals.es2025 };
 const f_ruleBlock = (config, id) => config.find(block => Object.hasOwn(block.rules || {}, id));
 // 环境块只携带 no-undef 与环境全局声明，据此与组合规则块区分。
 const f_envBlocks = (config, probe) => config.filter(block => Array.isArray(block.files) && block.files.includes(probe)
@@ -40,47 +38,16 @@ test('valid：browserDir 目录声明浏览器全局', function test_valid_brows
   assert.deepEqual(f_ruleBlock(config, 'no-undef').languageOptions.globals, f_NODE_GLOBALS, '其余文件保持 Node 全局');
 });
 
-/** 场景：uiTest 启用时测试目录同时具备 Node 与浏览器全局——界面测试文件跑在 Node，
- * 其 page.evaluate 回调跑在浏览器，两套全局都必须在位，否则读 document 的回调被误报。 */
-test('valid：uiTest 启用时测试目录双全局', function test_valid_uiTest_启用时测试目录双全局() {
-  const config = createConfig({ uiTest: { startup: 'atb serve' } });
-  const blocks = f_envBlocks(config, 'scripts/tests/**/*.mjs');
-  assert.equal(blocks.length, 1, '测试目录应有且只有一个环境覆盖块');
-  assert.deepEqual(blocks[0].files, f_TESTGLOBS, '测试目录覆盖三种 JS 扩展名');
-  assert.deepEqual(blocks[0].languageOptions.globals, f_UI_GLOBALS, 'UI 测试目录同时声明 Node 与浏览器全局');
-});
-
-/** 场景：uiTest 关闭（缺省或 enabled:false）时测试目录不叠加浏览器全局。 */
-test('valid：uiTest 关闭时测试目录保持 Node 全局', function test_valid_uiTest_关闭时测试目录保持_Node_全局() {
-  for (const options of [{}, { uiTest: { enabled: false } }]) {
-    assert.deepEqual(f_envBlocks(createConfig(options), 'scripts/tests/**/*.mjs'), [], '测试目录不应有环境覆盖块');
-  }
-});
-
-/** 场景：browserGlobalsInTest 开启（且 uiTest 关闭）时测试目录同样叠加浏览器全局——
- * 纯库项目不开 UI 分区也能为「往页面送回调」的测试声明双全局。 */
-test('valid：browserGlobalsInTest 开启测试目录双全局', function test_valid_browserGlobalsInTest_开启测试目录双全局() {
-  const config = createConfig({ browserGlobalsInTest: true });
-  const blocks = f_envBlocks(config, 'scripts/tests/**/*.mjs');
-  assert.equal(blocks.length, 1, '测试目录应有且只有一个环境覆盖块');
-  assert.deepEqual(blocks[0].languageOptions.globals, f_UI_GLOBALS, '测试目录同时声明 Node 与浏览器全局');
-});
-
-/** 场景：browserGlobalsInTest 非布尔明确报错，不静默生效。 */
-test('invalid：拒绝非布尔 browserGlobalsInTest', function test_invalid_拒绝非布尔_browserGlobalsInTest() {
-  assert.throws(() => createConfig({ browserGlobalsInTest: 'yes' }), /browserGlobalsInTest/, '非布尔应抛 TypeError');
-});
-
 /** 场景：browserDir 非字符串明确报错，不静默生效。 */
 test('invalid：拒绝非字符串 browserDir', function test_invalid_拒绝非字符串_browserDir() {
   assert.throws(() => createConfig({ browserDir: 3 }), /browserDir/, '非字符串应抛 TypeError');
 });
 
 /** 真实 ESLint 行为装配：工厂产出注入，代码经 lintText 检查（文件路径只决定角色与环境）。 */
-const f_undefMessages = async (overrides, code, filePath) => {
+const f_undefMessages = async (overrides, code, filePath, localConfig = []) => {
   const root = i_createFixture({ 'package.json': '{"name":"fixture","type":"module"}' });
   try {
-    const eslint = new ESLint({ overrideConfigFile: true, overrideConfig: createConfig(overrides), cwd: root });
+    const eslint = new ESLint({ overrideConfigFile: true, overrideConfig: [...createConfig(overrides), ...localConfig], cwd: root });
     const [result] = await eslint.lintText(code, { filePath: path.join(root, filePath) });
     return result.messages.filter(message => message.ruleId === 'no-undef').map(message => message.messageId);
   } finally { fs.t_unmock(); }
@@ -99,10 +66,19 @@ test('valid：浏览器目录放行浏览器全局', async function test_valid_�
   assert.deepEqual(actual, ['undef'], '浏览器目录应放行 document/location/getComputedStyle，Node 专属 process 照报');
 });
 
-/** 场景：uiTest 启用时测试文件同时可用 Node 与浏览器全局。 */
-test('valid：UI 测试文件双全局放行', async function test_valid_UI_测试文件双全局放行() {
+/** 场景：UI 入口配置不改变测试文件的 Node 全局。 */
+test('valid：UI 测试默认仍检查浏览器全局', async function test_valid_UI_测试默认仍检查浏览器全局() {
   const actual = await f_undefMessages({ uiTest: { startup: 'atb serve' } },
-    'process.stdout.write(String(document.title));\nsessionStorage.setItem("k", getComputedStyle(document.body).color);\n',
-    'scripts/tests/ui/sample.test.mjs');
-  assert.deepEqual(actual, [], '测试目录应同时放行 Node 与浏览器全局');
+    'process.stdout.write(String(document.title));', 'scripts/tests/ui/sample.test.mjs');
+  assert.deepEqual(actual, ['undef'], '未显式声明的 document 应报错');
+});
+
+/** 场景：业务配置只给匹配的文件补充指定全局。 */
+test('valid：业务方可按文件声明浏览器全局', async function test_valid_按文件声明浏览器全局() {
+  const file = 'scripts/tests/ui/sample.test.mjs';
+  const localConfig = [{ files: [file], languageOptions: { globals: { document: 'readonly' } } }];
+  const code = 'process.stdout.write(String(document.title)); window.close();';
+  assert.deepEqual(await f_undefMessages({}, code, file, localConfig), ['undef'], '匹配文件只补 document');
+  assert.deepEqual(await f_undefMessages({}, code, 'scripts/tests/ui/other.test.mjs', localConfig),
+    ['undef', 'undef'], '其他文件的 document 和 window 都应报错');
 });
