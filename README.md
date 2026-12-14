@@ -51,6 +51,7 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 | `atb/no-unreset-onRun-hooks-in-test` | 每例的命令 t_onRun 必须在本例或同生命周期清理中复位同一命令，追踪实际 helper 调用及返回的清理函数 |
 | `atb/no-unrestored-process-state-in-test` | 每例修改 process.env/argv/exitCode 后须在本例或适用 afterEach 恢复原值，兄弟用例或文件 after 不能代替本例恢复 |
 | `atb/no-missing-config-tests` | 关键配置文件必须有「真实读取 + 关键字段断言」的守护测试：锚定根配置 eslint.config.mjs（家族内置常量，无需 JSON parser），守护对象为根配置（关键字段 rules/plugins）、packageJsonPath 清单（缺省 package.json，关键字段 name/exports）及 hooksDir 下发现的 JSON（关键字段 hooks），不设自由守护清单入参；守护测试按约定命名（配置名去扩展名 + .test.mjs，如 package.json → package.test.mjs、manifest.json → manifest.test.mjs）只在 testDir 的 config 目录内递归定位，其他分区的同名文件不算；且须静态可解地真实读取仓库根该配置（import 说明符或 new URL(字面量, import.meta.url)、path.join(字面量…) 构造；支持常量绑定追踪）并有断言关键字段的 node:assert 调用（绑定归因，实际比较值来自对应配置，验证关键字段）；清单条目在仓库中不存在时不设该条要求 |
+| `atb/no-missing-exports-tests` | 每个公开入口的对外方法必须有对应测试用例：从 package.json 的 exports 枚举公开入口（显式子路径与通配符逐文件展开，条件导出取 node/node-addons/import/require/default 的可解析目标），识别每个入口的命名函数、默认导出函数以及默认导出对象与公开类中字面键的静态可识别公开方法，包内重导出追踪到真实实现，不执行受检模块；测试证据只采纳 testDir 的 export 分区内按 `<入口文件名去扩展名>-<后缀>-tests.mjs`（后缀非空，同一入口可按后缀拆分多文件）命名文件中「实际调用该方法」的用例——直接调用或经用例实际调用的本地/跨文件辅助函数（按调用实参绑定形参），仅导入、只读成员、注释提及与清单断言不算；一个方法有用例不能替代同入口其他方法，缺少用例按具体子路径和方法名报告；无法静态解析的入口（目标缺失、通配无法展开）或成员（export *、未知展开、计算键）给出可定位提示；锚定包根 eslint.config.mjs（家族内置常量），本规则注册于插件但不随工厂默认启用，接入项目按接入示例手动注册 |
 | `atb/no-unmanaged-js` | 受管路径封闭集合：被枚举到的 JS 不在 managedPaths 内即报（fail-loud） |
 | `atb/no-loose-dependency-specs` | package.json 版本政策：禁全部 dist-tag 浮动标签（registry 依赖须精确版本）；本地 file:/link: 来源不检——开发分支平级仓联调形态，main 分支合入前替换为正式版本属交付流程约束（看板需求承接） |
 | `atb/no-silent-catch` | 默认对生产、工具和测试启用：空或仅注释 catch 块，以及可确认 Promise 的空拒绝回调均报告；普通同名 catch 方法和未知返回值不猜测，无自动修复 |
@@ -173,6 +174,16 @@ bin 分区里，同一用例的调用链见过 `initAdapter(...)`、并调用了
 在工厂或两条规则的选项中设置 `hooksDir: 'hooks'`。目录内的 `hooks.json`、`codex.json` 等 JSON 会分别要求 `hooks.test.mjs`、`codex.test.mjs`：真实读取对应配置，并在 `node:assert` 断言中验证 `hooks` 字段。它们声明的命令脚本归入 bin 测试入口，不需要额外发布成 npm bin。只读取配置或创建未调用的宿主 helper，不能代替实际命令调用。
 
 支持引号、Node 常用启动选项、直接脚本以及简单的 bash/sh/zsh/python/python3 脚本命令。`$PLUGIN_ROOT`、`${PLUGIN_ROOT}` 及 ZCODE/CLAUDE/CODEX 前缀形式按项目根解析。只认可项目内的文件；第三方裸命令不成为本包入口，内联脚本与 shell 复合语句不作为 hook 文件声明。临时脚本副本须有可追踪的 `copyFileSync` 来源，不按同名文件猜测身份。
+
+### 公开方法覆盖守护（no-missing-exports-tests）
+
+**禁止什么**：包的公开入口新增导出路径或公开方法后，即使没有任何用例使用它，现有从用例出发的检查仍会通过。本规则反向核对——每个公开入口的对外方法都要有「实际调用过它」的测试。
+
+**该怎么写**：每个公开入口的测试用例放在 `<testDir>/export/`（默认 `scripts/tests/export/`）下，文件名采用 `<入口文件名去掉扩展名>-<后缀>-tests.mjs`，例如 `./config.mjs` 的工厂用例放在 `config-factory-tests.mjs`；同一入口可按不同后缀拆成多个文件，后缀不能省（`config-tests.mjs` 不符合约定）。检查只采纳目录和命名均符合该入口约定的用例：用例实际调用该方法（直接调用，或经用例实际调用的本地/跨文件辅助函数间接调用），只导入、只读取成员、只在注释提到方法、只断言 package.json 里有该路径都不算。同一实现的多个公开名（如具名导出与 default 指向同一函数）共享证据；不同入口即使实现相同，也各自按自己的约定文件核对。规则识别 node:test 的 `test/it/describe/suite` 与钩子注册（skip/todo 不算执行），按调用实参绑定被调 helper 的形参。
+
+**静态边界**：从清单静态枚举，不执行受检模块。条件导出取 node/node-addons/import/require/default 各条件的可解析目标并集；通配入口按目标模板逐文件展开成具体子路径。命名函数、默认导出的函数、默认导出对象与公开类中字面键的方法可静态识别；`export *` 再导出、对象未知展开与计算键无法枚举成员，规则对这类入口给出可定位提示供维护者核对，不静默放过。无法解析的辅助函数、参数中转与运行时构造的成员不猜测，宁可漏证也不虚证。
+
+**接入**：规则已注册于插件（`atb/no-missing-exports-tests`），不随工厂默认启用——消费项目在根配置上手动注册（锚点为包根 eslint.config.mjs，选项 `{ testDir, packageJsonPath }` 与家族同义，绝对路径传入即抛）。采用该命名格式时，npm 测试发现须同步覆盖新文件名（如 `node --test "scripts/tests/**/*.test.mjs" "scripts/tests/**/*-tests.mjs"`），本仓已按此接入并经 `scripts/tests/export/config-factory-tests.mjs` 实际验证 ESLint 与 npm test 均识别新命名。
 
 ## 依赖
 
