@@ -208,11 +208,14 @@ export function createConfig({
   
   // ---- 禁止配置文件无测试：关键配置文件必须有「真实读取 + 关键字段断言」的守护测试 ----
   // 目前支持 eslint.config.mjs（内置常量）和 package.json（缺省路径）双配置守护，hooksDir 下的 JSON 配置也会被守护；守护测试按约定命名（package.test.mjs / eslint.config.test.mjs）在 testDir 内定位，须真实读取并断言关键字段。
+  // 同块接线 bin 覆盖守护（no-missing-bin-tests）：清单 bin 逐命令核对 testDir 的 bin 分区内
+  // 命名匹配（<入口名>-<后缀>-tests.mjs）且实际调用其入口的用例。
   {
     files: ['eslint.config.mjs'],
     languageOptions: { ...jsLanguage },
     rules: {
       'atb/no-missing-config-tests': ['error', { testDir, packageJsonPath, hooksDir }],
+      'atb/no-missing-bin-tests': ['error', { testDir }],
     },
   },
   // -- 禁止不从公开定义的入口进行测试：bin/export/ui/config 分别绑定命令、公开 API、页面和配置证据 ----

@@ -70,7 +70,8 @@ export default {
     if (path.isAbsolute(testDirInput)) throw new Error(`testDir 必须是相对仓库根的相对路径，不接受绝对路径：${testDirInput}`);
     const testDir = path.resolve(cwd, testDirInput);
     const filename = path.resolve(context.filename || context.getFilename());
-    if (!f_inside(testDir, filename) || !/\.test\.[cm]?js$/.test(filename)) return {};
+    // 测试文件识别：既有 <名>.test.[cm]?js 与入口测试统一命名 <入口名>-<后缀>-tests.mjs（固定 .mjs）。
+    if (!f_inside(testDir, filename) || !/(?:\.test\.[cm]?js|-tests\.mjs)$/.test(filename)) return {};
     const root = i_projectRootOf(filename);
     if (!root) return {};
     const ui = options.uiTest;

@@ -10,6 +10,7 @@ import unmockedLitenviInTest from './rules/no-unmocked-litenvi-in-test.mjs';
 import undeclaredEntryInTest from './rules/no-undeclared-entry-in-test.mjs';
 import missingConfigTests from './rules/no-missing-config-tests.mjs';
 import missingExportsTests from './rules/no-missing-exports-tests.mjs';
+import missingBinTests from './rules/no-missing-bin-tests.mjs';
 import blacklistModuleImports from './rules/no-blacklist-module-imports.mjs';
 import unmanagedJs from './rules/no-unmanaged-js.mjs';
 import looseDependencySpecs from './rules/no-loose-dependency-specs.mjs';
@@ -49,6 +50,7 @@ const plugin = {
  'no-undeclared-entry-in-test': undeclaredEntryInTest,
  'no-missing-config-tests': missingConfigTests,
  'no-missing-exports-tests': missingExportsTests,
+ 'no-missing-bin-tests': missingBinTests,
  'no-unmanaged-js': unmanagedJs,
  'no-loose-dependency-specs': looseDependencySpecs,
  'no-unused-runtime-dependencies-in-package': unusedRuntimeDependenciesInPackage,
@@ -88,6 +90,7 @@ export {
  undeclaredEntryInTest,
  missingConfigTests,
  missingExportsTests,
+ missingBinTests,
  unmanagedJs,
  looseDependencySpecs,
  unusedRuntimeDependenciesInPackage,

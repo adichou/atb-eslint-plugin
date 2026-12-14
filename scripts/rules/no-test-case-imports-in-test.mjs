@@ -1,5 +1,5 @@
 // 测试可以复用普通 helper，不能加载另一个可执行测试用例文件。
-import { i_testBoundaryContext } from '../lib/test-rule-context.mjs';
+import { i_testBoundaryContext, i_testPathInside } from '../lib/test-rule-context.mjs';
 import { i_testSourceTarget } from '../lib/test-quality-analysis.mjs';
 export default {
   meta: { type: 'problem', docs: { description: '禁止测试导入或再导出其他可执行测试用例文件' }, schema: [{ type: 'object', properties: { testDir: { type: 'string' } }, additionalProperties: false }], messages: {
@@ -8,11 +8,14 @@ export default {
   create(context) {
     const state = i_testBoundaryContext(context);
     if (!state) return {};
-    const { filename, global, report } = state;
+    const { filename, global, report, testDir } = state;
     const dependency = (node, specifier) => {
       if (typeof specifier !== 'string') return;
       const target = i_testSourceTarget(filename, specifier);
-      if (target && /\.test\.[cm]?js$/.test(target)) report(node, 'testFileDependency');
+      // 测试文件识别与入口规则同口径：.test.[cm]?js 全局禁导；统一命名的 <入口名>-<后缀>-tests.mjs
+      // 是 testDir 内的测试文件名，只对 testDir 内的目标禁导——生产侧同名后缀文件（如本仓规则模块
+      // no-missing-config-tests.mjs）不在禁令之列。
+      if (target && (/\.test\.[cm]?js$/.test(target) || i_testPathInside(testDir, target) && /-tests\.mjs$/.test(target))) report(node, 'testFileDependency');
     };
     return {
       ImportDeclaration(node) { dependency(node, node.source.value); },
