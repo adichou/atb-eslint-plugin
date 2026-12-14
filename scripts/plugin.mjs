@@ -9,6 +9,7 @@ import businessImportsInLib from './rules/no-business-imports-in-lib.mjs';
 import unmockedLitenviInTest from './rules/no-unmocked-litenvi-in-test.mjs';
 import undeclaredEntryInTest from './rules/no-undeclared-entry-in-test.mjs';
 import missingConfigTests from './rules/no-missing-config-tests.mjs';
+import missingExportsTests from './rules/no-missing-exports-tests.mjs';
 import blacklistModuleImports from './rules/no-blacklist-module-imports.mjs';
 import unmanagedJs from './rules/no-unmanaged-js.mjs';
 import looseDependencySpecs from './rules/no-loose-dependency-specs.mjs';
@@ -47,6 +48,7 @@ const plugin = {
  'no-unmocked-litenvi-in-test': unmockedLitenviInTest,
  'no-undeclared-entry-in-test': undeclaredEntryInTest,
  'no-missing-config-tests': missingConfigTests,
+ 'no-missing-exports-tests': missingExportsTests,
  'no-unmanaged-js': unmanagedJs,
  'no-loose-dependency-specs': looseDependencySpecs,
  'no-unused-runtime-dependencies-in-package': unusedRuntimeDependenciesInPackage,
@@ -85,6 +87,7 @@ export {
  unmockedLitenviInTest,
  undeclaredEntryInTest,
  missingConfigTests,
+ missingExportsTests,
  unmanagedJs,
  looseDependencySpecs,
  unusedRuntimeDependenciesInPackage,
