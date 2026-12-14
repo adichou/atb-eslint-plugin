@@ -1,0 +1,116 @@
+# Feature Overview
+
+[中文](./FEATURES.md) | [English](./FEATURES_en.md)
+
+atb-eslint-plugin is a set of ESLint rules that governs two things: **who may use which interfaces in the code**, and **what a test must do to actually test something real**. This page groups the rules under those two concerns and lists what each rule covers, so you can quickly find the rule you need. For the full enforcement criteria and configuration options of every rule, see the [README](./README_en.md); for what is new in this release, see the [Changelog](./CHANGELOG_en.md); for first-time setup, see the [Getting-started guide](./GUIDE_en.md).
+
+Entries labeled "New in 1.2.0" are features introduced in this release; everything else was already available in 1.1.0.
+
+## Who may use which interfaces
+
+File name prefixes indicate interface levels: no prefix means a public interface, `i_` means collaboration within a package on the same side, `t_` means test-only, and `f_` means file-private.
+
+| Rule | What it covers |
+| --- | --- |
+| `atb/no-out-of-level-access` | No out-of-level interface use: `f_` cannot be used across files, `i_` cannot be used across packages nor across the production and test sides, and production code cannot use `t_` |
+| `atb/no-wrong-access-level` | Exported names must carry the prefix matching their actual purpose: non-exported methods use `f_`, test-facing interfaces use `t_` and register their entry, and public exports must be located at the entries declared in package.json |
+| `atb/no-business-imports-in-lib` | Internal libraries may only depend on modules within the library, Node built-in modules, and declared dependencies (manual enablement required) |
+| `atb/no-import-cycles` | Modules within a package must not form cycles |
+
+## Where dependencies come from
+
+| Rule | What it covers |
+| --- | --- |
+| `atb/no-undeclared-dependencies-imports` | Imported packages must be declared in package.json; development paths (tests, build tools, root config) may use devDependencies |
+| `atb/no-loose-dependency-specs` | Dependency versions must be pinned to exact versions; floating specifiers such as `^` or `latest` are not allowed |
+| `atb/no-blacklist-module-imports` | Modules for native file access, networking, processes, timers, and the like must be loaded through the litenvi-node entries instead of a direct `import 'node:fs'` |
+| `atb/no-unused-runtime-dependencies-in-package` | Runtime dependencies that are declared but never imported must be removed |
+
+## What makes a test count
+
+### Every test case must be compliant
+
+| Rule | What it covers |
+| --- | --- |
+| `atb/no-missing-test-comment` | Every test case needs an adjacent comment; optionally, the comment must carry a REQ-/BUG- ticket number |
+| `atb/no-invalid-test-definition` | Test titles must be non-empty, callbacks must be inline named functions, and the completion mechanism must be used correctly |
+| `atb/no-skip-test-exectution` | No only, skip, todo, or runtime skipping (the rule ID is spelled exactly like this; the existing ID is kept) |
+| `atb/no-invalid-test-assertions` | Tests must actually assert, assertions must carry a description, and always-true conditions are not allowed |
+| `atb/no-unawaited-test-operations` | Asynchronous operations must be awaited; do not fire them and leave them unattended |
+| `atb/no-fixed-sleep-in-test` | No waiting for results through fixed sleeps (dozing in a `setTimeout`) |
+| `atb/no-custom-timers-in-test` | Simulated time in tests must go through `lite-timer`; do not build your own clock |
+| `atb/no-direct-page-clock-in-test` | The page clock may only be installed and paused via the unified entry, and must be resumed after pausing |
+| `atb/no-unrestored-process-state-in-test` | State such as `process.env` that a case changes must be restored within the case |
+| `atb/no-unreset-onRun-hooks-in-test` | Registered `t_onRun` command hooks must be reset within the same case |
+
+### Test cases must reach the declared entry points
+
+| Rule | What it covers |
+| --- | --- |
+| `atb/no-undeclared-entry-in-test` | bin cases must invoke the declared command, export cases must use the declared export, config cases must actually read the configuration and assert on it, and UI cases must launch and navigate to the home page |
+| `atb/no-test-case-imports-in-test` | Test files must not import one another |
+
+### Tests must mirror real usage
+
+| Rule | What it covers |
+| --- | --- |
+| `atb/no-fake-page-interactions-in-test` | No faking page interactions: no response stubs, no written requests in place of user actions, no forced clicks |
+| `atb/no-external-reference-in-page-evaluate` | `page.evaluate` callbacks may only use browser built-ins and their own arguments; page-internal names must not appear |
+| `atb/no-observation-data-write-in-test` | Data returned by registered observation interfaces must not be modified |
+| `atb/no-uncleanup-injection-in-test` | Persistent injections in a case (listeners, clipboard, and the like) must be cleaned up within that case |
+| `atb/no-unmocked-litenvi-in-test` | litenvi facades must be assembled before use and reset afterwards |
+| `atb/no-business-replacement-in-test` | This project's business methods must not be replaced; environment fixture data may be changed |
+
+### Everything declared must have tests
+
+This group checks in reverse, starting from the manifest. The previous groups all start from test cases and check whether the cases are written correctly; this one checks whether the things you expose externally actually have a test exercising them.
+
+| Rule | What it covers |
+| --- | --- |
+| `atb/no-missing-config-tests` | The root ESLint config, package.json, and hook configs must each have guard tests that read and assert on their key fields |
+| `atb/no-missing-bin-tests` (New in 1.2.0) | Every command declared in `bin` must have an entry file that a test case actually invokes |
+| `atb/no-missing-exports-tests` (New in 1.2.0) | For every public entry declared in `exports`, its externally visible methods must actually be invoked by a test case; manual enablement required |
+
+## Unused code must be removed
+
+| Rule | What it covers |
+| --- | --- |
+| `atb/no-unused-exports` | Exports nobody uses must be deleted |
+| `atb/no-unused-file-private-codes` | File-private `f_` bindings nobody uses must be deleted |
+| `atb/no-unused-imports` | Imports nothing uses must be deleted |
+| `atb/no-silent-catch` | Empty `catch` blocks are not allowed; exceptions must at least be handled or logged |
+
+## Keep the package's entry surface clean
+
+| Rule | What it covers |
+| --- | --- |
+| `atb/no-wrong-exports-in-package` | The `main` and `exports` fields of package.json must not expose executable test files or build tools |
+| `atb/no-unmanaged-js` | All JS in the project must live within managed paths; anything outside them triggers an error |
+
+## One-time setup: the config factory
+
+`createConfig()` assembles the rules according to the project's directory layout; most projects need only one line:
+
+```js
+import { createConfig } from 'atb-eslint-plugin/config.mjs';
+
+export default createConfig();
+```
+
+What the factory enables by default:
+
+- Identity by directory: test directories `testDir`, dependency directories `depsDir`, everything else treated as production code.
+- Globals by environment: Node globals by default; once `browserDir` is set, that directory uses browser globals. Any undefined name is an error.
+- The three package.json-related rules, plus **`atb/no-missing-bin-tests`, new in 1.2.0**.
+
+Commonly used options you can pass in when needed (full list in the [README](./README_en.md#configuration-keys-shared-across-rules)):
+
+| Option | What it does |
+| --- | --- |
+| `testDir`, `depsDir`, `buildToolDir` | Customize the directory layout |
+| `browserDir` | Specify the directory holding browser-environment code |
+| `hooksDir` | The hook directory of the Agent plugin; hook commands and configs are discovered automatically |
+| `uiTest` | The launch command and home page path for page tests |
+| `requireItemNumberInTest` | Require test-case comments to carry a REQ-/BUG- ticket number |
+
+If you would rather not use the factory, you can also register the plugin manually and enable rules one by one; see the [Getting-started guide](./GUIDE_en.md#first-use) for how.
