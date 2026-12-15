@@ -36,9 +36,10 @@
 // - deniedModules（缺省环境组）：在统一原生环境禁令上追加的模块黑名单，不可清空原生环境组。
 // - requireItemNumberInTest（缺省 false）：是否要求测试用例紧邻注释包含 REQ-/BUG- 单号。
 // - packageJsonPath 守护同名桥接：配置测试守护（no-missing-config-tests）的守护对象为固定
-//   双配置——根配置 eslint.config.mjs（家族内置常量）与 packageJsonPath 指向的清单（缺省
-//   'package.json'），并追加 hooksDir 下的 JSON；不设自由守护清单入参。守护测试按约定命名（package.test.mjs /
-//   eslint.config.test.mjs）在 testDir 内定位，须真实读取并断言关键字段。
+//   双配置——根配置（eslint.config.mjs / eslint.config.ts 家族内置常量，按实际存在登记）与
+//   packageJsonPath 指向的清单（缺省 'package.json'），并追加 hooksDir 下的 JSON；不设自由守护
+//   清单入参。守护测试按约定命名（*.test.(mjs|ts|mts|cts)，如 package.test.mjs /
+//   eslint.config.test.ts）在 testDir 内定位，须真实读取并断言关键字段。
 // - browserDir（缺省 ''，不启用）：浏览器环境代码目录（相对项目根）——该目录下的受管 JS 声明
 //   浏览器内置全局 + 语言内置（es 预设），其余受管 JS 声明 Node 内置全局 + 语言内置。
 // - no-undef 默认启用（error，使用方无须也不应另行开关）：工厂按目录角色声明运行环境全局，
@@ -207,11 +208,11 @@ export function createConfig({
   */
   
   // ---- 禁止配置文件无测试：关键配置文件必须有「真实读取 + 关键字段断言」的守护测试 ----
-  // 目前支持 eslint.config.mjs（内置常量）和 package.json（缺省路径）双配置守护，hooksDir 下的 JSON 配置也会被守护；守护测试按约定命名（package.test.mjs / eslint.config.test.mjs）在 testDir 内定位，须真实读取并断言关键字段。
+  // 目前支持根配置双形态（eslint.config.mjs / eslint.config.ts，内置常量）和 package.json（缺省路径），hooksDir 下的 JSON 配置也会被守护；守护测试按约定命名（*.test.(mjs|ts|mts|cts)，如 package.test.mjs / eslint.config.test.ts）在 testDir 内定位，须真实读取并断言关键字段。
   // 同块接线 bin 覆盖守护（no-missing-bin-tests）：清单 bin 逐命令核对 testDir 的 bin 分区内
-  // 命名匹配（<入口名>-<后缀>-tests.mjs）且实际调用其入口的用例。
+  // 命名匹配（<入口名>-<后缀>-tests.(mjs|ts|mts|cts)）且实际调用其入口的用例。
   {
-    files: ['eslint.config.mjs'],
+    files: ['eslint.config.mjs', 'eslint.config.ts'],
     languageOptions: { ...jsLanguage },
     rules: {
       'atb/no-missing-config-tests': ['error', { testDir, packageJsonPath, hooksDir }],

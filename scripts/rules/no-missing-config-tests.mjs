@@ -6,31 +6,32 @@
 //   name / exports。
 // - hooksDir 下每份 hook JSON：关键字段 hooks；目录由同名工厂入参指定，不执行 hook 命令。
 // 证据三级（不满足即报，messageId 分列）：
-// ① 守护测试文件存在：按约定命名定位——配置 basename 去扩展名 + '.test.mjs'
-//   （package.json → package.test.mjs、eslint.config.mjs → eslint.config.test.mjs），只在
-//   testDir 的 config 目录内递归查找；其他分区的同名文件不算守护载体。
+// ① 守护测试文件存在：按约定命名定位——配置 basename 去扩展名 + '.test.(mjs|ts|mts|cts)'
+//   （package.json → package.test.mjs、eslint.config.mjs → eslint.config.test.mjs，任一变体
+//   即认定），只在 testDir 的 config 目录内递归查找；其他分区的同名文件不算守护载体。
 // ② 真实读取：与 config 分区共用 AST 证据，识别实际配置 import 或绑定到 fs 的读取调用。
 //   路径须可静态确认，可追踪常量别名；仅提到路径、未调用函数与普通同名读取对象不算。
 // ③ 关键字段断言：node:assert 按词法绑定归因，实际比较值须来自配置读取结果，且验证
 //   关键字段；局部假对象、遮蔽绑定与断言说明里的字段文字不能代替证据。不执行源码。
-// 锚点为包根 eslint.config.mjs（无需 JSON parser——挂在可选 parser 上的规则在未接线时静默
-// 失效，违背 fail-loud），自锚定包根，报告落在根配置的 Program 节点；无根配置文件的项目
-// 不接线本规则。存在才要求：packageJsonPath 指向的清单在仓库中不存在时不设该条要求。
+// 锚点为包根的根配置（eslint.config.mjs / eslint.config.ts，无需 JSON parser——挂在可选 parser
+// 上的规则在未接线时静默失效，违背 fail-loud），自锚定包根，报告落在根配置的 Program 节点；
+// 无根配置文件的项目不接线本规则。存在才要求：packageJsonPath 指向的清单在仓库中不存在时
+// 不设该条要求；根配置守护对象按实际存在的形态登记。
 // testDir 与 packageJsonPath 均为相对路径，绝对传入即抛（fail-loud，防配置错误静默失效）。
 import path from 'node:path';
 import fs from 'litenvi-node/lite-fs.mjs';
 import { i_projectRootOf } from '../lib/attributions.mjs';
 import { i_configEntries, i_configTestName, i_configTestEvidence } from '../lib/config-test-analysis.mjs';
+import { i_ROOT_CONFIGS, i_configTestNames } from '../lib/naming-conventions.mjs';
 
 const DEFAULT_TEST_DIR = 'scripts/tests';
-const ROOT_CONFIG = 'eslint.config.mjs';
-// 私有：目录树递归收集指定 basename 的文件（跳过 node_modules 与点号目录，家族枚举口径）。
-function f_walkNamed(dir, name, out = []) {
+// 私有：目录树递归收集全部文件（跳过 node_modules 与点号目录，家族枚举口径）。
+function f_walkFiles(dir, out = []) {
  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
   if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
   const full = path.join(dir, entry.name);
-  if (entry.isDirectory()) f_walkNamed(full, name, out);
-  else if (entry.isFile() && entry.name === name) out.push(full);
+  if (entry.isDirectory()) f_walkFiles(full, out);
+  else if (entry.isFile()) out.push(full);
  }
  return out;
 }
@@ -57,11 +58,12 @@ export default {
 
  create(context) {
   const options = context.options[0] || {};
-  // 锚点：包根的 eslint.config.mjs（家族内置常量）；其他文件不受检，包外文件不受检。
+  // 锚点：包根的根配置（eslint.config.mjs 与 eslint.config.ts 双形态，约定见 naming-conventions）；
+  // 其他文件不受检，包外文件不受检。
   const filename = path.resolve(context.filename || context.getFilename());
   const root = i_projectRootOf(filename);
   if (root === null) return {};
-  if (path.relative(root, filename).split(path.sep).join('/') !== ROOT_CONFIG) return {};
+  if (!i_ROOT_CONFIGS.includes(path.relative(root, filename).split(path.sep).join('/'))) return {};
   // packageJsonPath：清单条目路径（相对包根，与工厂同名入参桥接），绝对传入即抛。
   const packageJsonPathInput = options.packageJsonPath || 'package.json';
   if (path.isAbsolute(packageJsonPathInput)) {
@@ -82,9 +84,11 @@ export default {
   function guardOf(entry) {
    const configPath = path.join(root, entry.config);
    const displayName = i_configTestName(entry.config);
-   // 守护测试只认 testDir 下 config 分区内的约定名文件：其他分区的同名文件各有入口纪律，不能充当配置守护。
+   // 守护测试只认 testDir 下 config 分区内的约定名文件（.test.(mjs|ts|mts|cts) 任一变体即认定，
+   // 主名 .mjs 用于报告指名）：其他分区的同名文件各有入口纪律，不能充当配置守护。
    const configDir = path.join(testDir, 'config');
-   const candidates = fs.existsSync(configDir) ? f_walkNamed(configDir, displayName) : [];
+   const variantNames = new Set(i_configTestNames(entry.config));
+   const candidates = fs.existsSync(configDir) ? f_walkFiles(configDir).filter((file) => variantNames.has(path.basename(file))) : [];
    const existing = candidates.filter((file) => fs.existsSync(file));
    if (existing.length === 0) {
    return { ok: false, messageId: 'missingConfigTestFile', data: { config: entry.config, test: displayName } };

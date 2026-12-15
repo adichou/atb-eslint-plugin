@@ -1,12 +1,14 @@
-// 死导出按实际受众检查：声明的 JS 导入入口允许公开/t_ 由包外消费，但 i_ 必须有包内消费者。
+// 死导出按实际受众检查：声明的导入入口允许公开/t_ 由包外消费，但 i_ 必须有包内消费者。
 // 未发布的模块（含测试 helper）检查全部具名导出；bin 直驱与整模块消费沿原有保守边界。
-// f_ 导出交由访问规则报告。消费图为静态文本扫描与进程级缓存，不执行模块。
+// f_ 导出交由访问规则报告。消费图为静态文本扫描（js/ts 受管文件，TS 系扩展计入）与进程级
+// 缓存，不执行模块。
 import fs from 'litenvi-node/lite-fs.mjs';
 import path from 'node:path';
 import { i_entryFacesOf, i_minimatch, i_projectRootOf } from '../lib/attributions.mjs';
+import { i_moduleCandidatesOf } from '../lib/naming-conventions.mjs';
 
 const DEFAULT_TEST_DIR = 'scripts/tests';
-const JS_EXT = /\.(?:js|mjs|cjs)$/;
+const JS_EXT = /\.(?:js|mjs|cjs|ts|mts|cts|tsx)$/;
 // 消费侧扫描（跨行安全）：导入子句 + 说明符 / 副作用导入 / 动态字面量 / re-export 名单 / 全量再导出。
 const NAMED_IMPORT = /\bimport\s+([^;'"]*?)\s*from\s*['"]([^'"]+)['"]/g;
 const SIDE_EFFECT = /\bimport\s*['"]([^'"]+)['"]/g;
@@ -14,7 +16,7 @@ const DYNAMIC_IMPORT = /\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
 const EXPORT_FROM = /\bexport\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/g;
 const EXPORT_STAR_FROM = /\bexport\s*\*(?:\s*as\s+[\w$]+)?\s*from\s*['"]([^'"]+)['"]/g;
 
-// 私有：包根下受管 js 文件收集（排除 node_modules 与点号开头名字）。
+// 私有：包根下受管 js/ts 文件收集（排除 node_modules 与点号开头名字；TS 系扩展计入消费扫描面）。
 function f_walkJs(dir, out = []) {
  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
  if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
@@ -25,16 +27,13 @@ function f_walkJs(dir, out = []) {
  return out;
 }
 
-// 私有：相对说明符 → 受管文件路径（补扩展名与 /index.*；不存在返回 null）。
+// 私有：相对说明符 → 受管文件路径（候选单一来源见 naming-conventions：补扩展名与 /index.*，
+// 显式 .js/.mjs/.cjs 按 TS NodeNext 口径补齐同名 TS 变体；只认真实文件，不存在返回 null）。
 function f_resolveModule(dir, spec) {
  if (!spec.startsWith('.')) return null;
  const base = path.resolve(dir, spec);
- const candidates = JS_EXT.test(spec) ? [base] : [
- `${base}.js`, `${base}.mjs`, `${base}.cjs`,
- path.join(base, 'index.js'), path.join(base, 'index.mjs'), path.join(base, 'index.cjs'),
- ];
- for (const candidate of candidates) {
- if (fs.existsSync(candidate)) return candidate;
+ for (const candidate of i_moduleCandidatesOf(base, { interleaved: false })) {
+ try { if (fs.statSync(candidate).isFile()) return candidate; } catch { continue; }
  }
  return null;
 }

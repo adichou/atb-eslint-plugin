@@ -4,19 +4,24 @@ import { pathToFileURL } from 'node:url';
 import fs from 'litenvi-node/lite-fs.mjs';
 import { i_evaluateStaticString } from './attributions.mjs';
 import { i_hookEntries } from './hook-entries.mjs';
+import { i_ROOT_CONFIGS, i_configTestName, i_parseOptionsOf, i_parserOf } from './naming-conventions.mjs';
+
+// 守护测试命名单一来源（naming-conventions）：既有调用方沿本模块导入。
+export { i_configTestName };
 
 const f_ASSERT = new Set(['node:assert', 'node:assert/strict']);
 const f_FS = new Set(['node:fs', 'fs', 'node:fs/promises', 'fs/promises', 'litenvi-node/lite-fs.mjs']);
 const f_FUNCTIONS = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
 
-// 内部：配置登记来自既有清单、根 ESLint 配置、明确指定的 hook 目录与技能目录。
+// 内部：配置登记来自既有清单、实际存在的根 ESLint 配置（eslint.config.mjs 与 eslint.config.ts
+// 双形态，存在才要求）、明确指定的 hook 目录与技能目录。
 // 技能文件（skillsDir 下的 */SKILL.md）是交付给 Agent 的配置，只供 config 分区承放对它的守护用例，
 // 不强制每个技能都有守护测试（guard: false），no-missing-config-tests 不为它们提要求。
 export function i_configEntries(root, { packageJsonPath = 'package.json', hooksDir = '', skillsDir = '' } = {}) {
   if (path.isAbsolute(packageJsonPath) || path.relative(root, path.resolve(root, packageJsonPath)).startsWith('..')) throw new Error('packageJsonPath 必须是相对包根的相对路径，不能越界');
   return [
     { config: packageJsonPath, fields: ['name', 'exports'] },
-    { config: 'eslint.config.mjs', fields: ['rules', 'plugins'] },
+    ...i_ROOT_CONFIGS.map(config => ({ config, fields: ['rules', 'plugins'] })),
     ...i_hookEntries(root, hooksDir).configs,
     ...f_skillEntries(root, skillsDir),
   ].filter(entry => fs.existsSync(path.resolve(root, entry.config)));
@@ -40,13 +45,6 @@ function f_inside(root, file) {
   return relative === '' || (!path.isAbsolute(relative) && relative !== '..' && !relative.startsWith(`..${path.sep}`));
 }
 
-// 内部：配置对应的约定守护测试名称；技能文件按所在技能目录命名（skills/<name>/SKILL.md → <name>.test.mjs），避免多个技能撞名。
-export function i_configTestName(config) {
-  const base = path.basename(config);
-  if (base === 'SKILL.md') return `${path.basename(path.dirname(config))}.test.mjs`;
-  return `${base.slice(0, base.lastIndexOf('.'))}.test.mjs`;
-}
-
 // 私有：只枚举 AST 子节点，跳过 ESLint 的父引用和元数据。
 function f_children(node) {
   return Object.entries(node).flatMap(([key, value]) => ['parent', 'loc', 'range', 'tokens', 'comments'].includes(key) ? [] : Array.isArray(value) ? value.filter(item => item?.type) : value?.type ? [value] : []);
@@ -57,8 +55,10 @@ export function i_configTestEvidence(testFile, configPath, fields, parser, sourc
   const result = { read: false, assertCall: false, fieldAssert: false, assertOrigin: false };
   let ast;
   try {
-    const options = { ecmaVersion: 'latest', sourceType: testFile.endsWith('.cjs') ? 'commonjs' : 'module', range: true };
-    ast = parser.parseForESLint ? parser.parseForESLint(sourceText, options).ast : parser.parse(sourceText, options);
+    const options = i_parseOptionsOf(testFile);
+    // 守护测试按目标文件扩展名取解析器（TS 系变体命名用 typescript-eslint，未安装回退传入解析器）。
+    const fileParser = i_parserOf(testFile, parser);
+    ast = fileParser.parseForESLint ? fileParser.parseForESLint(sourceText, options).ast : fileParser.parse(sourceText, options);
   } catch { return result; }
   const scopes = new WeakMap(), active = new Set();
   const targets = new Set([configPath, pathToFileURL(configPath).href]);

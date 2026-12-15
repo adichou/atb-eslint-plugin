@@ -3,6 +3,7 @@ import fs from 'litenvi-node/lite-fs.mjs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { i_projectRootOf } from './attributions.mjs';
+import { i_moduleCandidatesOf, i_parseOptionsOf, i_parserOf } from './naming-conventions.mjs';
 
 const f_FUNCTIONS = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
 const f_PROCESS_SOURCES = new Set(['node:child_process', 'child_process', 'litenvi-node/lite-child_process.mjs']);
@@ -81,7 +82,8 @@ export function i_resolveTestModule(root, info, from, specifier, virtualFiles = 
     bases = targets.map(target => path.resolve(root, target));
   }
   for (const base of bases) {
-    const candidates = /\.[cm]?js$/.test(base) ? [base] : [base, ...['js', 'mjs', 'cjs'].flatMap(ext => [`${base}.${ext}`, path.join(base, `index.${ext}`)])];
+    // 模块目标候选单一来源（naming-conventions）：js 系候选在前补齐 TS 系（含 NodeNext 口径）。
+    const candidates = i_moduleCandidatesOf(base);
     for (const target of candidates) {
       if (virtualFiles.has(target)) return target;
       try { if (fs.statSync(target).isFile()) return target; } catch { continue; }
@@ -168,13 +170,15 @@ export function i_analyzeTestEntries({ context, filename, root, testDir, info, t
     return module;
   }
 
-  // 私有：helper 源码由当前 ESLint parser 解析，解析失败转为可定位诊断。
+  // 私有：helper 源码按目标文件扩展名取解析器（TS 系用 typescript-eslint，未安装回退传入
+  // 解析器），解析失败转为可定位诊断。
   function f_load(file, origin) {
     if (modules.has(file)) return modules.get(file);
     try {
       const text = fs.readFileSync(file, 'utf8');
-      const options = { ecmaVersion: 'latest', sourceType: file.endsWith('.cjs') ? 'commonjs' : 'module', range: true, loc: true };
-      const parsed = parser.parseForESLint ? parser.parseForESLint(text, options).ast : parser.parse(text, options);
+      const options = i_parseOptionsOf(file);
+      const fileParser = i_parserOf(file, parser);
+      const parsed = fileParser.parseForESLint ? fileParser.parseForESLint(text, options).ast : fileParser.parse(text, options);
       return f_module(file, parsed);
     } catch (error) {
       failures.push({ node: origin, file, message: error.message });

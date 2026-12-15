@@ -5,12 +5,14 @@
 // ② 成员识别：入口目标文件的可调用成员——命名函数、默认导出函数、默认导出对象与公开类中
 //    字面键的静态可识别方法；包内重导出（export { x } from、export * as ns）追踪到真实实现；
 //    export *、对象未知展开与计算键等无法枚举的形态记入 unresolvable，供规则给出可定位提示。
-// ③ 证据核对：只采纳 testDir 的 export 分区内按 <入口文件名去扩展名>-<后缀>-tests.mjs 命名的
-//    覆盖文件；只进入注册的测试回调（node:test，skip/todo 不算）与其实际调用的本地及跨文件
-//    辅助函数（按调用实参绑定形参）；仅导入、只读成员、注释提及与清单断言不构成证据。
+// ③ 证据核对：只采纳 testDir 的 export 分区内按 <入口文件名去扩展名>-<后缀>-tests.(mjs|ts|mts|cts)
+//    命名（约定单一来源见 naming-conventions.mjs）的覆盖文件；只进入注册的测试回调（node:test，
+//    skip/todo 不算）与其实际调用的本地及跨文件辅助函数（按调用实参绑定形参）；仅导入、只读
+//    成员、注释提及与清单断言不构成证据。
 import path from 'node:path';
 import fs from 'litenvi-node/lite-fs.mjs';
 import { i_resolveTestModule } from './test-entry-analysis.mjs';
+import { i_entryBaseName, i_isCoverTestName, i_parseOptionsOf, i_parserOf } from './naming-conventions.mjs';
 
 const f_FUNCTIONS = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
 const f_CLASS_NODES = new Set(['ClassDeclaration', 'ClassExpression']);
@@ -111,7 +113,7 @@ export function i_exportsEntries(root, info) {
           const target = f_targetFile(root, template.replaceAll('*', match[1]));
           if (!target || !f_isFile(target)) continue;
           const subpath = `./${subPrefix}${match[1]}${subSuffix}`;
-          if (!found.has(subpath)) found.set(subpath, { subpath, base: path.basename(relative).replace(/\.[cm]?js$/, ''), targets: [target] });
+          if (!found.has(subpath)) found.set(subpath, { subpath, base: i_entryBaseName(path.basename(relative)), targets: [target] });
         }
       }
       if (found.size === 0) {
@@ -129,7 +131,7 @@ export function i_exportsEntries(root, info) {
     }
     // 命名约定锚取入口文件名（显式子路径按子路径自身；'.' 无文件名，回退目标文件名）。
     const baseSource = key === '.' ? path.basename(targets[0]) : key.replace(/^\.\//, '');
-    entries.push({ subpath: key, base: path.basename(baseSource).replace(/\.[cm]?js$/, ''), targets });
+    entries.push({ subpath: key, base: i_entryBaseName(path.basename(baseSource)), targets });
   }
   return entries;
 }
@@ -138,13 +140,15 @@ export function i_exportsEntries(root, info) {
 // ESM 识别 export 声明、名单与重导出；CommonJS 另认顶层 module.exports / exports.<name> 赋值。
 function f_indexModule(root, info, file, parser, cache) {
   if (cache.has(file)) return cache.get(file);
-  const module = { file, root, info, parser, cache, cjs: file.endsWith('.cjs'), ast: null, scopes: new WeakMap(), functions: new Map(), values: new Map(), exports: new Map(), allExport: false, parseError: false };
+  const module = { file, root, info, parser, cache, cjs: /\.(?:c[mt]s)$/.test(file), ast: null, scopes: new WeakMap(), functions: new Map(), values: new Map(), exports: new Map(), allExport: false, parseError: false };
   cache.set(file, module);
   let ast;
   try {
     const sourceText = fs.readFileSync(file, 'utf8');
-    const options = { ecmaVersion: 'latest', sourceType: module.cjs ? 'commonjs' : 'module', range: true, loc: true };
-    const parsed = parser.parseForESLint ? parser.parseForESLint(sourceText, options) : parser.parse(sourceText, options);
+    const options = i_parseOptionsOf(file);
+    // 按目标文件扩展名取解析器（TS 系用 typescript-eslint，未安装回退传入解析器）。
+    const fileParser = i_parserOf(file, parser);
+    const parsed = fileParser.parseForESLint ? fileParser.parseForESLint(sourceText, options) : fileParser.parse(sourceText, options);
     ast = parsed.ast || parsed;
   } catch {
     module.parseError = true;
@@ -369,16 +373,14 @@ export function i_entryMembers(root, targets, parser, info) {
   return { requirements: [...unique.values()], unresolvable: [...unresolvable] };
 }
 
-// 内部：按命名约定定位入口的覆盖文件——testDir 的 export 分区内 <base>-<后缀>-tests.mjs
-//（后缀非空），递归定位；其他分区的同名文件不算。
+// 内部：按命名约定定位入口的覆盖文件——testDir 的 export 分区内 <base>-<后缀>-tests.(mjs|ts|mts|cts)
+//（后缀非空，约定见 naming-conventions），递归定位；其他分区的同名文件不算。
 export function i_exportsTestFiles(testDir, base) {
   if (!base) return [];
   const partition = path.join(testDir, 'export');
   if (!fs.existsSync(partition)) return [];
-  const marker = `${base}-`;
-  const tail = '-tests.mjs';
   return f_walkFiles(partition, partition)
-    .filter(item => { const name = path.basename(item.file); return name.endsWith(tail) && name.startsWith(marker) && name.length > marker.length + tail.length; })
+    .filter(item => i_isCoverTestName(path.basename(item.file), base))
     .map(item => item.file);
 }
 

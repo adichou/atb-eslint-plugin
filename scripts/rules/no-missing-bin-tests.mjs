@@ -1,10 +1,12 @@
 // atb/no-missing-bin-tests — package.json bin 声明的每个命令必须有实际调用其入口的测试用例。
 // 现有入口规则（no-undeclared-entry-in-test）从用例出发核对驱动目标；本规则补反方向：往清单
-// 新增 bin 命令后，即使没有任何用例调用它，入口检查也可能全绿。锚点为包根 eslint.config.mjs
+// 新增 bin 命令后，即使没有任何用例调用它，入口检查也可能全绿。锚点为包根的根配置
+//（eslint.config.mjs / eslint.config.ts，双形态见 lib/naming-conventions.mjs）
 // （家族内置常量——挂在其上必然接线，无需 JSON parser），自锚定包根读真实清单 bin 字段
 // （字符串形态按包名短名认定单命令，对象形态逐键枚举），逐命令核对：
 // ① 候选用例存在：testDir 的 bin 分区（缺省 scripts/tests/bin）内递归收集，文件名匹配
-//   '<入口文件名去掉扩展名>-<后缀>-tests.mjs'（后缀至少一个字符，如 cli-help-tests.mjs）；
+//   '<入口文件名去掉扩展名>-<后缀>-tests.(mjs|ts|mts|cts)'（后缀至少一个字符，如 cli-help-tests.mjs，
+//   命名约定单一来源见 lib/naming-conventions.mjs）；
 // ② 实际调用入口：经 i_analyzeTestEntries 全文件静态调用图核对——进程驱动的目标路径等于清单
 //   解析出的入口绝对路径、且不在收尾（cleanup）阶段才算；直接调用与经实际调用的 helper 驱动
 //   等价。只读取清单、提到命令名、驱动其他命令的入口、npm pack/install 交付类调用与无法归因
@@ -18,16 +20,10 @@ import path from 'node:path';
 import fs from 'litenvi-node/lite-fs.mjs';
 import { i_projectRootOf } from '../lib/attributions.mjs';
 import { i_testEntryManifest, i_analyzeTestEntries } from '../lib/test-entry-analysis.mjs';
+import { i_ROOT_CONFIGS, i_isCoverTestName, i_parseOptionsOf, i_parserOf } from '../lib/naming-conventions.mjs';
 
 const DEFAULT_TEST_DIR = 'scripts/tests';
-const ROOT_CONFIG = 'eslint.config.mjs';
 const BIN_PARTITION = 'bin';
-const CANDIDATE_SUFFIX = '-tests.mjs';
-
-// 私有：正则元字符转义——入口文件名里的点号等按字面匹配。
-function f_escapeRegExp(text) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
 
 // 私有：bin 分区内递归收集全部文件（跳过 node_modules 与点号目录，家族枚举口径）；不做命名
 // 过滤——每个入口按自己的命名约定筛选。
@@ -44,10 +40,12 @@ function f_walkBinPartition(dir, out = []) {
 // 私有：候选用例的全文件静态调用分析（不逐例、不执行任何被分析代码）。解析与 helper 加载
 // 失败转为显式失败结果，不计入覆盖，由调用方明确报告。
 function f_analyzeCandidate(file, { parser, cwd, root, testDir, info }) {
-  const parseOptions = { ecmaVersion: 'latest', sourceType: file.endsWith('.cjs') ? 'commonjs' : 'module', range: true, loc: true };
+  // 候选用例按目标文件扩展名取解析器（TS 系变体命名用 typescript-eslint，未安装回退传入解析器）。
+  const parseOptions = i_parseOptionsOf(file);
+  const fileParser = i_parserOf(file, parser);
   try {
     const text = fs.readFileSync(file, 'utf8');
-    const parsed = parser.parseForESLint ? parser.parseForESLint(text, parseOptions).ast : parser.parse(text, parseOptions);
+    const parsed = fileParser.parseForESLint ? fileParser.parseForESLint(text, parseOptions).ast : fileParser.parse(text, parseOptions);
     const evidence = i_analyzeTestEntries({
       context: { options: [], cwd, filename: file, sourceCode: { ast: parsed }, languageOptions: { parser } },
       filename: file,
@@ -71,7 +69,7 @@ function f_drivesEntry(analysis, entry) {
 export default {
   meta: {
     type: 'problem',
-    docs: { description: 'package.json bin 声明的每个命令必须有实际调用其入口的测试用例：testDir 的 bin 分区内按 <入口名>-<后缀>-tests.mjs 命名，经静态调用图核对直接或经实际调用的 helper 驱动入口；只读清单、提到命令名与驱动其他命令不算' },
+    docs: { description: 'package.json bin 声明的每个命令必须有实际调用其入口的测试用例：testDir 的 bin 分区内按 <入口名>-<后缀>-tests.(mjs|ts 等约定变体) 命名，经静态调用图核对直接或经实际调用的 helper 驱动入口；只读清单、提到命令名与驱动其他命令不算' },
     schema: [{
       type: 'object',
       properties: {
@@ -88,11 +86,12 @@ export default {
   },
 
   create(context) {
-    // 锚点：包根的 eslint.config.mjs；其他文件不受检，包外文件不受检。
+    // 锚点：包根的根配置（eslint.config.mjs 与 eslint.config.ts 双形态，约定见 naming-conventions）；
+    // 其他文件不受检，包外文件不受检。
     const filename = path.resolve(context.filename || context.getFilename());
     const root = i_projectRootOf(filename);
     if (root === null) return {};
-    if (path.relative(root, filename).split(path.sep).join('/') !== ROOT_CONFIG) return {};
+    if (!i_ROOT_CONFIGS.includes(path.relative(root, filename).split(path.sep).join('/'))) return {};
     // testDir：相对仓库根的相对路径（缺省 scripts/tests，家族同名同语义），绝对传入即抛。
     const cwd = context.cwd || context.getCwd();
     const options = context.options[0] || {};
@@ -122,11 +121,10 @@ export default {
           // 存在才要求：入口文件不在仓库中时不设该条要求（入口缺失属清单错误）。
           if (!fs.existsSync(entry)) continue;
           const base = path.basename(entry, path.extname(entry));
-          const namePattern = new RegExp(`^${f_escapeRegExp(base)}-.+${f_escapeRegExp(CANDIDATE_SUFFIX)}$`);
-          const matching = candidates.filter(file => namePattern.test(path.basename(file)));
+          const matching = candidates.filter(file => i_isCoverTestName(path.basename(file), base));
           const entryDisplay = display(entry);
           if (matching.length === 0) {
-            context.report({ node, messageId: 'missingBinTestFile', data: { command, entry: entryDisplay, test: `${base}-<后缀>${CANDIDATE_SUFFIX}` } });
+            context.report({ node, messageId: 'missingBinTestFile', data: { command, entry: entryDisplay, test: `${base}-<后缀>-tests.mjs` } });
             continue;
           }
           let analyzedOk = 0;

@@ -5,6 +5,7 @@ import fs from 'litenvi-node/lite-fs.mjs';
 import path from 'node:path';
 import { i_projectRootOf, i_repoRelative, i_evaluateStaticString } from '../lib/attributions.mjs';
 import { i_testSourceTarget, i_walkTestNodes } from '../lib/test-quality-analysis.mjs';
+import { i_parseOptionsOf, i_parserOf } from '../lib/naming-conventions.mjs';
 
 const f_graphs = new WeakMap();
 
@@ -25,13 +26,15 @@ export default {
     const cache = f_graphs.get(parser);
     const source = context.sourceCode;
     const virtualFiles = new Set([filename]);
-    // 私有：解析其他模块的真实语法；不执行模块，静态未知的 require 来源不冒认。
+    // 私有：解析其他模块的真实语法（按目标文件扩展名取解析器，TS 系用 typescript-eslint，
+    // 未安装回退传入解析器）；不执行模块，静态未知的 require 来源不冒认。
     const f_references = file => {
       const text = fs.readFileSync(file, 'utf8');
       const existing = cache.get(file);
       if (existing?.text === text) return existing.references;
-      const options = { ecmaVersion: 'latest', sourceType: file.endsWith('.cjs') ? 'commonjs' : 'module', range: true, loc: true, comment: true, tokens: true };
-      const ast = parser.parseForESLint ? parser.parseForESLint(text, options).ast : parser.parse(text, options);
+      const options = i_parseOptionsOf(file, { comment: true, tokens: true });
+      const fileParser = i_parserOf(file, parser);
+      const ast = fileParser.parseForESLint ? fileParser.parseForESLint(text, options).ast : fileParser.parse(text, options);
       const references = new Set();
       const shadowed = i_walkTestNodes(ast, node => node.type === 'VariableDeclarator' && node.id.name === 'require' || /Function/.test(node.type) && node.params?.some(parameter => parameter.name === 'require'), true);
       i_walkTestNodes(ast, node => {

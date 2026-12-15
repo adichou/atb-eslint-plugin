@@ -7,6 +7,7 @@ import { i_hookEntries } from '../lib/hook-entries.mjs';
 import { i_builtinModuleAllows } from '../lib/test-module-exceptions.mjs';
 import { i_configEntries, i_configTestName, i_configTestEvidence } from '../lib/config-test-analysis.mjs';
 import { i_testEntryManifest, i_testCommandWords, i_resolveTestModule, i_isTestImportEntry, i_analyzeTestEntries, i_isHostAdapterInit } from '../lib/test-entry-analysis.mjs';
+import { i_configTestNames, i_isTestFileName } from '../lib/naming-conventions.mjs';
 
 // 私有：路径包含关系按完整目录段判定。
 function f_inside(root, file) {
@@ -70,8 +71,9 @@ export default {
     if (path.isAbsolute(testDirInput)) throw new Error(`testDir 必须是相对仓库根的相对路径，不接受绝对路径：${testDirInput}`);
     const testDir = path.resolve(cwd, testDirInput);
     const filename = path.resolve(context.filename || context.getFilename());
-    // 测试文件识别：既有 <名>.test.[cm]?js 与入口测试统一命名 <入口名>-<后缀>-tests.mjs（固定 .mjs）。
-    if (!f_inside(testDir, filename) || !/(?:\.test\.[cm]?js|-tests\.mjs)$/.test(filename)) return {};
+    // 测试文件身份（单一来源见 naming-conventions）：`.test.[cm]?js`、`.test.(ts|mts|cts)` 与
+    // `<入口名>-<后缀>-tests.(mjs|ts|mts|cts)`——TS 变体命名与 js 系同纪律，不因扩展名绕过检查。
+    if (!f_inside(testDir, filename) || !i_isTestFileName(path.basename(filename))) return {};
     const root = i_projectRootOf(filename);
     if (!root) return {};
     const ui = options.uiTest;
@@ -99,7 +101,9 @@ export default {
         reported = false;
         const report = (messageId, data = {}, location = testCase?.node || node) => { reported = true; context.report({ node: location, messageId, data }); };
         if (partition === 'config') {
-          const entries = i_configEntries(root, options).filter(entry => i_configTestName(entry.config) === path.basename(filename));
+          // 守护名按全部命名变体认定（.test.(mjs|ts|mts|cts) 任一即对应的守护测试）。
+          const guardName = path.basename(filename);
+          const entries = i_configEntries(root, options).filter(entry => i_configTestName(entry.config) === guardName || i_configTestNames(entry.config).includes(guardName));
           if (!entries.length) { report('undeclaredConfigTest'); return; }
           const evidence = entries.map(entry => ({ fields: entry.fields, ...i_configTestEvidence(filename, path.resolve(root, entry.config), entry.fields, context.languageOptions.parser, context.sourceCode.text, root, testCase) }));
           // 逐例只要求对真实读取结果断言字段；关键字段（entry.fields）由守护用例按文件级负责（no-missing-config-tests）。

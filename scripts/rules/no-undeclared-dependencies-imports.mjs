@@ -11,11 +11,13 @@
 // 自引用放行：specifier 包名等于本包名（如 litenvi-node 包内 import 'litenvi-node/…'，包
 // 自引用单例检查依赖此形态）是 Node 包自引用的一等用法，不参与依赖声明判定，直接放行。
 // node: 内置模块不参与该判定。
-// 根配置 eslint.config.mjs 内置识别为开发代码（固定路径不经参数）：配置基建合法引用
-// devDependencies；识别不是豁免——未声明依赖照抓。本规则不设 ignores，不支持任何形态的忽略。
+// 根配置（eslint.config.mjs / eslint.config.ts）内置识别为开发代码（固定路径不经参数）：配置
+// 基建合法引用 devDependencies；识别不是豁免——未声明依赖照抓。本规则不设 ignores，不支持任何
+// 形态的忽略。
 import fs from 'litenvi-node/lite-fs.mjs';
 import path from 'node:path';
 import { i_evaluateStaticString, i_minimatch, i_packageNameOf, i_projectRootOf } from '../lib/attributions.mjs';
+import { i_ROOT_CONFIGS } from '../lib/naming-conventions.mjs';
 
 // 缺省测试目录：与 no-wrong-access-level / 配置工厂同名同语义。
 const DEFAULT_TEST_DIR = 'scripts/tests';
@@ -34,7 +36,7 @@ export default {
  }],
  messages: {
  undeclared: '未声明依赖的导入：包 {{specifier}} 未在所属包 package.json 的 dependencies、peerDependencies 匹配，也不满足「开发路径代码（testDir、buildToolDir、根配置内置识别）+ devDependencies」的开发作用域组合，不得引用未声明依赖',
- devOnly: '生产代码不能依赖仅开发依赖：{{specifier}} 仅在 devDependencies 声明且当前文件不是开发路径代码（testDir、buildToolDir、根配置内置识别）——devDependencies 只对开发代码开放，运行时依赖须列入 dependencies',
+ devOnly: '生产代码不能依赖仅开发依赖：{{specifier}} 仅在 devDependencies 声明且当前文件不是开发路径代码（testDir、buildToolDir、根配置 eslint.config.mjs/ts 内置识别）——devDependencies 只对开发代码开放，运行时依赖须列入 dependencies',
  },
  },
 
@@ -49,10 +51,11 @@ export default {
  // 相对所属包根的相对路径，不作绝对路径折算；buildToolDir：构建工具目录，缺省空。
  const testDir = options.testDir || DEFAULT_TEST_DIR;
  const buildToolDir = options.buildToolDir || '';
- // 开发路径判定为三源并集：根配置 eslint.config.mjs 内置识别（固定路径不经参数）+ testDir +
- // buildToolDir（声明时）。识别不是豁免，未声明依赖照抓。
+ // 开发路径判定为三源并集：根配置（eslint.config.mjs 与 eslint.config.ts 双形态，约定见
+ // naming-conventions）内置识别（固定路径不经参数）+ testDir + buildToolDir（声明时）。
+ // 识别不是豁免，未声明依赖照抓。
  const f_dirGlob = (dir) => `${dir.replace(/\/+$/, '')}/**`;
- const isDevFile = relative === 'eslint.config.mjs'
+ const isDevFile = i_ROOT_CONFIGS.includes(relative)
  || i_minimatch(relative, f_dirGlob(testDir))
  || (buildToolDir ? i_minimatch(relative, f_dirGlob(buildToolDir)) : false);
  const sourceCode = context.sourceCode || context.getSourceCode();

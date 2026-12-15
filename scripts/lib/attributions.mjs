@@ -4,6 +4,7 @@
 import fs from 'litenvi-node/lite-fs.mjs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { i_ROOT_CONFIGS } from './naming-conventions.mjs';
 
 // i_minimatch 轻量实现：仅支持 `**`、`*`、`?` 与字面量（含 `/` 结尾目录形态），覆盖本仓配置需要。
 // 返回 true 表示 target 匹配 pattern；target/pattern 一律为 posix 相对路径。
@@ -178,8 +179,9 @@ export function i_evaluateStaticString(node, sourceCode, filename) {
 }
 
 // 包根的入口面（manifest 声明的公共/命令入口），供死导出分类与导出面级别规则共享：
-// - importFaces：对外导入面 = manifest main/exports 目标文件 + 根配置 eslint.config.mjs
-//  （ESLint 配置加载器消费）——消费方可能在包外，公开/t_ 导出的死活不可静态判定；
+// - importFaces：对外导入面 = manifest main/exports 目标文件 + 根配置双形态
+//  （eslint.config.mjs / eslint.config.ts，ESLint 配置加载器消费）——消费方可能在包外，
+//  公开/t_ 导出的死活不可静态判定；
 // - binFaces：命令/直驱入口 = manifest bin 目标——不走 import 加载器，任何导出的死活
 //   都不可判，整文件放过；
 // - patterns：exports 含 '*' 的目标模式（归导入面）——npm exports 模式的 '*' 是跨斜杠的
@@ -216,7 +218,8 @@ export function i_entryFacesOf(projectRoot) {
  if (typeof bin !== 'string') continue;
  binFaces.add(path.resolve(projectRoot, bin.replace(/^\.\//, '')));
  }
- // 根配置由 ESLint 配置加载器消费，是事实导入面入口。
- importFaces.add(path.join(projectRoot, 'eslint.config.mjs'));
+ // 根配置由 ESLint 配置加载器消费，是事实导入面入口（eslint.config.mjs 与 eslint.config.ts
+ // 双形态，约定见 naming-conventions）；不存在的形态不会命中受检文件，登记无副作用。
+ for (const config of i_ROOT_CONFIGS) importFaces.add(path.join(projectRoot, config));
  return { importFaces, binFaces, patterns };
 }

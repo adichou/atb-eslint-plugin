@@ -1,8 +1,8 @@
 // atb/no-unused-runtime-dependencies-in-package — 清单声明但从未导入的运行时依赖。
 // 检查面：dependencies + optionalDependencies（运行时作用域）。扫描包根（package.json 所在
-// 目录）下全部 js/mjs/cjs（排除 node_modules 与点号开头路径；模块说明符按正则提取，跨行
-// 安全，与 no-import-cycles 同口径），收集裸导入包名——子路径导入归并到包名，node:
-// 内建与包名自引用不算使用；清单里从未被导入的即报。
+// 目录）下全部 js/mjs/cjs 与 ts/mts/cts/tsx（排除 node_modules 与点号开头路径；模块说明符按
+// 正则提取，跨行安全，与 no-import-cycles 同口径），收集裸导入包名——子路径导入归并到包名，
+// node: 内建与包名自引用不算使用；清单里从未被导入的即报。
 // 不检边界（如实声明）：devDependencies 不影响最终交付物，且由 scripts/CLI（npx、lint、
 // test runner 等）与配置引用消费——静态导入扫描不可见，不检；peerDependencies 由宿主
 // 消费，本包不导入是常态，不检。运行时依赖实际只被 scripts/CLI 消费属声明错位（应移入
@@ -13,11 +13,11 @@ import path from 'node:path';
 import fs from 'litenvi-node/lite-fs.mjs';
 import { i_packageNameOf } from '../lib/attributions.mjs';
 
-const JS_EXT = /\.(?:js|mjs|cjs)$/;
+const JS_EXT = /\.(?:js|mjs|cjs|ts|mts|cts|tsx)$/;
 // 模块引用扫描（跨行安全）：import … from 'x' / import 'x' / export … from 'x' / import('x') / require('x')。
 const MODULE_SPEC = /\b(?:import\s+[^;'"]*?from\s*|import\s*|export\s+(?:\*|\{[^}]*\})\s*from\s*)['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)|\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
 
-// 私有：包根下受管 js 文件收集（排除 node_modules 与点号开头名字）。
+// 私有：包根下受管 js/ts 文件收集（排除 node_modules 与点号开头名字；TS 系扩展计入使用扫描）。
 function f_walkJs(dir, out = []) {
  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
  if (entry.name === 'node_modules' || entry.name.startsWith('.')) continue;
