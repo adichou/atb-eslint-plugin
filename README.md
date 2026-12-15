@@ -109,7 +109,7 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 
 ## 接入示例
 
-本包提供全部规则与公共配置工厂 `createConfig`（经 `atb-eslint-plugin/config.mjs` 导入）：工厂按「仓库布局契约」组合规则——项目内全部 js/mjs/cjs 受管，角色目录划分身份（测试 `testDir`、依赖 `depsDir`，其余默认生产），全局忽略八层内置（依赖目录、点号隐藏目录、temp/tmp、coverage/output、\*.min.js、image、agent-team-board 数据目录）不接受调用方追加；布局事实全部有默认值，最佳模板形态无需传入 root。工厂通过运行时依赖 `eslint-plugin-package-json` 固定提供 JSON parser，并默认启用三条清单规则；不继承第三方 recommended 规则，也不再接收 packageJson 入参。
+本包提供全部规则与公共配置工厂 `createConfig`（经 `atb-eslint-plugin/config.mjs` 导入）：工厂按「仓库布局契约」组合规则——项目内全部 js/mjs/cjs 与 ts/tsx 受管，两个文件家族以独立解析面覆盖同一批规则（JS 家族保持 Espree，TS 家族接 typescript-eslint 解析器），角色目录划分身份（测试 `testDir`、依赖 `depsDir`，其余默认生产），全局忽略八层内置（依赖目录、点号隐藏目录、temp/tmp、coverage/output、\*.min.js、image、agent-team-board 数据目录）不接受调用方追加；布局事实全部有默认值，最佳模板形态无需传入 root。工厂通过运行时依赖 `eslint-plugin-package-json` 固定提供 JSON parser，通过运行时依赖 `typescript-eslint` 接线 TS 解析器（`typescript` 作为其伴生运行时依赖一并声明），并默认启用三条清单规则；不继承第三方 recommended 规则，也不再接收 packageJson 入参。
 
 ```js
 import { createConfig } from 'atb-eslint-plugin/config.mjs';
@@ -149,6 +149,21 @@ export default [
 访问边界只解释当前项目的接口。相对路径和包名自引用按项目实际路径归属，`node_modules`、项目外目标和越界软链不纳入前缀检查。第三方包的 `f_`/`i_` 名称当前项目不替它判断权限（由其所属项目自查）；`t_` 名称例外——测试专用接口不得在生产文件中引用或调用，来源是依赖包或 node: 也不例外（名字即声明，不读依赖源码）；依赖声明等其他规则仍正常执行。项目内的模块对象继续受检；普通函数返回值一律视为数据、不继承模块接口身份——级别随名字走：测试专用接口以 `t_` 命名，直接导入与模块对象访问即被拦，工厂返回值无须登记。模块对象的属性名可静态确定时检查权限，包括点访问、固定字符串和可解析常量键；属性名无法确定时只跳过当前成员的权限判断，不因未知属性报错。成员读取、调用和可选链采用相同原则，同一文件内其他可确认的越级访问仍正常报告。返回数据的正常数组下标不会被当成接口访问。
 
 动态加载与越级访问分开判断。`import(url.href)`、`require(target)` 或加载器别名的目标无法静态确定时，规则停止追踪来源，不因目标未知报错；带 `mtime` 查询参数的配置 URL 无须例外登记。固定路径或可解析常量加载的本项目模块仍继续检查 `f_ / i_ / t_` 权限。是否禁止动态加载不属于本规则职责。
+
+### TypeScript 项目接入
+
+TS 项目接入 atb 与 JS 项目完全一致：装好依赖、调用工厂即可，无需额外配置项。三步：
+
+1. 安装依赖（工厂运行时会解析 typescript-eslint 与 typescript，须以运行时依赖随项目声明）：
+
+   ```bash
+   npm install --save-dev typescript-eslint typescript
+   ```
+
+2. `eslint.config.mjs` 照常调用工厂：`export default createConfig();`。`.ts` 与 `.tsx` 自此进入受管范围：全部 atb 规则与内置基线（`no-undef`、通配符导入禁令等）对它们生效，判定口径与 JS 相同。
+3. 布局约定对 TS 同样成立：`testDir` 下的 `.ts`/`.tsx` 测试文件受测试纪律规则管辖（`.test.ts` 与 `.test.js` 同一分区与入口纪律），`browserDir` 下的 TS 文件声明浏览器内置全局，`depsDir` 与八层忽略层同样豁免 TS 文件。
+
+解析面说明：`.ts` 与 `.tsx` 由 typescript-eslint 解析器接管，类型注解、`import type`、枚举、非空断言、类字段访问修饰符、旧式装饰器（`@ccclass`/`@property` 形态）与 `resolveJsonModule` 式 JSON 导入均可解析；`.tsx` 的 JSX 按文件名自动启用，`.ts` 不开放 JSX；js/mjs/cjs 保持既有 Espree 解析面，检查结果不受本次接线影响。
 
 ## 测试
 
@@ -212,11 +227,13 @@ bin 分区里，同一用例的调用链见过 `initAdapter(...)`、并调用了
 
 运行时依赖 `litenvi-node` 的 `lite-fs`，文件读取走内存世界门面。公共配置工厂（config.mjs）通过运行时依赖 `eslint-plugin-package-json` 提供 JSON parser，消费项目无需直接声明或传入它。`globals` 是运行时依赖：工厂的 no-undef 环境块与页面回调规则都用它声明/判定 Node 与浏览器内置全局；`eslint-plugin-playwright` 用于本包自检和测试，仍为开发依赖。
 
-本地使用 file: 软链接联调时，应在 atb-eslint-plugin 仓库安装其自身依赖；消费项目不再直接安装或传入 JSON parser。
+TS 支持由运行时依赖 `typescript-eslint`（MIT）与 `typescript`（Apache-2.0）提供：工厂的 TS 解析面块经 `typescript-eslint` 统一入口取 parser，`typescript` 是其 peer 伴生依赖（代码内无直接导入，清单自检按伴生认定放行），消费项目应把两者一并列入自身依赖。本地使用 file: 软链接联调时，应在 atb-eslint-plugin 仓库安装其自身依赖；消费项目不再直接安装或传入 JSON parser。
 
 ## 静态边界（如实声明）
 
 归因按 AST 绑定，不执行函数或推断任意返回数据类型；包名自引用读取本项目清单的静态 exports 映射，不执行依赖包源码。不分析 eval 级混淆与任意跨模块运行时返回值；同文件直接传参可追踪接口来源，观察只读检查还分析可确认的本地 helper 返回和闭包，但不宣称完整控制流分析。`no-unmocked-litenvi-in-test` 不判调用顺序、只追两层 helper；字符串脚本按已知标记扫描，不宣称解析任意脚本语义。
+
+TS 受管面（TypeScript 项目接入）的静态边界如实声明：死导出消费图与清单依赖扫描已把 `.ts`/`.tsx` 源码计入扫描与相对说明符解析（免扩展名与显式扩展名均可）；依赖循环图对免扩展名的 TS 相对导入（`./game-types`）暂不建边——显式扩展名 `./x.ts` 完整参与循环检测，免扩展名形态由下一个版本补齐（现阶段不误报，只是漏检循环）。`import type` 的引用计数计入类型注解使用，未使用的类型导入照报死导入；TS 的类、枚举、interface、type alias 形态按既有级别口径判定，不构成误报源。解析器伴生依赖（如 `typescript-eslint` 运行时消费的 `typescript`）按安装清单的 peerDependencies 认定为已使用，伴生清单缺失时不猜测、照报死依赖。配置守护测试的约定命名（`package.test.mjs` / `eslint.config.test.mjs`）与 bin 覆盖守护的 `<入口名>-<后缀>-tests.mjs` 命名暂不随 TS 扩展名变体扩展，由后续版本统一处理。
 
 
 ### 默认测试质量与黑盒边界

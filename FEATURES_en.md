@@ -102,6 +102,7 @@ What the factory enables by default:
 - Identity by directory: test directories `testDir`, dependency directories `depsDir`, everything else treated as production code.
 - Globals by environment: Node globals by default; once `browserDir` is set, that directory uses browser globals. Any undefined name is an error.
 - The three package.json-related rules, plus **`atb/no-missing-bin-tests`, new in 1.2.0**.
+- **TS managed surface (unreleased)**: `**/*.ts` and `**/*.tsx` are managed like JS with the same layout conventions, parsed via `typescript-eslint` (including JSX in `.tsx`), with every rule applying to TS files; for integration steps see [TypeScript Project Integration](./README_en.md#typescript-project-integration).
 
 Commonly used options you can pass in when needed (full list in the [README](./README_en.md#configuration-keys-shared-across-rules)):
 

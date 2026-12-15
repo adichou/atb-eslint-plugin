@@ -4,6 +4,21 @@
 
 本文件记录 atb-eslint-plugin 每个版本对使用方可见的变化。规则的完整说明见 [README](./README.md)，功能分类总览见 [FEATURES](./FEATURES.md)，第一次接入请看 [上手教程](./GUIDE.md)。
 
+## 未发布
+
+### 新增
+
+- **配置工厂接入 TypeScript**：`createConfig` 把 `**/*.ts` 与 `**/*.tsx` 纳入受管范围——全部 atb 规则块与内置基线规则（`no-undef`、通配符导入禁令等）对 TS 文件生效，判定口径与 JS 相同。TS 家族以独立解析面块覆盖同一批规则（块级 `languageOptions` 隔离），js/mjs/cjs 保持既有 Espree 解析面与三扩展名，检查结果不变。`.ts`/`.tsx` 经运行时依赖 `typescript-eslint` 接线解析器，类型注解、`import type`、枚举、非空断言、类字段访问修饰符、旧式装饰器（`@ccclass`/`@property` 形态）与 `resolveJsonModule` 式 JSON 导入均可解析；`.tsx` 的 JSX 按文件名自动启用。接入步骤与边界说明见 [README 的 TypeScript 项目接入](./README.md#typescript-项目接入)。
+- **布局约定对 TS 文件生效**：`testDir` 下的 `.ts`/`.tsx` 测试文件受测试纪律规则管辖（`.test.ts` 与 `.test.js` 同一分区与入口纪律）；`browserDir` 下的 TS 文件声明浏览器内置全局，目录外 TS 文件保持 Node 全局；`depsDir` 与八层内置忽略层同样豁免 TS 文件。
+- **运行时依赖新增 `typescript-eslint`（MIT）与 `typescript`（Apache-2.0）**：工厂的 TS 解析面经 `typescript-eslint` 统一入口取 parser；`typescript` 是其 peer 伴生依赖（代码内无直接导入）。消费项目应把两者列入自身依赖，接入说明见 README。
+
+### 修正
+
+- **`atb/no-unused-runtime-dependencies-in-package`**：依赖扫描把 `.ts`/`.tsx` 源码计入裸导入收集（此前 TS 项目的依赖只被 TS 文件导入会被误报为死依赖）；运行时依赖出现在其他已使用依赖安装清单的 `peerDependencies` 里时按伴生认定放行（解析器伴生形态，如 `typescript-eslint` 运行时消费 `typescript`），伴生清单缺失时不猜测、照报。
+- **`atb/no-unused-exports`**：消费图扫描与相对说明符解析认 `.ts`/`.tsx`（此前 TS 项目的跨文件消费不可见，会误报死导出）。
+- **`atb/no-import-cycles`**：模块图对非 JS/TS 目标（如 `resolveJsonModule` 式 JSON 导入）按数据叶子处理，不再报「无法分析依赖」；`.tsx` 参与建图时按扩展名启用 JSX 解析。免扩展名 TS 相对导入暂不建边（显式扩展名 `./x.ts` 完整参与），由下一条需求补齐。
+- **`atb/no-undeclared-entry-in-test` / `atb/no-test-case-imports-in-test` / `atb/no-wrong-exports-in-package`**：测试文件识别扩展 `.test.ts`/`.test.tsx`——TS 测试文件与 JS 同分区、同入口纪律与同禁令（bin 覆盖守护的 `-tests.mjs` 固定命名约定不变）。
+
 ## 1.2.0
 
 ### 新增

@@ -102,6 +102,7 @@ export default createConfig();
 - 按目录划分身份：测试目录 `testDir`、依赖目录 `depsDir`，其余按生产代码处理。
 - 按环境声明全局变量：默认 Node 全局；设置了 `browserDir` 后，该目录用浏览器全局。未定义的名字一律报错。
 - 三条 package.json 相关规则，以及 **1.2.0 起的 `atb/no-missing-bin-tests`**。
+- **TS 受管面（未发布）**：`**/*.ts` 与 `**/*.tsx` 与 JS 同受管、同布局约定，经 `typescript-eslint` 解析（`.tsx` 含 JSX），全部规则对 TS 文件生效；接入步骤见 [README 的 TypeScript 项目接入](./README.md#typescript-项目接入)。
 
 需要时可以传入的常用参数（完整列表见 [README](./README.md#配置键贯穿各规则)）：
 

@@ -4,6 +4,21 @@
 
 This file records the consumer-visible changes in each version of atb-eslint-plugin. For full documentation of the rules, see [README](./README_en.md); for a categorized overview of the features, see [FEATURES](./FEATURES_en.md); for first-time integration, see the [getting-started guide](./GUIDE_en.md).
 
+## Unreleased
+
+### Added
+
+- **TypeScript support in the config factory**: `createConfig` now manages `**/*.ts` and `**/*.tsx` — every atb rule block and the built-in baselines (`no-undef`, the wildcard-import ban, etc.) apply to TS files with the same criteria as for JS. The TS family covers the same set of rules through independent parsing-surface blocks (isolated at the block-level `languageOptions`); js/mjs/cjs keep the existing Espree parsing surface and their three extensions unchanged. `.ts`/`.tsx` are wired to the parser through the runtime dependency `typescript-eslint`; type annotations, `import type`, enums, non-null assertions, class field access modifiers, legacy decorators (the `@ccclass`/`@property` shape) and `resolveJsonModule`-style JSON imports all parse; JSX in `.tsx` is enabled automatically by file name. For integration steps and boundary notes, see [TypeScript Project Integration](./README_en.md#typescript-project-integration).
+- **Layout conventions now apply to TS files**: `.ts`/`.tsx` test files under `testDir` are governed by the test-discipline rules (`.test.ts` follows the same partitions and entry discipline as `.test.js`); TS files under `browserDir` declare browser built-in globals while other TS files keep the Node globals; `depsDir` and the eight built-in ignore tiers exempt TS files the same way.
+- **New runtime dependencies `typescript-eslint` (MIT) and `typescript` (Apache-2.0)**: the factory's TS parsing surface takes the parser through the unified `typescript-eslint` entry; `typescript` is its peer companion dependency (never imported directly). Consumer projects should list both among their own dependencies; see README for integration.
+
+### Fixed
+
+- **`atb/no-unused-runtime-dependencies-in-package`**: the dependency scan now counts `.ts`/`.tsx` sources when collecting bare imports (previously a TS project's dependency imported only from TS files was falsely reported as dead); a runtime dependency listed in the installed `peerDependencies` of another used dependency is accepted via companion recognition (the parser-companion shape, such as `typescript` consumed at runtime by `typescript-eslint`); when the companion manifest is missing the rule does not guess and still reports.
+- **`atb/no-unused-exports`**: the consumption graph now scans and resolves `.ts`/`.tsx` (previously cross-file TS consumption was invisible and produced false dead-export reports).
+- **`atb/no-import-cycles`**: the module graph treats non-JS/TS targets (such as `resolveJsonModule`-style JSON imports) as data leaves instead of reporting "unable to analyze"; `.tsx` files enable JSX parsing by extension when participating in the graph. Extension-less TS relative imports do not build edges yet (the explicitly extended `./x.ts` form participates fully); a follow-up requirement will close the gap.
+- **`atb/no-undeclared-entry-in-test` / `atb/no-test-case-imports-in-test` / `atb/no-wrong-exports-in-package`**: test-file recognition now covers `.test.ts`/`.test.tsx` — TS test files get the same partitions, entry discipline and bans as JS (the `-tests.mjs` fixed naming convention of the bin coverage guard is unchanged).
+
 ## 1.2.0
 
 ### Added
