@@ -43,8 +43,25 @@ ok 13 - invalid：工厂根配置规则块接线_eslint_config_ts
 
 ## 合回后复验
 
-依赖安装尚未运行。
+依赖清单和锁文件无变更，无需安装。
 
-关联用例尚未运行。
+- 2026-12-15T14:28:31.597Z · /Users/adichou/Documents/src/atb-eslint-plugin · b40e51484c85ffd220ab462e6654d39e0afe65ff · `node --test --test-name-pattern ^(?:invalid：无扩展名说明符解析到_ts_目标后依赖环被检出|valid：js_说明符按_NodeNext_口径补齐_ts_消费|valid：TS 入口的覆盖锚去掉扩展名后命中约定命名|valid：export 覆盖文件接受 TS 变体命名|valid：bin 分区用例接受 TS 变体命名|valid：配置守护测试接受 TS 变体命名|invalid：TS_变体命名测试文件被入口纪律识别|invalid：eslint\.config_ts_锚点激活并报告缺失守护|invalid：eslint_config_ts_锚点激活_bin_守护|valid：eslint_config_ts_识别为开发代码放行_dev_依赖|invalid：工厂根配置规则块接线_eslint_config_ts|valid：死导出消费方为_ts_文件时计入消费图|valid：运行时依赖被_ts_文件使用时不报未使用)$ scripts/tests/export/ts-scan-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - valid：TS 入口的覆盖锚去掉扩展名后命中约定命名
+ok 2 - valid：export 覆盖文件接受 TS 变体命名
+ok 3 - valid：bin 分区用例接受 TS 变体命名
+ok 4 - invalid：eslint.config_ts_锚点激活并报告缺失守护
+ok 5 - valid：配置守护测试接受 TS 变体命名
+ok 6 - valid：死导出消费方为_ts_文件时计入消费图
+ok 7 - valid：js_说明符按_NodeNext_口径补齐_ts_消费
+ok 8 - valid：运行时依赖被_ts_文件使用时不报未使用
+ok 9 - valid：eslint_config_ts_识别为开发代码放行_dev_依赖
+ok 10 - invalid：无扩展名说明符解析到_ts_目标后依赖环被检出
+ok 11 - invalid：TS_变体命名测试文件被入口纪律识别
+ok 12 - invalid：eslint_config_ts_锚点激活_bin_守护
+ok 13 - invalid：工厂根配置规则块接线_eslint_config_ts
+````
+
 
 完整命令和日志保存在 `/Users/adichou/Documents/src/atb-eslint-plugin/agent-team-board/runtime/commits/verification/REQ-20261215-004/1797344907702-fc5d8b9a`。
