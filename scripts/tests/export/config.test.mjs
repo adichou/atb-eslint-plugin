@@ -131,7 +131,7 @@ test('valid：最佳模板默认包含清单检查', function test_valid_最佳�
   assert.deepEqual(f_ruleBlock(config, 'atb/no-blacklist-module-imports').rules['atb/no-blacklist-module-imports'], ['error', {
     deniedModules: ['node:fs', 'node:http', 'node:https', 'node:child_process', 'node:process'],
   }], '环境模块黑名单应保持缺省环境组');
-  assert.deepEqual(f_ruleBlock(config, 'atb/no-missing-config-tests').files, ['eslint.config.mjs'], '配置测试守护块锚定根配置文件');
+  assert.deepEqual(f_ruleBlock(config, 'atb/no-missing-config-tests').files, ['eslint.config.mjs', 'eslint.config.ts'], '配置测试守护块锚定根配置文件双形态');
   assert.deepEqual(f_ruleBlock(config, 'atb/no-missing-config-tests').rules['atb/no-missing-config-tests'], ['error', { testDir: 'scripts/tests', packageJsonPath: 'package.json', hooksDir: '' }], '配置测试守护应保持目录、清单与 hook 参数');
 });
 
