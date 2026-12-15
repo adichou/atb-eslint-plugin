@@ -131,3 +131,26 @@ test('invalid：绝对路径 testDir 抛错', async function test_invalid_绝对
     );
   } finally { fs.t_unmock(); }
 });
+
+/** 场景：bin/exports 目标指向 .test.ts 测试文件——测试文件识别扩展 TS 扩展名后照报（REQ-20261215-003）。
+ * 输入：bin 与 exports 指向 scripts/tests 内 .test.ts 文件，夹具真实存在该文件。
+ * 预期：两个入口各报一条 faceTargetInternal（测试文件不得作为入口面）。 */
+test('invalid：入口面指向 ts_测试文件报告', async function test_invalid_入口面指向_ts_测试文件报告() {
+  const dir = i_createFixture({
+    'package.json': JSON.stringify({
+      name: 'fixture',
+      bin: { 'fixture-cli': 'scripts/tests/export/cli.test.ts' },
+      exports: { '.': './scripts/tests/export/api.test.ts' },
+    }),
+    'scripts/tests/export/cli.test.ts': 'import { test } from "node:test";\ntest("x", function test_x(): void {});\n',
+    'scripts/tests/export/api.test.ts': 'import { test } from "node:test";\ntest("y", function test_y(): void {});\n',
+  });
+  try {
+    const messages = await f_lint(dir);
+    assert.equal(messages.length, 2, 'bin 与 exports 两个入口各报一条');
+    for (const message of messages) {
+      assert.equal(message.ruleId, 'atb/no-wrong-exports-in-package', '命中入口面核验规则');
+      assert.match(message.message, /测试文件|测试/, '报告应指明目标是测试文件');
+    }
+  } finally { fs.t_unmock(); }
+});

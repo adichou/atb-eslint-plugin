@@ -58,6 +58,10 @@ const LIB_BOUNDARY = [{
 
 // 配置分组可调整顺序，按规则身份定位待验证的作用范围与选项。
 const f_ruleBlock = (config, id) => config.find(block => Object.hasOwn(block.rules || {}, id));
+// JS 受管块定位：受管面扩大后（REQ-20261215-003 SPEC-01）ts/tsx 由独立解析面的规则块覆盖，
+// js/mjs/cjs 块保持三扩展名与既有解析面不变（SPEC-06）；带 files 范围断言的查找按 JS 扩展名
+// 锚定到 JS 块，消除 TS 块插入位置对 first-match 的影响，断言强度不变。
+const f_jsRuleBlock = (config, id, probe = '**/*.js') => config.find(block => Object.hasOwn(block.rules || {}, id) && (block.files || []).includes(probe));
 
 // ---------- valid：期望放行 / 形态正确 ----------
 
@@ -88,9 +92,27 @@ test('valid：最佳模板默认包含清单检查', function test_valid_最佳�
   const config = createConfig();
   assert.ok(Array.isArray(config), '产出应为 flat config 数组');
   const ruleIds = config.flatMap(block => Object.keys(block.rules || {}));
-  assert.equal(ruleIds.length, new Set(ruleIds).size, '规则 ID 不应重复声明，避免分组调整时意外覆盖');
+  // 规则 ID 无覆盖语义（REQ-20261215-003 SPEC-01 修订）：JS 与 TS 两个文件家族以独立解析面块
+  // 覆盖同一批规则，同名块按家族分列——同名块的 files 无交集即天然隔离；有交集时（基线与
+  // 浏览器目录覆盖块）交集必须被其中一块的 ignores 全量豁免，保证任何文件上同名规则只生效一次。
+  const blocksById = new Map();
+  for (const block of config) {
+    for (const id of Object.keys(block.rules || {})) {
+      blocksById.set(id, [...(blocksById.get(id) || []), block]);
+    }
+  }
+  assert.ok(ruleIds.length > 0, '配置工厂应声明规则');
+  for (const [id, blocks] of blocksById) {
+    for (let i = 0; i < blocks.length; i += 1) {
+      for (let j = i + 1; j < blocks.length; j += 1) {
+        const shared = (blocks[i].files || []).filter(file => (blocks[j].files || []).includes(file));
+        const exempted = shared.every(file => (blocks[i].ignores || []).includes(file) || (blocks[j].ignores || []).includes(file));
+        assert.ok(shared.length === 0 || exempted, `${id} 的同名规则块对同一文件不得产生覆盖语义（块 ${i} 与块 ${j} files 交集未被 ignores 隔离）`);
+      }
+    }
+  }
   for (const name of [...i_QUALITY_RULES, ...i_BOUNDARY_RULES, 'no-unmocked-litenvi-in-test']) {
-    const id = `atb/${name}`, block = f_ruleBlock(config, id);
+    const id = `atb/${name}`, block = f_jsRuleBlock(config, id, 'scripts/tests/**/*.js');
     assert.ok(block, `${id}应在默认配置中启用`);
     assert.deepEqual(block.files, ['scripts/tests/**/*.js', 'scripts/tests/**/*.mjs', 'scripts/tests/**/*.cjs'], `${id}应仅检查测试目录的三种 JS 扩展名`);
     assert.deepEqual(block.languageOptions, { ecmaVersion: 'latest' }, `${id}应保持统一解析配置`);
@@ -99,36 +121,36 @@ test('valid：最佳模板默认包含清单检查', function test_valid_最佳�
   assert.deepEqual(Object.keys(config[0]), ['ignores'], '首块应为纯忽略层');
   assert.deepEqual(Object.keys(config[1]), ['plugins'], '次块应为插件注册');
   assert.deepEqual(config[1].plugins, { atb: atbRules }, '缺省仅注册 atb 规则集');
-  assert.deepEqual(f_ruleBlock(config, 'no-restricted-syntax').files, ['**/*.js', '**/*.mjs', '**/*.cjs'], '规则块应统一覆盖三扩展名');
-  assert.deepEqual(f_ruleBlock(config, 'no-restricted-syntax').languageOptions, { ecmaVersion: 'latest' }, '解析面不锁 sourceType');
-  assert.deepEqual(f_ruleBlock(config, 'no-restricted-syntax').rules['no-restricted-syntax'], ['error', {
+  assert.deepEqual(f_jsRuleBlock(config, 'no-restricted-syntax').files, ['**/*.js', '**/*.mjs', '**/*.cjs'], 'JS 规则块应统一覆盖三扩展名');
+  assert.deepEqual(f_jsRuleBlock(config, 'no-restricted-syntax').languageOptions, { ecmaVersion: 'latest' }, '解析面不锁 sourceType');
+  assert.deepEqual(f_jsRuleBlock(config, 'no-restricted-syntax').rules['no-restricted-syntax'], ['error', {
     selector: 'ImportNamespaceSpecifier',
     message: "禁止 'import * as' 通配符导入：按实际使用的公共导出写具名导入",
   }], '通配符导入禁令块形态精确');
-  assert.deepEqual(f_ruleBlock(config, 'no-unsafe-finally').files, ['**/*.js', '**/*.mjs', '**/*.cjs'], 'finally 安全块统一覆盖三扩展名');
-  assert.deepEqual(f_ruleBlock(config, 'no-unsafe-finally').languageOptions, { ecmaVersion: 'latest' }, '解析面不锁 sourceType');
-  assert.equal(f_ruleBlock(config, 'no-unsafe-finally').rules['no-unsafe-finally'], 'error', 'finally 安全规则为内置基线');
-  assert.deepEqual(f_ruleBlock(config, 'atb/no-silent-catch').files, ['**/*.js', '**/*.mjs', '**/*.cjs'], '吞错检查块统一覆盖三扩展名');
-  assert.deepEqual(f_ruleBlock(config, 'atb/no-silent-catch').languageOptions, { ecmaVersion: 'latest' }, '解析面不锁 sourceType');
-  assert.equal(f_ruleBlock(config, 'atb/no-silent-catch').rules['atb/no-silent-catch'], 'error', '吞错检查应作为内置基线启用');
-  assert.deepEqual(f_ruleBlock(config, 'atb/no-undeclared-dependencies-imports').files, ['**/*.js', '**/*.mjs', '**/*.cjs'], '依赖三级链块统一覆盖三扩展名');
-  assert.deepEqual(f_ruleBlock(config, 'atb/no-undeclared-dependencies-imports').languageOptions, { ecmaVersion: 'latest' }, '解析面不锁 sourceType');
-  assert.deepEqual(f_ruleBlock(config, 'atb/no-undeclared-dependencies-imports').rules['atb/no-undeclared-dependencies-imports'], ['error', { testDir: 'scripts/tests', buildToolDir: '' }],
+  assert.deepEqual(f_jsRuleBlock(config, 'no-unsafe-finally').files, ['**/*.js', '**/*.mjs', '**/*.cjs'], 'finally 安全块统一覆盖 JS 三扩展名');
+  assert.deepEqual(f_jsRuleBlock(config, 'no-unsafe-finally').languageOptions, { ecmaVersion: 'latest' }, '解析面不锁 sourceType');
+  assert.equal(f_jsRuleBlock(config, 'no-unsafe-finally').rules['no-unsafe-finally'], 'error', 'finally 安全规则为内置基线');
+  assert.deepEqual(f_jsRuleBlock(config, 'atb/no-silent-catch').files, ['**/*.js', '**/*.mjs', '**/*.cjs'], '吞错检查块统一覆盖 JS 三扩展名');
+  assert.deepEqual(f_jsRuleBlock(config, 'atb/no-silent-catch').languageOptions, { ecmaVersion: 'latest' }, '解析面不锁 sourceType');
+  assert.equal(f_jsRuleBlock(config, 'atb/no-silent-catch').rules['atb/no-silent-catch'], 'error', '吞错检查应作为内置基线启用');
+  assert.deepEqual(f_jsRuleBlock(config, 'atb/no-undeclared-dependencies-imports').files, ['**/*.js', '**/*.mjs', '**/*.cjs'], '依赖三级链块统一覆盖 JS 三扩展名');
+  assert.deepEqual(f_jsRuleBlock(config, 'atb/no-undeclared-dependencies-imports').languageOptions, { ecmaVersion: 'latest' }, '解析面不锁 sourceType');
+  assert.deepEqual(f_jsRuleBlock(config, 'atb/no-undeclared-dependencies-imports').rules['atb/no-undeclared-dependencies-imports'], ['error', { testDir: 'scripts/tests', buildToolDir: '' }],
     '依赖三级链：testDir 同名桥接（根配置 eslint.config.mjs 由规则内置识别，不经参数）');
   assert.deepEqual(f_ruleBlock(config, 'atb/no-unused-exports').rules['atb/no-unused-exports'], ['error', { testDir: 'scripts/tests' }], '死导出检查应保持测试目录参数');
   assert.equal(f_ruleBlock(config, 'atb/no-unused-file-private-codes').rules['atb/no-unused-file-private-codes'], 'error', '文件私有死代码检查应启用');
   assert.equal(f_ruleBlock(config, 'atb/no-unused-imports').rules['atb/no-unused-imports'], 'error', '死导入检查应启用');
-  assert.deepEqual(f_ruleBlock(config, 'atb/no-wrong-access-level').files, ['**/*.js', '**/*.mjs', '**/*.cjs'], '访问级别分级块统一覆盖三扩展名');
-  assert.deepEqual(f_ruleBlock(config, 'atb/no-wrong-access-level').languageOptions, { ecmaVersion: 'latest' }, '解析面不锁 sourceType');
-  assert.deepEqual(f_ruleBlock(config, 'atb/no-wrong-access-level').rules['atb/no-wrong-access-level'], ['error', { testDir: 'scripts/tests' }], '访问级别分级规则应原样透传 testDir');
-  assert.deepEqual(f_ruleBlock(config, 'atb/no-out-of-level-access').files, ['**/*.js', '**/*.mjs', '**/*.cjs'], '越级访问块统一覆盖三扩展名');
-  assert.deepEqual(f_ruleBlock(config, 'atb/no-out-of-level-access').languageOptions, { ecmaVersion: 'latest' }, '解析面不锁 sourceType');
-  assert.deepEqual(f_ruleBlock(config, 'atb/no-out-of-level-access').rules['atb/no-out-of-level-access'], ['error', { testDir: 'scripts/tests' }], '越级访问规则应原样透传 testDir');
+  assert.deepEqual(f_jsRuleBlock(config, 'atb/no-wrong-access-level').files, ['**/*.js', '**/*.mjs', '**/*.cjs'], '访问级别分级块统一覆盖 JS 三扩展名');
+  assert.deepEqual(f_jsRuleBlock(config, 'atb/no-wrong-access-level').languageOptions, { ecmaVersion: 'latest' }, '解析面不锁 sourceType');
+  assert.deepEqual(f_jsRuleBlock(config, 'atb/no-wrong-access-level').rules['atb/no-wrong-access-level'], ['error', { testDir: 'scripts/tests' }], '访问级别分级规则应原样透传 testDir');
+  assert.deepEqual(f_jsRuleBlock(config, 'atb/no-out-of-level-access').files, ['**/*.js', '**/*.mjs', '**/*.cjs'], '越级访问块统一覆盖 JS 三扩展名');
+  assert.deepEqual(f_jsRuleBlock(config, 'atb/no-out-of-level-access').languageOptions, { ecmaVersion: 'latest' }, '解析面不锁 sourceType');
+  assert.deepEqual(f_jsRuleBlock(config, 'atb/no-out-of-level-access').rules['atb/no-out-of-level-access'], ['error', { testDir: 'scripts/tests' }], '越级访问规则应原样透传 testDir');
   assert.equal(f_ruleBlock(config, 'atb/no-business-imports-in-lib'), undefined, '公共配置应由项目自行启用内部库边界');
-  assert.deepEqual(f_ruleBlock(config, 'atb/no-import-cycles').files, ['**/*.js', '**/*.mjs', '**/*.cjs'], '循环导入块统一覆盖三扩展名');
+  assert.deepEqual(f_jsRuleBlock(config, 'atb/no-import-cycles').files, ['**/*.js', '**/*.mjs', '**/*.cjs'], '循环导入块统一覆盖 JS 三扩展名');
   assert.equal(f_ruleBlock(config, 'atb/no-import-cycles').rules['atb/no-import-cycles'], 'error', '循环导入规则应默认启用');
-  assert.deepEqual(f_ruleBlock(config, 'atb/no-blacklist-module-imports').files, ['**/*.js', '**/*.mjs', '**/*.cjs'], '原生环境模块约束覆盖全部代码');
-  assert.deepEqual(f_ruleBlock(config, 'atb/no-blacklist-module-imports').rules['atb/no-blacklist-module-imports'], ['error', {
+  assert.deepEqual(f_jsRuleBlock(config, 'atb/no-blacklist-module-imports').files, ['**/*.js', '**/*.mjs', '**/*.cjs'], '原生环境模块约束覆盖全部 JS 代码');
+  assert.deepEqual(f_jsRuleBlock(config, 'atb/no-blacklist-module-imports').rules['atb/no-blacklist-module-imports'], ['error', {
     deniedModules: ['node:fs', 'node:http', 'node:https', 'node:child_process', 'node:process'],
   }], '环境模块黑名单应保持缺省环境组');
   assert.deepEqual(f_ruleBlock(config, 'atb/no-missing-config-tests').files, ['eslint.config.mjs', 'eslint.config.ts'], '配置测试守护块锚定根配置文件双形态');
@@ -382,13 +404,15 @@ test('valid：真实 ESLint cjs 受管可解析', async function test_valid_真�
   assert.deepEqual(results[0].messages, [], 'cjs 普通代码应可解析无诊断');
 });
 
-/** 场景：规则块 files 范围外的扩展名不受管辖（连结果对象都不产）。 */
+/** 场景：规则块 files 范围外的扩展名不受管辖（连结果对象都不产）。
+ * REQ-20261215-003 SPEC-01 修订：.ts/.tsx 纳入受管范围，非管辖样本收敛为文档与 JSON——
+ * TS 受管行为由 config-typescript-tests.mjs 的登记用例覆盖。 */
 test('valid：真实 ESLint files 范围外不受管辖', async function test_valid_真实_ESLint_files_范围外不受管辖() {
   const eslint = f_eslint();
   const offending = "import * as util from 'node:util';\nutil.format('x');\n";
-  for (const filename of ['src/app.ts', 'docs/guide.md', 'src/data.json']) {
+  for (const filename of ['docs/guide.md', 'src/data.json']) {
     const results = await eslint.lintText(offending, { filePath: filename, warnIgnored: false });
-    assert.deepEqual(results, [], `${filename} 不在 jsGlobs 范围内，应不受管辖`);
+    assert.deepEqual(results, [], `${filename} 不在受管范围内，应不受管辖`);
   }
 });
 

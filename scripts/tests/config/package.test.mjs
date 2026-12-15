@@ -32,3 +32,16 @@ test('valid：exports 面加载与规则注册', function test_valid_exports_面
     assert.ok(plugin.rules['no-missing-config-tests'] !== undefined, '本守护规则自身在注册面');
   } finally { fs.t_unmock(); }
 });
+
+/** 场景：TypeScript 支持的两个包以运行时依赖声明——工厂运行时解析 typescript-eslint，
+ * 测试期可用（devDependencies）不能代替运行时声明。
+ * 输入：仓库根真实清单的 dependencies 字段。
+ * 预期：typescript-eslint 与 typescript 均在 dependencies（REQ-20261215-003 SPEC-05）。 */
+test('valid：TS 支持依赖以运行时依赖声明', function test_valid_TS_支持依赖以运行时依赖声明() {
+  fs.t_mock({ exclude: [REAL_ROOT] });
+  try {
+    const manifest = JSON.parse(fs.readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));
+    assert.ok(manifest.dependencies['typescript-eslint'], 'typescript-eslint 应在 dependencies（运行时依赖）');
+    assert.ok(manifest.dependencies['typescript'], 'typescript 应在 dependencies（运行时依赖）');
+  } finally { fs.t_unmock(); }
+});

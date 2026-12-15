@@ -14,14 +14,18 @@ const f_JSGLOBS = ['**/*.js', '**/*.mjs', '**/*.cjs'];
 const f_WEBGLOBS = ['scripts/web/**/*.js', 'scripts/web/**/*.mjs', 'scripts/web/**/*.cjs'];
 const f_NODE_GLOBALS = { ...globals.node, ...globals.es2025 };
 const f_BROWSER_GLOBALS = { ...globals.browser, ...globals.es2025 };
-const f_ruleBlock = (config, id) => config.find(block => Object.hasOwn(block.rules || {}, id));
+// JS 受管块定位：受管面扩大后（REQ-20261215-003 SPEC-01）TS 由独立解析面块声明全局，
+// js/mjs/cjs 基线保持 Node 全局与三扩展名不变（SPEC-04/SPEC-06）；按 JS 扩展名锚定，
+// 消除 TS 基线块插入位置对 first-match 的影响，断言强度不变。（原 f_ruleBlock 因改用本定位而删除）
+const f_jsRuleBlock = (config, id, probe = '**/*.js') => config.find(block => Object.hasOwn(block.rules || {}, id) && (block.files || []).includes(probe));
 // 环境块只携带 no-undef 与环境全局声明，据此与组合规则块区分。
 const f_envBlocks = (config, probe) => config.filter(block => Array.isArray(block.files) && block.files.includes(probe)
   && block.rules && Object.keys(block.rules).length === 1 && block.rules['no-undef'] === 'error');
 
-/** 场景：缺省产出启用 no-undef（error），基线块为全部受管 JS 声明 Node + 语言内置全局。 */
+/** 场景：缺省产出启用 no-undef（error），JS 受管基线块为全部 js/mjs/cjs 声明 Node + 语言内置全局。
+ * REQ-20261215-003 SPEC-04 修订：TS 文件的全局声明由 TS 解析面块按同一约定生效，本用例锚定 JS 块。 */
 test('valid：默认启用 no-undef 并声明 Node 全局', function test_valid_默认启用_no_undef_并声明_Node_全局() {
-  const block = f_ruleBlock(createConfig(), 'no-undef');
+  const block = f_jsRuleBlock(createConfig(), 'no-undef');
   assert.ok(block, 'no-undef 应在缺省配置中启用，使用方无须另行打开');
   assert.equal(block.rules['no-undef'], 'error', 'no-undef 应为 error 级');
   assert.deepEqual(block.files, f_JSGLOBS, '基线环境块覆盖全部受管 JS');
@@ -35,7 +39,7 @@ test('valid：browserDir 目录声明浏览器全局', function test_valid_brows
   assert.equal(blocks.length, 1, '浏览器目录应有且只有一个环境覆盖块');
   assert.deepEqual(blocks[0].files, f_WEBGLOBS, '浏览器目录覆盖三种 JS 扩展名');
   assert.deepEqual(blocks[0].languageOptions.globals, f_BROWSER_GLOBALS, '浏览器目录声明浏览器全局 + 语言内置');
-  assert.deepEqual(f_ruleBlock(config, 'no-undef').languageOptions.globals, f_NODE_GLOBALS, '其余文件保持 Node 全局');
+  assert.deepEqual(f_jsRuleBlock(config, 'no-undef').languageOptions.globals, f_NODE_GLOBALS, '其余文件保持 Node 全局');
 });
 
 /** 场景：browserDir 非字符串明确报错，不静默生效。 */
