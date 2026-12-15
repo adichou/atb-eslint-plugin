@@ -1,7 +1,7 @@
 // atb-eslint-plugin 公共配置工厂：createConfig(options) 组合 atb 规则集，按「仓库布局契约 v2」
 // 产出 flat config 数组——布局事实全部有默认值，最佳模板形态下调用方无需传参。
 // 布局模型：
-// - 管辖面 = 项目内全部 js/mjs/cjs（统一三扩展名），除全局忽略层外一律有角色；
+// - 管辖面 = 项目内全部 js/mjs/cjs 与 ts/tsx（两个文件家族），除全局忽略层外一律有角色；
 // - 角色目录（相对路径，互不重叠）：testDir（测试身份——t_ 授权 + 测试规则）、
 //   depsDir（第三方依赖——全局忽略）、
 //   buildToolDir（构建工具目录——devDependencies 开放面，缺省不启用）；
@@ -15,7 +15,11 @@
 //   规则保留导出，供手动白名单式布局使用。
 // 默认启用基础质量、依赖与访问级别、入口、测试装配、测试质量、黑盒边界及清单规则。
 // JSON parser 由本包的运行时依赖 eslint-plugin-package-json 提供，只取 parser，不继承其规则。
-// 规则 ID 全局唯一，块间无覆盖语义。本模块经 atb-eslint-plugin/config.mjs 提供公共工厂；
+// TS 解析器由本包的运行时依赖 typescript-eslint 提供（REQ-20261215-003）：ts/tsx 家族以独立
+// 解析面块覆盖与 JS 家族同一批规则，.tsx 的 JSX 由解析器按文件名自动启用；typescript 编译器
+// 作为其伴生运行时依赖随清单声明（peer 伴生认定见 no-unused-runtime-dependencies-in-package）。
+// 规则 ID 家族内唯一：JS 与 TS 两个文件家族的规则块同名同参（块级 languageOptions 解析面不同），
+// 两家族 files 互不重叠，块间仍无覆盖语义。本模块经 atb-eslint-plugin/config.mjs 提供公共工厂；
 // 不经工厂、手动注册插件按需组合同样受支持（见 README 接入示例）。
 // 路径基准沿规则既有实现：context.cwd 或受检文件最近的 package.json；工厂不接收 root。
 // options 契约（随规则块启用逐步回归）：
@@ -40,16 +44,19 @@
 //   packageJsonPath 指向的清单（缺省 'package.json'），并追加 hooksDir 下的 JSON；不设自由守护
 //   清单入参。守护测试按约定命名（*.test.(mjs|ts|mts|cts)，如 package.test.mjs /
 //   eslint.config.test.ts）在 testDir 内定位，须真实读取并断言关键字段。
-// - browserDir（缺省 ''，不启用）：浏览器环境代码目录（相对项目根）——该目录下的受管 JS 声明
-//   浏览器内置全局 + 语言内置（es 预设），其余受管 JS 声明 Node 内置全局 + 语言内置。
+// - browserDir（缺省 ''，不启用）：浏览器环境代码目录（相对项目根）——该目录下的受管 JS 与 TS
+//   声明浏览器内置全局 + 语言内置（es 预设），其余受管文件声明 Node 内置全局 + 语言内置。
 // - no-undef 默认启用（error，使用方无须也不应另行开关）：工厂按目录角色声明运行环境全局，
 //   名字未在任何环境定义即报。
 import atbRules from './plugin.mjs';
 import packageJsonPlugin from 'eslint-plugin-package-json';
+import tsEslint from 'typescript-eslint';
 import globals from 'globals';
 
 // 目录 → JS 受管面：统一覆盖 js/mjs/cjs 三扩展名（glob 由 ESLint 配置作用域解析）。
 const f_jsFilesUnder = (dir) => [`${dir}/**/*.js`, `${dir}/**/*.mjs`, `${dir}/**/*.cjs`];
+// 目录 → TS 受管面：ts/tsx 两扩展名，与 JS 家族同一布局约定（REQ-20261215-003 SPEC-04）。
+const f_tsFilesUnder = (dir) => [`${dir}/**/*.ts`, `${dir}/**/*.tsx`];
 
 export function createConfig({
   testDir = 'scripts/tests',
@@ -74,7 +81,113 @@ export function createConfig({
   }
   const uiEnabled = Boolean(uiTest) && uiTest.enabled !== false;
   const jsLanguage = { ecmaVersion: 'latest' }; // 解析面不锁 sourceType：按扩展名与清单 type 推断（.mjs=module、.cjs=commonjs、.js 按最近 package.json）
+  const tsLanguage = { ecmaVersion: 'latest', parser: tsEslint.parser }; // typescript-eslint 解析器；.tsx 的 JSX 按文件名自动启用，.ts 不开放 JSX
   const jsGlobs = ['**/*.js', '**/*.mjs', '**/*.cjs'];
+  const tsGlobs = ['**/*.ts', '**/*.tsx'];
+  // 受管规则序列（REQ-20261215-003）：同一批规则块对 JS 与 TS 两个文件家族各产出一份，家族间
+  // 块级 languageOptions 隔离——JS 家族保持既有 Espree 解析面与三扩展名不变（SPEC-01 硬约束），
+  // TS 家族接 typescript-eslint 解析器（SPEC-02）。browserDir 非空时家族首块（基线环境）忽略
+  // 浏览器目录文件，浏览器全局由目录专属块独立声明（globals 跨块按名字合并，不能混入 Node 全局）。
+  const f_familyBlocks = (globs, roleGlobs, languageOptions) => [
+  // ---------- 运行环境与未定义名字：no-undef 默认启用，全局按目录角色声明 ----------
+  // 基线为 Node 全局（es 预设补语言内置）。跨环境文件由调用方追加文件级 globals 声明。
+  {
+    files: globs,
+    ...(browserDir ? { ignores: roleGlobs(browserDir) } : {}),
+    languageOptions: { ...languageOptions, globals: { ...globals.node, ...globals.es2025 } },
+    rules: { 'no-undef': 'error' },
+  },
+  ...(browserDir ? [{
+    files: roleGlobs(browserDir),
+    languageOptions: { ...languageOptions, globals: { ...globals.browser, ...globals.es2025 } },
+    rules: { 'no-undef': 'error' },
+  }] : []),
+
+  // ---------- 导入约束：全局禁止通配符导入 ----------
+  {
+    files: globs,
+    languageOptions: { ...languageOptions },
+    rules: {
+      'no-restricted-syntax': ['error', {
+        selector: 'ImportNamespaceSpecifier',
+        message: "禁止 'import * as' 通配符导入：按实际使用的公共导出写具名导入",
+      }],
+    },
+  },
+
+  // ---- 禁止不安全的 finally 语句，例如 finally中直接 return 吞返回值 ----------
+  {
+    files: globs,
+    languageOptions: { ...languageOptions },
+    rules: {
+      'no-unsafe-finally': 'error',
+    },
+  },
+
+  // ---------- 禁止静默捕获异常不处理 ----------
+  {
+    files: globs,
+    languageOptions: { ...languageOptions },
+    rules: {
+      'atb/no-silent-catch': 'error',
+    },
+  },
+  // ---------- 禁止无用代码：无用导出，无用私有代码和无用导入
+  {
+    files: globs,
+    languageOptions: { ...languageOptions },
+    rules: {
+      'atb/no-unused-exports': ['error', { testDir }],
+      'atb/no-unused-file-private-codes': 'error',
+      'atb/no-unused-imports': 'error',
+    },
+  },
+  // ---------- 禁止未在 package.json 中声明的依赖导入 ----------
+  // 规则自锚定项目根（受检文件向上找最近 package.json，无需 scanPath）。testDir 同名桥接
+  //（测试代码 = devDependencies 合法受众），buildToolDir 同名透传（构建工具目录，空字符串
+  // 表示不启用）；根配置 eslint.config.mjs 由规则内置识别为开发代码（不经参数，未声明依赖照抓）；
+  // 本块不设 ignores，不支持忽略。
+  {
+    files: globs,
+    languageOptions: { ...languageOptions },
+    rules: {
+      'atb/no-undeclared-dependencies-imports': ['error', { testDir, buildToolDir }],
+    },
+  },
+  // ---------- 禁止导入黑名单模块 --------
+  {
+    files: globs,
+    languageOptions: { ...languageOptions },
+    rules: {
+      'atb/no-blacklist-module-imports': ['error', { deniedModules }],
+    },
+  },
+  // ----禁止循环导入（项目根自锚定建图，无路径参数与豁免：根配置同样受检） ----
+  {
+    files: globs,
+    languageOptions: { ...languageOptions },
+    rules: {
+      'atb/no-import-cycles': 'error',
+    },
+  },
+  // ----- 禁止错误的访问级别和注释：非导出方法必须 f_，测试文件导出面必须 t_  --------
+  {
+    files: globs,
+    languageOptions: { ...languageOptions },
+    rules: {
+      'atb/no-wrong-access-level': ['error', { testDir }],
+    },
+  },
+
+  // ----禁止越级访问------
+  {
+    files: globs,
+    languageOptions: { ...languageOptions },
+    rules: {
+      'atb/no-out-of-level-access': ['error', { testDir }],
+    },
+  },
+  ];
   return [
   // -- 全局忽略：八层内置（依赖 / 隐藏目录 / 临时目录 / 产物 / 资产 / 看板数据） -----
   { ignores: [
@@ -88,61 +201,12 @@ export function createConfig({
   // ---------- 插件注册：内置 atb 对整个配置数组生效，规则块不再重复声明 ----------
   { plugins: { atb: atbRules } },
 
-  // ---------- 运行环境与未定义名字：no-undef 默认启用，全局按目录角色声明 ----------
-  // 基线为 Node 全局（es 预设补语言内置）。flat config 的 globals 跨块按名字合并，
-  // 因此浏览器目录文件在基线块 ignores 后由专属块独立声明浏览器全局，避免混入 Node
-  // 全局。跨环境文件由调用方追加文件级 globals 声明。
-  {
-    files: jsGlobs,
-    ...(browserDir ? { ignores: f_jsFilesUnder(browserDir) } : {}),
-    languageOptions: { ...jsLanguage, globals: { ...globals.node, ...globals.es2025 } },
-    rules: { 'no-undef': 'error' },
-  },
-  ...(browserDir ? [{
-    files: f_jsFilesUnder(browserDir),
-    languageOptions: { ...jsLanguage, globals: { ...globals.browser, ...globals.es2025 } },
-    rules: { 'no-undef': 'error' },
-  }] : []),
+  // ---------- JS 受管家族：js/mjs/cjs，保持既有 Espree 解析面与三扩展名 ----------
+  ...f_familyBlocks(jsGlobs, f_jsFilesUnder, jsLanguage),
 
-  // ---------- 导入约束：全局禁止通配符导入 ----------
-  {
-    files: jsGlobs,
-    languageOptions: { ...jsLanguage },
-    rules: {
-      'no-restricted-syntax': ['error', {
-        selector: 'ImportNamespaceSpecifier',
-        message: "禁止 'import * as' 通配符导入：按实际使用的公共导出写具名导入",
-      }],
-    },
-  },
+  // ---------- TS 受管家族：ts/tsx，typescript-eslint 解析面覆盖同一批规则 ----------
+  ...f_familyBlocks(tsGlobs, f_tsFilesUnder, tsLanguage),
 
-  // ---- 禁止不安全的 finally 语句，例如 finally中直接 return 吞返回值 ----------
-  {
-    files: jsGlobs,
-    languageOptions: { ...jsLanguage },
-    rules: {
-      'no-unsafe-finally': 'error',
-    },
-  },
-
-  // ---------- 禁止静默捕获异常不处理 ----------
-  {
-    files: jsGlobs,
-    languageOptions: { ...jsLanguage },
-    rules: {
-      'atb/no-silent-catch': 'error',
-    },
-  },
-  // ---------- 禁止无用代码：无用导出，无用私有代码和无用导入
-  {
-    files: jsGlobs,
-    languageOptions: { ...jsLanguage },
-    rules: {
-      'atb/no-unused-exports': ['error', { testDir }],
-      'atb/no-unused-file-private-codes': 'error',
-      'atb/no-unused-imports': 'error',
-    },
-  },
   // ---------- 禁止 package.json 中的无用依赖、错误导出与宽松版本标签----
   // parser 固定由本包提供；三规则自锚定 package.json 所在目录，依赖扫描收集裸导入包名；
   // 入口面核验禁止 bin/main/exports 指向 testDir 测试文件与 buildToolDir 构建工具文件；
@@ -157,56 +221,6 @@ export function createConfig({
       'atb/no-loose-dependency-specs': 'error',
     },
   },
-  // ---------- 禁止未在 package.json 中声明的依赖导入 ----------
-  // 规则自锚定项目根（受检文件向上找最近 package.json，无需 scanPath）。testDir 同名桥接
-  //（测试代码 = devDependencies 合法受众），buildToolDir 同名透传（构建工具目录，空字符串
-  // 表示不启用）；根配置 eslint.config.mjs 由规则内置识别为开发代码（不经参数，未声明依赖照抓）；
-  // 本块不设 ignores，不支持忽略。
-  {
-    files: jsGlobs,
-    languageOptions: { ...jsLanguage },
-    rules: {
-      'atb/no-undeclared-dependencies-imports': ['error', { testDir, buildToolDir }],
-    },
-  },
-  // ---------- 禁止导入黑名单模块 --------
-  {
-    files: jsGlobs,
-    languageOptions: { ...jsLanguage },
-    rules: {
-      'atb/no-blacklist-module-imports': ['error', { deniedModules }],
-    },
-  },
-  // ----禁止循环导入（项目根自锚定建图，无路径参数与豁免：根配置同样受检） ----
-  {
-    files: jsGlobs,
-    languageOptions: { ...jsLanguage },
-    rules: {
-      'atb/no-import-cycles': 'error',
-    },
-  },
-  // ----- 禁止错误的访问级别和注释：非导出方法必须 f_，测试文件导出面必须 t_  --------
-  {
-    files: jsGlobs,
-    languageOptions: { ...jsLanguage },
-    rules: {
-      'atb/no-wrong-access-level': ['error', { testDir }],
-    },
-  },
-
-  // ----禁止越级访问------
-  {
-    files: jsGlobs,
-    languageOptions: { ...jsLanguage },
-    rules: {
-      'atb/no-out-of-level-access': ['error', { testDir }],
-    },
-  },
-
-  /**
-   * ------- 测试代码规则块 ---------
-  */
-  
   // ---- 禁止配置文件无测试：关键配置文件必须有「真实读取 + 关键字段断言」的守护测试 ----
   // 目前支持根配置双形态（eslint.config.mjs / eslint.config.ts，内置常量）和 package.json（缺省路径），hooksDir 下的 JSON 配置也会被守护；守护测试按约定命名（*.test.(mjs|ts|mts|cts)，如 package.test.mjs / eslint.config.test.ts）在 testDir 内定位，须真实读取并断言关键字段。
   // 同块接线 bin 覆盖守护（no-missing-bin-tests）：清单 bin 逐命令核对 testDir 的 bin 分区内
@@ -222,7 +236,8 @@ export function createConfig({
   // -- 禁止不从公开定义的入口进行测试：bin/export/ui/config 分别绑定命令、公开 API、页面和配置证据 ----
   // bin：驱动目标 ∈ package.json bin 或 hooksDir 命令声明；export：import ∈ exports/main 声明面；
   // ui（按 uiTest 启用）：驱动匹配 uiTest.startup 命令（入口文件 ∈ bin）。testDir 同名桥接；
-  // uiTest 由调用方传入（{ enabled, startup, index }，enabled 缺省 true）。
+  // uiTest 由调用方传入（{ enabled, startup, index }，enabled 缺省 true）。TS 测试文件由 TS 家族
+  // 块按同一约定管辖（REQ-20261215-003 SPEC-04）。
   {
     files: f_jsFilesUnder(testDir),
     languageOptions: { ...jsLanguage },
@@ -243,6 +258,39 @@ export function createConfig({
       // REQ-20261208-006：no-fixed-sleep-in-test 收紧为「测试目录出现真实 setTimeout / setInterval /
       // setImmediate 调用即报错」；fixedSleepAllowedFiles 是文件级豁免清单（缺省空——不传参时保持
       // 与旧形态一致的裸 'error'），供个别必须演示原生定时器的参考用例登记。
+      ...(fixedSleepAllowedFiles.length
+        ? { 'atb/no-fixed-sleep-in-test': ['error', { fixedSleepAllowedFiles }] }
+        : { 'atb/no-fixed-sleep-in-test': 'error' }),
+      'atb/no-direct-page-clock-in-test': 'error',
+      'atb/no-custom-timers-in-test': ['error', { testDir }],
+      'atb/no-business-replacement-in-test': ['error', { testDir }],
+      'atb/no-test-case-imports-in-test': ['error', { testDir }],
+      'atb/no-observation-data-write-in-test': ['error', { testDir }],
+      'atb/no-fake-page-interactions-in-test': 'error',
+      'atb/no-external-reference-in-page-evaluate': 'error',
+      'atb/no-unreset-onRun-hooks-in-test': ['error', { testDir }],
+      'atb/no-unrestored-process-state-in-test': ['error', { testDir }],
+      'atb/no-uncleanup-injection-in-test': 'error',
+      'atb/no-unmocked-litenvi-in-test': 'error',
+    },
+  },
+  // ---------- TS 测试文件家族：与 JS 测试块同名同参，typescript-eslint 解析面 ----------
+  {
+    files: f_tsFilesUnder(testDir),
+    languageOptions: { ...tsLanguage },
+    rules: {
+      'atb/no-undeclared-entry-in-test': ['error', { testDir, packageJsonPath, hooksDir, skillsDir, uiTest }],
+    },
+  },
+  {
+    files: f_tsFilesUnder(testDir),
+    languageOptions: { ...tsLanguage },
+    rules: {
+      'atb/no-skip-test-exectution': 'error',
+      'atb/no-invalid-test-definition': 'error',
+      'atb/no-missing-test-comment': requireItemNumberInTest ? ['error', { requireItemNumber: true }] : 'error',
+      'atb/no-invalid-test-assertions': 'error',
+      'atb/no-unawaited-test-operations': 'error',
       ...(fixedSleepAllowedFiles.length
         ? { 'atb/no-fixed-sleep-in-test': ['error', { fixedSleepAllowedFiles }] }
         : { 'atb/no-fixed-sleep-in-test': 'error' }),

@@ -30,7 +30,9 @@
   "dependencies": {
     "eslint-plugin-package-json": "0.91.2",
     "globals": "17.14.0",
-    "litenvi-node": "1.2.0"
+    "litenvi-node": "1.2.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.55.0"
   },
   "devDependencies": {
     "eslint": "9.39.4",

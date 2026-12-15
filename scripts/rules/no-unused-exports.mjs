@@ -8,6 +8,9 @@ import { i_entryFacesOf, i_minimatch, i_projectRootOf } from '../lib/attribution
 import { i_moduleCandidatesOf } from '../lib/naming-conventions.mjs';
 
 const DEFAULT_TEST_DIR = 'scripts/tests';
+// 受管源文件扩展名：JS 三扩展名 + TS 系扩展（REQ-20261215-003 计入 ts/tsx，REQ-20261215-004
+// 补 mts/cts）——TS 项目的消费方与被消费方都可能是 TS 源码，扫描面与相对说明符解析不认
+// TS 扩展名即整面误报死导出。
 const JS_EXT = /\.(?:js|mjs|cjs|ts|mts|cts|tsx)$/;
 // 消费侧扫描（跨行安全）：导入子句 + 说明符 / 副作用导入 / 动态字面量 / re-export 名单 / 全量再导出。
 const NAMED_IMPORT = /\bimport\s+([^;'"]*?)\s*from\s*['"]([^'"]+)['"]/g;
@@ -28,7 +31,8 @@ function f_walkJs(dir, out = []) {
 }
 
 // 私有：相对说明符 → 受管文件路径（候选单一来源见 naming-conventions：补扩展名与 /index.*，
-// 显式 .js/.mjs/.cjs 按 TS NodeNext 口径补齐同名 TS 变体；只认真实文件，不存在返回 null）。
+// 显式 .js/.mjs/.cjs 按 TS NodeNext 口径补齐同名 TS 变体；TS 项目的候选含 TS 系扩展且排在
+// JS 候选之后，JS 项目解析结果不变；只认真实文件，不存在返回 null）。
 function f_resolveModule(dir, spec) {
  if (!spec.startsWith('.')) return null;
  const base = path.resolve(dir, spec);

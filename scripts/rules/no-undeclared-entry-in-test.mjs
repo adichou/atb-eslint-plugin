@@ -72,7 +72,8 @@ export default {
     const testDir = path.resolve(cwd, testDirInput);
     const filename = path.resolve(context.filename || context.getFilename());
     // 测试文件身份（单一来源见 naming-conventions）：`.test.[cm]?js`、`.test.(ts|mts|cts)` 与
-    // `<入口名>-<后缀>-tests.(mjs|ts|mts|cts)`——TS 变体命名与 js 系同纪律，不因扩展名绕过检查。
+    // `<入口名>-<后缀>-tests.(mjs|ts|mts|cts)`——TS 测试文件与 JS 同一分区与入口纪律
+    // （REQ-20261215-003 SPEC-04、REQ-20261215-004 命名变体），不因扩展名绕过检查。
     if (!f_inside(testDir, filename) || !i_isTestFileName(path.basename(filename))) return {};
     const root = i_projectRootOf(filename);
     if (!root) return {};

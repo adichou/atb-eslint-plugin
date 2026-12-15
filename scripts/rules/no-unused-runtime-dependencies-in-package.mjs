@@ -3,6 +3,9 @@
 // 目录）下全部 js/mjs/cjs 与 ts/mts/cts/tsx（排除 node_modules 与点号开头路径；模块说明符按
 // 正则提取，跨行安全，与 no-import-cycles 同口径），收集裸导入包名——子路径导入归并到包名，
 // node: 内建与包名自引用不算使用；清单里从未被导入的即报。
+// 伴生认定（REQ-20261215-003）：运行时依赖出现在其他已使用依赖的 peerDependencies 里时视为
+// 已使用——解析器伴生形态（如 typescript-eslint 运行时经其内部导入消费 typescript，peer 由
+// 宿主包声明才能保证可用）代码里没有直接导入语句，静态扫描不可见，不豁免即误报。
 // 不检边界（如实声明）：devDependencies 不影响最终交付物，且由 scripts/CLI（npx、lint、
 // test runner 等）与配置引用消费——静态导入扫描不可见，不检；peerDependencies 由宿主
 // 消费，本包不导入是常态，不检。运行时依赖实际只被 scripts/CLI 消费属声明错位（应移入
@@ -13,6 +16,7 @@ import path from 'node:path';
 import fs from 'litenvi-node/lite-fs.mjs';
 import { i_packageNameOf } from '../lib/attributions.mjs';
 
+// 受管源文件扩展名：JS 三扩展名 + TS 系扩展（TS 项目的依赖同样只经源码导入表达）。
 const JS_EXT = /\.(?:js|mjs|cjs|ts|mts|cts|tsx)$/;
 // 模块引用扫描（跨行安全）：import … from 'x' / import 'x' / export … from 'x' / import('x') / require('x')。
 const MODULE_SPEC = /\b(?:import\s+[^;'"]*?from\s*|import\s*|export\s+(?:\*|\{[^}]*\})\s*from\s*)['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)|\brequire\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
@@ -28,7 +32,23 @@ function f_walkJs(dir, out = []) {
  return out;
 }
 
-// 私有：包内全部裸导入包名集合（进程级缓存，包根为键）。
+// 私有：已使用依赖的 peer 伴生包名集合（node_modules 里真实清单的 peerDependencies 声明）。
+// 依赖未安装（node_modules 缺失）时读不到清单，按无伴生处理——不猜测，保持原判。
+function f_peerCompanions(packageDir, used, selfName) {
+ const companions = new Set();
+ for (const name of used) {
+ let manifest;
+ try {
+ manifest = JSON.parse(fs.readFileSync(path.join(packageDir, 'node_modules', ...name.split('/'), 'package.json'), 'utf8'));
+ } catch { continue; }
+ for (const peer of Object.keys(manifest.peerDependencies || {})) {
+ if (peer !== selfName) companions.add(peer);
+ }
+ }
+ return companions;
+}
+
+// 私有：包内全部裸导入包名集合（进程级缓存，包根为键），并入 peer 伴生认定。
 function f_usedPackages(packageDir, selfName) {
  const cache = globalThis.__atbUsedPkgs || (globalThis.__atbUsedPkgs = new Map());
  if (cache.has(packageDir)) return cache.get(packageDir);
@@ -43,6 +63,7 @@ function f_usedPackages(packageDir, selfName) {
  if (pkg && pkg !== selfName) used.add(pkg);
  }
  }
+ for (const peer of f_peerCompanions(packageDir, used, selfName)) used.add(peer);
  cache.set(packageDir, used);
  return used;
 }

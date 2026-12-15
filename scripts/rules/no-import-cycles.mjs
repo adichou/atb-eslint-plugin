@@ -8,6 +8,9 @@ import { i_testSourceTarget, i_walkTestNodes } from '../lib/test-quality-analysi
 import { i_parseOptionsOf, i_parserOf } from '../lib/naming-conventions.mjs';
 
 const f_graphs = new WeakMap();
+// 参与模块图的源码扩展名：JS 三扩展名 + TS 两扩展名（REQ-20261215-003）。其余目标（如
+// resolveJsonModule 式 JSON 导入）是数据叶子——没有导入语句，不进图也不解析成语法树。
+const GRAPH_EXT = /\.(?:js|mjs|cjs|ts|tsx)$/;
 
 export default {
   meta: {
@@ -29,9 +32,13 @@ export default {
     // 私有：解析其他模块的真实语法（按目标文件扩展名取解析器，TS 系用 typescript-eslint，
     // 未安装回退传入解析器）；不执行模块，静态未知的 require 来源不冒认。
     const f_references = file => {
+      if (!GRAPH_EXT.test(file)) return new Set();
       const text = fs.readFileSync(file, 'utf8');
       const existing = cache.get(file);
       if (existing?.text === text) return existing.references;
+      // 解析选项与解析器按扩展名经 naming-conventions 单一来源路由（REQ-20261215-004）：
+      // TS 系用 typescript-eslint，.tsx 的 JSX 显式开启（模块图直解析不经 ESLint 的文件名
+      // 推断，需按扩展名传入），.cts 同 .cjs 按 CommonJS；未安装 TS 解析器回退传入解析器。
       const options = i_parseOptionsOf(file, { comment: true, tokens: true });
       const fileParser = i_parserOf(file, parser);
       const ast = fileParser.parseForESLint ? fileParser.parseForESLint(text, options).ast : fileParser.parse(text, options);

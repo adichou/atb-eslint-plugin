@@ -83,7 +83,7 @@ export default {
  continue;
  }
  const hit = hitsInternal(path.resolve(packageDir, target.replace(/^\.\//, '')));
- if (hit && (hit.kind !== '测试' || face.startsWith('bin') || /\.test\.[cm]?js$/.test(target))) {
+ if (hit && (hit.kind !== '测试' || face.startsWith('bin') || /\.test\.[cm]?[jt]s$/.test(target))) {
  context.report({ node, messageId: 'faceTargetInternal', data: { face, target, kind: hit.kind } });
  }
  }
