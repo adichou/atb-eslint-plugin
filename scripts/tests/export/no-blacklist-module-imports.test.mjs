@@ -47,6 +47,9 @@ const f_CASES = [
   ['字符串和注释不当作导入', "const text = \"import 'node:fs'\"; // require('http')", []],
   ['不能用空黑名单关闭环境约束', "import 'node:fs';", ['deniedModule'], 'scripts/main.mjs', { deniedModules: [] }],
   ['litenvi 底层 fs', "import 'node:fs';", [], 'scripts/lite-fs.mjs', {}, 'litenvi'],
+  ['litenvi 浏览器门面可加载 Playwright', "import 'playwright';", [], 'scripts/lite-browser.mjs', { deniedModules: ['playwright'] }, 'litenvi'],
+  ['litenvi 其他文件不能加载 Playwright', "import 'playwright';", ['deniedModule'], 'scripts/lite-fs.mjs', { deniedModules: ['playwright'] }, 'litenvi'],
+  ['普通项目同名浏览器文件不能加载 Playwright', "import 'playwright';", ['deniedModule'], 'scripts/lite-browser.mjs', { deniedModules: ['playwright'] }],
   ['litenvi 子路径归一', "import 'fs/promises';", [], 'scripts/lite-fs.mjs', {}, 'litenvi'],
   ['HTTP 门面原生传输', "import 'node:http'; import 'node:https';", [], 'scripts/lite-http.mjs', {}, 'litenvi'],
   ['服务端门面原生监听', "import 'node:http';", [], 'scripts/lite-server.mjs', {}, 'litenvi'],
@@ -88,7 +91,7 @@ test('工厂接线覆盖全部 JS 并传递边界登记', function testBlacklist
   const config = createConfig();
   const block = config.find(item => item.rules?.['atb/no-blacklist-module-imports']);
   assert.deepEqual(block?.files, ['**/*.js', '**/*.mjs', '**/*.cjs'], '生产、测试和工具代码必须同域检查');
-  assert.deepEqual(block?.rules['atb/no-blacklist-module-imports'][1], { deniedModules: ['node:fs', 'node:http', 'node:https', 'node:child_process', 'node:process'] }, '工厂只传黑名单，不暴露模块例外');
+  assert.deepEqual(block?.rules['atb/no-blacklist-module-imports'][1], { deniedModules: ['node:fs', 'node:http', 'node:https', 'node:child_process', 'node:process', 'playwright'] }, '工厂只传黑名单，不暴露模块例外');
   assert.ok(!config.some(item => item.rules?.['atb/no-native-environment-imports'] || item.rules?.['atb/no-blacklist-modules-in-test']), '旧规则名不能在默认配置中重复接线');
 });
 

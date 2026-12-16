@@ -11,8 +11,6 @@
 // - 全局忽略八层（内置于产出，不可配置）：depsDir、点号开头目录（隐藏目录及点号文件）、
 //   temp/tmp 目录、coverage/output 产物目录、*.min.js 压缩文件、image 资产目录、
 //   agent-team-board 看板数据目录（生态约定），不接受调用方追加；
-// - no-unmanaged-js 在本模型下恒真（管辖面即项目全域，不存在白名单外文件），工厂不再接线；
-//   规则保留导出，供手动白名单式布局使用。
 // 默认启用基础质量、依赖与访问级别、入口、测试装配、测试质量、黑盒边界及清单规则。
 // JSON parser 由本包的运行时依赖 eslint-plugin-package-json 提供，只取 parser，不继承其规则。
 // TS 解析器由本包的运行时依赖 typescript-eslint 提供（REQ-20261215-003）：ts/tsx 家族以独立
@@ -69,7 +67,7 @@ export function createConfig({
   skillsDir = '',
   requireItemNumberInTest = false,
   fixedSleepAllowedFiles = [],
-  deniedModules = ['node:fs', 'node:http', 'node:https', 'node:child_process', 'node:process'],
+  deniedModules = ['node:fs', 'node:http', 'node:https', 'node:child_process', 'node:process', 'playwright'],
   ...unsupportedOptions
 } = {}) {
   const unsupported = Object.keys(unsupportedOptions).filter(key => key !== 'libDir');

@@ -6,6 +6,12 @@
 
 ## 未发布
 
+- 默认模块黑名单新增 `playwright`，直接加载该包或其子路径会触发 ESLint 报错。
+
+### 移除
+
+- 移除 `atb/no-unmanaged-js` 及其具名导出 `unmanagedJs`。曾手动启用的项目须删除对应规则配置。
+
 ### 新增
 
 - **配置工厂接入 TypeScript**：`createConfig` 把 `**/*.ts` 与 `**/*.tsx` 纳入受管范围——全部 atb 规则块与内置基线规则（`no-undef`、通配符导入禁令等）对 TS 文件生效，判定口径与 JS 相同。TS 家族以独立解析面块覆盖同一批规则（块级 `languageOptions` 隔离），js/mjs/cjs 保持既有 Espree 解析面与三扩展名，检查结果不变。`.ts`/`.tsx` 经运行时依赖 `typescript-eslint` 接线解析器，类型注解、`import type`、枚举、非空断言、类字段访问修饰符、旧式装饰器（`@ccclass`/`@property` 形态）与 `resolveJsonModule` 式 JSON 导入均可解析；`.tsx` 的 JSX 按文件名自动启用。接入步骤与边界说明见 [README 的 TypeScript 项目接入](./README.md#typescript-项目接入)。

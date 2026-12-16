@@ -6,6 +6,12 @@ This file records the consumer-visible changes in each version of atb-eslint-plu
 
 ## Unreleased
 
+- The default module blacklist now reports direct loads of `playwright` and its subpaths.
+
+### Removed
+
+- Removed `atb/no-unmanaged-js` and its named export `unmanagedJs`. Projects that enabled the rule manually must remove it from their ESLint config.
+
 ### Added
 
 - **TypeScript support in the config factory**: `createConfig` now manages `**/*.ts` and `**/*.tsx` — every atb rule block and the built-in baselines (`no-undef`, the wildcard-import ban, etc.) apply to TS files with the same criteria as for JS. The TS family covers the same set of rules through independent parsing-surface blocks (isolated at the block-level `languageOptions`); js/mjs/cjs keep the existing Espree parsing surface and their three extensions unchanged. `.ts`/`.tsx` are wired to the parser through the runtime dependency `typescript-eslint`; type annotations, `import type`, enums, non-null assertions, class field access modifiers, legacy decorators (the `@ccclass`/`@property` shape) and `resolveJsonModule`-style JSON imports all parse; JSX in `.tsx` is enabled automatically by file name. For integration steps and boundary notes, see [TypeScript Project Integration](./README_en.md#typescript-project-integration).

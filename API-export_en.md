@@ -63,7 +63,6 @@ Location: Lines 83–117 (the `export { … }` block)　Level: Public
 | `uncleanupInjectionInTest` | `atb/no-uncleanup-injection-in-test` | None | — |
 | `undeclaredDependenciesImports` | `atb/no-undeclared-dependencies-imports` | `testDir`, `buildToolDir` | — |
 | `undeclaredEntryInTest` | `atb/no-undeclared-entry-in-test` | `testDir`, `hooksDir`, `skillsDir`, `packageJsonPath`, `uiTest` (object or `null`) | Yes (`testDir`) |
-| `unmanagedJs` | `atb/no-unmanaged-js` | `scanPath` (string), `managedPaths` (array of strings) | — |
 | `unmockedLitenviInTest` | `atb/no-unmocked-litenvi-in-test` | `testRunnerSource` (string), `switches` (object), `helperDepth` (integer not less than 1) | — |
 | `unresetOnRunHooksInTest` | `atb/no-unreset-onRun-hooks-in-test` | `testDir` | — |
 | `unrestoredProcessStateInTest` | `atb/no-unrestored-process-state-in-test` | `testDir` | — |

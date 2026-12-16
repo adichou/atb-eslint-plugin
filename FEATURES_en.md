@@ -85,7 +85,6 @@ This group checks in reverse, starting from the manifest. The previous groups al
 | Rule | What it covers |
 | --- | --- |
 | `atb/no-wrong-exports-in-package` | The `main` and `exports` fields of package.json must not expose executable test files or build tools |
-| `atb/no-unmanaged-js` | All JS in the project must live within managed paths; anything outside them triggers an error |
 
 ## One-time setup: the config factory
 

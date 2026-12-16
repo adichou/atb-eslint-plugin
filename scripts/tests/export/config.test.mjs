@@ -151,7 +151,7 @@ test('valid：最佳模板默认包含清单检查', function test_valid_最佳�
   assert.equal(f_ruleBlock(config, 'atb/no-import-cycles').rules['atb/no-import-cycles'], 'error', '循环导入规则应默认启用');
   assert.deepEqual(f_jsRuleBlock(config, 'atb/no-blacklist-module-imports').files, ['**/*.js', '**/*.mjs', '**/*.cjs'], '原生环境模块约束覆盖全部 JS 代码');
   assert.deepEqual(f_jsRuleBlock(config, 'atb/no-blacklist-module-imports').rules['atb/no-blacklist-module-imports'], ['error', {
-    deniedModules: ['node:fs', 'node:http', 'node:https', 'node:child_process', 'node:process'],
+    deniedModules: ['node:fs', 'node:http', 'node:https', 'node:child_process', 'node:process', 'playwright'],
   }], '环境模块黑名单应保持缺省环境组');
   assert.deepEqual(f_ruleBlock(config, 'atb/no-missing-config-tests').files, ['eslint.config.mjs', 'eslint.config.ts'], '配置测试守护块锚定根配置文件双形态');
   assert.deepEqual(f_ruleBlock(config, 'atb/no-missing-config-tests').rules['atb/no-missing-config-tests'], ['error', { testDir: 'scripts/tests', packageJsonPath: 'package.json', hooksDir: '' }], '配置测试守护应保持目录、清单与 hook 参数');

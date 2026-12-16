@@ -63,7 +63,6 @@ import { outOfLevelAccess } from 'atb-eslint-plugin';
 | `uncleanupInjectionInTest` | `atb/no-uncleanup-injection-in-test` | 无 | — |
 | `undeclaredDependenciesImports` | `atb/no-undeclared-dependencies-imports` | `testDir`、`buildToolDir` | — |
 | `undeclaredEntryInTest` | `atb/no-undeclared-entry-in-test` | `testDir`、`hooksDir`、`skillsDir`、`packageJsonPath`、`uiTest`（对象或 `null`） | 是（`testDir`） |
-| `unmanagedJs` | `atb/no-unmanaged-js` | `scanPath`（字符串）、`managedPaths`（字符串数组） | — |
 | `unmockedLitenviInTest` | `atb/no-unmocked-litenvi-in-test` | `testRunnerSource`（字符串）、`switches`（对象）、`helperDepth`（不小于 1 的整数） | — |
 | `unresetOnRunHooksInTest` | `atb/no-unreset-onRun-hooks-in-test` | `testDir` | — |
 | `unrestoredProcessStateInTest` | `atb/no-unrestored-process-state-in-test` | `testDir` | — |

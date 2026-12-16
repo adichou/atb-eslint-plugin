@@ -8,6 +8,7 @@ const f_BUILTINS = new Set(builtinModules);
 // 仅内置 litenvi-node 真实门面实现及原生对照，不向消费项目开放配置入口。
 const f_LITENVI = new Map([
   ['scripts/lite-fs.mjs', ['node:fs']],
+  ['scripts/lite-browser.mjs', ['playwright']],
   ['scripts/lite-http.mjs', ['node:http', 'node:https']],
   ['scripts/lite-server.mjs', ['node:http']],
   ['scripts/lite-os.mjs', ['node:os']],

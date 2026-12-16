@@ -85,7 +85,6 @@ atb-eslint-plugin 是一套 ESLint 规则，管两件事：**代码里的接口�
 | 规则 | 管什么 |
 | --- | --- |
 | `atb/no-wrong-exports-in-package` | package.json 的 `main`、`exports` 不能暴露可执行测试文件和构建工具 |
-| `atb/no-unmanaged-js` | 项目里的 JS 都要在受管路径内，落在路径外会报错提醒 |
 
 ## 一次配好：配置工厂
 
