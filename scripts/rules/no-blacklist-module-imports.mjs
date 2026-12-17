@@ -1,9 +1,15 @@
-// 全项目模块黑名单：原生环境能力与追加模块统一检查，仅内置 litenvi 的必要原生实现。
+// 全项目模块黑名单：原生环境能力与追加模块统一检查，仅内置 litenvi 的必要原生实现；
+// 另检查受管代码里对全局定时器的直接调用（REQ-20261211-001），浏览器代码目录经 browserDir 豁免。
 import path from 'node:path';
 import { i_testApiAnalysis, i_testProperty } from '../lib/test-quality-analysis.mjs';
 import { i_normalizeTestModule, i_builtinModuleAllows } from '../lib/test-module-exceptions.mjs';
+import { i_projectRootOf } from '../lib/attributions.mjs';
+import { i_testPathInside } from '../lib/test-rule-context.mjs';
 
 const f_ENVIRONMENT = ['fs', 'http', 'https', 'net', 'tls', 'dgram', 'dns', 'child_process', 'worker_threads', 'os', 'process', 'timers', 'cluster', 'readline', 'inspector', 'sqlite', 'tty'];
+// 全局定时器函数名与宿主全局对象名（成员口径与 no-fixed-sleep-in-test 一致）。
+const f_TIMERS = new Set(['setTimeout', 'setInterval', 'setImmediate', 'clearTimeout', 'clearInterval', 'clearImmediate']);
+const f_HOST_GLOBALS = new Set(['globalThis', 'global']);
 
 function f_binding(node, source) {
   for (let scope = source.getScope(node); scope; scope = scope.upper) {
@@ -112,10 +118,12 @@ export default {
     docs: { description: '全项目模块黑名单：禁止直接加载原生环境能力及追加禁止的模块' },
     schema: [{ type: 'object', additionalProperties: false, properties: {
       deniedModules: { type: 'array', items: { type: 'string' } },
+      browserDir: { type: 'string', default: '' },
     } }],
     messages: {
       deniedModule: "禁止加载 '{{specifier}}'（命中模块黑名单 '{{denied}}'）：环境能力应走 lite 门面，仅 litenvi-node 的内置原生底层和对照文件允许直接调用",
       unknownBuiltin: 'getBuiltinModule 的目标必须静态明确，不能通过运行时模块名绕过原生环境检查',
+      globalTimer: "直接调用了全局定时器 '{{name}}'：请从 litenvi-node/lite-timer.mjs 导入同名函数，测试才能控制时钟",
     },
   },
   create(context) {
@@ -124,6 +132,27 @@ export default {
     const denied = [...f_ENVIRONMENT.map(name => `node:${name}`), ...(options.deniedModules || []).map(i_normalizeTestModule)];
     const source = context.sourceCode;
     const symbol = f_analysis(source, filename);
+    // 浏览器代码目录豁免定时器检查：页面定时器由测试用页面假时钟（page.clock）控制，不改走 lite-timer；
+    // 空字符串（缺省）时不豁免任何目录，模块加载检查不受此开关影响。
+    const browserRoot = options.browserDir ? path.resolve(i_projectRootOf(filename) || '.', options.browserDir) : '';
+    const timerExempt = Boolean(browserRoot) && i_testPathInside(browserRoot, filename);
+    // 私有：受管代码里对全局定时器的直接调用（裸名、globalThis/global 成员含方括号字面量取属性）；
+    // 本文件的局部变量、参数与导入一律遮蔽——lite-timer 导入的同名函数与本地别名由此放行，
+    // window 成员与动态取属性等运行时形状属静态边界，不猜测。
+    const f_timerCall = (node) => {
+      const callee = node.callee;
+      const name = callee.type === 'Identifier' ? callee.name : callee.type === 'MemberExpression' ? i_testProperty(callee) : null;
+      if (!f_TIMERS.has(name)) return;
+      if (callee.type === 'Identifier') {
+        if (f_binding(callee, source)?.defs.length) return;
+        context.report({ node, messageId: 'globalTimer', data: { name } });
+        return;
+      }
+      const object = callee.object;
+      if (object.type === 'Identifier' && f_HOST_GLOBALS.has(object.name) && !f_binding(object, source)?.defs.length) {
+        context.report({ node, messageId: 'globalTimer', data: { name } });
+      }
+    };
     const check = (node, specifier) => {
       if (typeof specifier !== 'string') return;
       const target = i_normalizeTestModule(specifier);
@@ -140,6 +169,7 @@ export default {
         if (value.resolved) check(node, value.value);
       },
       CallExpression(node) {
+        if (!timerExempt) f_timerCall(node);
         const invocation = f_invocation(node, symbol);
         if (!invocation) return;
         const value = f_string(invocation.target, source);

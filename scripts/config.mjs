@@ -152,12 +152,13 @@ export function createConfig({
       'atb/no-undeclared-dependencies-imports': ['error', { testDir, buildToolDir }],
     },
   },
-  // ---------- 禁止导入黑名单模块 --------
+  // ---------- 禁止导入黑名单模块；browserDir 配置时透传，豁免该目录的全局定时器直接调用检查（REQ-20261211-001）
+  // 缺省不带 browserDir 键（规则按未配置处理，不豁免任何目录），保持既有选项形态与调用方兼容。
   {
     files: globs,
     languageOptions: { ...languageOptions },
     rules: {
-      'atb/no-blacklist-module-imports': ['error', { deniedModules }],
+      'atb/no-blacklist-module-imports': ['error', browserDir ? { deniedModules, browserDir } : { deniedModules }],
     },
   },
   // ----禁止循环导入（项目根自锚定建图，无路径参数与豁免：根配置同样受检） ----
