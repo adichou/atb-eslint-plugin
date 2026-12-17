@@ -122,3 +122,121 @@ test('越界软链接不能借用内置权限', function testBuiltinSymlinkBound
     assert.deepEqual(result.map(item => item.messageId), ['deniedModule'], '包外源码不能通过同名软链接获得原生权限');
   } finally { fs.t_unmock(); }
 });
+
+// ---- REQ-20261211-001：受管代码里对全局定时器的直接调用 ----
+
+// 私有：全局定时器用例的统一入口——夹具落内存卷，真实 Linter 按单一规则检查夹具源码。
+function f_timerMessages(code, { filename = 'scripts/main.mjs', options = {} } = {}) {
+  const root = i_createFixture({ 'package.json': '{"name":"fixture"}' });
+  try {
+    const config = [{ files: ['**/*.mjs'], plugins: { atb: plugin }, rules: { 'atb/no-blacklist-module-imports': ['error', options] } }];
+    return new Linter({ cwd: root }).verify(code, config, { filename: path.join(root, filename) });
+  } finally { fs.t_unmock(); }
+}
+
+/** 场景：受管代码裸名调用六种全局定时器各报一条 globalTimer（REQ-20261211-001 SC-01）。
+ * 输入：无任何导入与遮蔽的 setTimeout / setInterval / setImmediate / clearTimeout / clearInterval /
+ * clearImmediate 裸名调用。
+ * 预期：恰好 6 条消息，messageId 均为 globalTimer，规则 ID 均为 atb/no-blacklist-module-imports。 */
+test('全局定时器裸名调用全部报错', function testGlobalTimerBareNamesReport() {
+  const code = [
+    'setTimeout(() => {}, 10);',
+    'setInterval(() => {}, 10);',
+    'setImmediate(() => {});',
+    'clearTimeout({});',
+    'clearInterval({});',
+    'clearImmediate({});',
+  ].join('\n');
+  const actual = f_timerMessages(code);
+  assert.deepEqual(actual.map(item => [item.ruleId, item.messageId]),
+    Array.from({ length: 6 }, () => ['atb/no-blacklist-module-imports', 'globalTimer']),
+    '六种裸名定时器调用应各报一条 globalTimer');
+});
+
+/** 场景：定时 Promise 夹具报出执行器里的 setTimeout（REQ-20261211-001 SC-02，验收标准第 6 条）。
+ * 输入：new Promise 执行器内的裸名 setTimeout 等待。
+ * 预期：恰好 1 条 globalTimer 消息。 */
+test('定时 Promise 夹具报出 setTimeout', function testGlobalTimerPromiseFixtureReport() {
+  const actual = f_timerMessages('const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));\n');
+  assert.deepEqual(actual.map(item => [item.ruleId, item.messageId]),
+    [['atb/no-blacklist-module-imports', 'globalTimer']], 'Promise 执行器内的裸名 setTimeout 应报一条');
+});
+
+/** 场景：globalThis / global 成员调用与方括号等价写法同样报错（REQ-20261211-001 SC-03）。
+ * 输入：globalThis.setTimeout、globalThis['clearTimeout']（方括号字面量取属性）、global.setInterval。
+ * 预期：恰好 3 条 globalTimer 消息（global 口径与 no-fixed-sleep-in-test 的宿主成员一致）。 */
+test('全局对象成员调用报错', function testGlobalTimerMemberCallsReport() {
+  const code = "globalThis.setTimeout(() => {}, 10);\nglobalThis['clearTimeout']();\nglobal.setInterval(() => {}, 10);\n";
+  const actual = f_timerMessages(code);
+  assert.deepEqual(actual.map(item => [item.ruleId, item.messageId]),
+    Array.from({ length: 3 }, () => ['atb/no-blacklist-module-imports', 'globalTimer']),
+    'globalThis/global 成员（含方括号字面量取属性）应各报一条');
+});
+
+/** 场景：从 lite-timer 显式导入的同名函数与本地别名照常放行（REQ-20261211-001 SC-04）。
+ * 输入：litenvi-node/lite-timer.mjs 的具名导入 setTimeout 与别名导入 setInterval as every，各自调用。
+ * 预期：0 条消息——import 绑定遮蔽裸名检查，按导入来源放行。 */
+test('lite-timer 导入的同名函数与别名放行', function testGlobalTimerFacadeImportAllowed() {
+  const code = "import { setTimeout } from 'litenvi-node/lite-timer.mjs';\nimport { setInterval as every } from 'litenvi-node/lite-timer.mjs';\nsetTimeout(() => {}, 10);\nevery(() => {}, 10);\n";
+  const actual = f_timerMessages(code);
+  assert.deepEqual(actual.map(item => item.messageId), [], 'lite-timer 导入（含本地别名）的同名函数不应报告');
+});
+
+/** 场景：本文件局部函数、参数与局部变量遮蔽同名定时器不报错（REQ-20261211-001 SC-05）。
+ * 输入：同名函数声明并调用、函数参数遮蔽后调用、局部 const 遮蔽后调用。
+ * 预期：0 条消息——本文件绑定优先，同名自定义实现不算全局定时器。 */
+test('本文件局部函数参数与变量遮蔽放行', function testGlobalTimerLocalShadowAllowed() {
+  const code = [
+    'function setTimeout(fn, ms) { fn(ms); }',
+    'function run(setTimeout) { setTimeout(() => {}, 10); }',
+    'const clearInterval = () => {};',
+    'clearInterval();',
+    'setTimeout(() => {}, 10);',
+    'run(() => {});',
+  ].join('\n');
+  const actual = f_timerMessages(code);
+  assert.deepEqual(actual.map(item => item.messageId), [], '本文件定义的同名函数、参数与局部变量应遮蔽全局定时器检查');
+});
+
+/** 场景：配置 browserDir 后该目录不检查定时器调用、目录外照报（REQ-20261211-001 SC-06）。
+ * 输入：同一份含裸名 setTimeout 与 globalThis.clearTimeout 的源码，分别在 browserDir 内外检查。
+ * 预期：目录内 0 条消息；目录外 2 条 globalTimer。 */
+test('browserDir 目录内放行目录外照报', function testGlobalTimerBrowserDirExempt() {
+  const code = 'setTimeout(() => {}, 10);\nglobalThis.clearTimeout();\n';
+  const inside = f_timerMessages(code, { filename: 'scripts/web/page.mjs', options: { browserDir: 'scripts/web' } });
+  assert.deepEqual(inside.map(item => item.messageId), [], 'browserDir 目录内不应检查全局定时器调用');
+  const outside = f_timerMessages(code, { filename: 'scripts/main.mjs', options: { browserDir: 'scripts/web' } });
+  assert.deepEqual(outside.map(item => item.messageId), ['globalTimer', 'globalTimer'], 'browserDir 目录外照常检查');
+});
+
+/** 场景：未配置 browserDir（缺省空字符串）时没有任何目录被豁免（REQ-20261211-001 SC-07）。
+ * 输入：与 SC-06 相同源码，规则选项为空，文件路径同为浏览器目录。
+ * 预期：2 条 globalTimer 消息。 */
+test('未配置 browserDir 时浏览器目录照报', function testGlobalTimerNoBrowserDirNoExempt() {
+  const code = 'setTimeout(() => {}, 10);\nglobalThis.clearTimeout();\n';
+  const actual = f_timerMessages(code, { filename: 'scripts/web/page.mjs' });
+  assert.deepEqual(actual.map(item => item.messageId), ['globalTimer', 'globalTimer'], 'browserDir 缺省时没有任何目录被豁免');
+});
+
+/** 场景：报错信息说清「直接调用了全局定时器」与「改从 lite-timer 导入」两件事（REQ-20261211-001 SC-08）。
+ * 输入：一处裸名 setTimeout 调用。
+ * 预期：messageId globalTimer，消息点名函数名并给出 litenvi-node/lite-timer.mjs 指引。 */
+test('报错信息说明全局定时器与 lite-timer 指引', function testGlobalTimerMessageExplainsFix() {
+  const [message] = f_timerMessages('setTimeout(() => {}, 10);\n');
+  assert.equal(message.messageId, 'globalTimer', '应命中全局定时器诊断');
+  assert.match(message.message, /全局定时器/, '消息应说明这里直接调用了全局定时器');
+  assert.match(message.message, /setTimeout/, '消息应点名被调用的定时器函数');
+  assert.match(message.message, /litenvi-node\/lite-timer\.mjs/, '消息应说明应从 lite-timer 导入');
+});
+
+/** 场景：工厂把 browserDir 配置值原样透传给统一规则；缺省不传该键，既有选项形态不变
+ * （REQ-20261211-001 SC-09，与 fixedSleepAllowedFiles 的条件接线同款）。
+ * 输入：createConfig({ browserDir: 'scripts/web' }) 与无参 createConfig 的黑名单规则块选项。
+ * 预期：配置值出现在选项对象；缺省选项只有 deniedModules 键。 */
+test('工厂把 browserDir 配置值透传给统一规则', function testBlacklistFactoryBrowserDirPassthrough() {
+  const withBrowser = createConfig({ browserDir: 'scripts/web' });
+  assert.deepEqual(withBrowser.find(item => item.rules?.['atb/no-blacklist-module-imports'])?.rules['atb/no-blacklist-module-imports'][1],
+    { deniedModules: ['node:fs', 'node:http', 'node:https', 'node:child_process', 'node:process', 'playwright'], browserDir: 'scripts/web' }, '工厂应把 browserDir 配置值透传给统一规则');
+  assert.deepEqual(Object.keys(createConfig().find(item => item.rules?.['atb/no-blacklist-module-imports'])?.rules['atb/no-blacklist-module-imports'][1]),
+    ['deniedModules'], '缺省不传 browserDir 键，既有选项形态保持不变');
+});
