@@ -39,8 +39,21 @@ ok 9 - 工厂把 browserDir 配置值透传给统一规则
 
 ## 合回后复验
 
-依赖安装尚未运行。
+依赖清单和锁文件无变更，无需安装。
 
-关联用例尚未运行。
+- 2026-12-17T07:32:33.111Z · /Users/adichou/Documents/src/atb-eslint-plugin · 7332b31d8058200429d4746f7fee0de133f4ca6a · `node --test --test-name-pattern ^(?:全局定时器裸名调用全部报错|定时 Promise 夹具报出 setTimeout|全局对象成员调用报错|lite-timer 导入的同名函数与别名放行|本文件局部函数参数与变量遮蔽放行|报错信息说明全局定时器与 lite-timer 指引|browserDir 目录内放行目录外照报|未配置 browserDir 时浏览器目录照报|工厂把 browserDir 配置值透传给统一规则)$ scripts/tests/export/no-blacklist-module-imports.test.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - 全局定时器裸名调用全部报错
+ok 2 - 定时 Promise 夹具报出 setTimeout
+ok 3 - 全局对象成员调用报错
+ok 4 - lite-timer 导入的同名函数与别名放行
+ok 5 - 本文件局部函数参数与变量遮蔽放行
+ok 6 - browserDir 目录内放行目录外照报
+ok 7 - 未配置 browserDir 时浏览器目录照报
+ok 8 - 报错信息说明全局定时器与 lite-timer 指引
+ok 9 - 工厂把 browserDir 配置值透传给统一规则
+````
+
 
 完整命令和日志保存在 `/Users/adichou/Documents/src/atb-eslint-plugin/agent-team-board/runtime/commits/verification/REQ-20261211-001/1797492748037-f16a0857`。
