@@ -47,7 +47,7 @@ ok 15 - README 说明登记方式与迁移示例
 
 依赖清单和锁文件无变更，无需安装。
 
-- 2026-12-18T02:43:57.013Z · /Users/adichou/Documents/src/atb-eslint-plugin · eec1b752af994935a6b8d4dbcde1ad41f812672f · `node --test --test-name-pattern ^(?:未登记的页面全局写入按根对象逐处报错|静态别名与覆写同样报错|TypeScript 断言包裹的写入照报|复合赋值与自增按覆写报错|无法静态确定的写入给出可操作诊断|登记入口仅在登记文件放行|登记项缺用途说明被拒绝|文件私有接口不能挂上页面全局|登记句柄的成员按级别相干核验|已登记入口未声明级别被拒绝|生产代码消费测试专用入口报错|遮蔽内置与只读访问等相邻场景放行|开发构建条件分支内的写入照报|工厂把登记清单透传给浏览器目录专属块|README 说明登记方式与迁移示例)$ scripts/tests/export/no-unregistered-browser-global-export.test.mjs` · 失败（退出码 1）
+- 2026-12-18T02:47:45.741Z · /Users/adichou/Documents/src/atb-eslint-plugin · eec1b752af994935a6b8d4dbcde1ad41f812672f · `node --test --test-name-pattern ^(?:未登记的页面全局写入按根对象逐处报错|静态别名与覆写同样报错|TypeScript 断言包裹的写入照报|复合赋值与自增按覆写报错|无法静态确定的写入给出可操作诊断|登记入口仅在登记文件放行|登记项缺用途说明被拒绝|文件私有接口不能挂上页面全局|登记句柄的成员按级别相干核验|已登记入口未声明级别被拒绝|生产代码消费测试专用入口报错|遮蔽内置与只读访问等相邻场景放行|开发构建条件分支内的写入照报|工厂把登记清单透传给浏览器目录专属块|README 说明登记方式与迁移示例)$ scripts/tests/export/no-unregistered-browser-global-export.test.mjs` · 通过（退出码 0）
 
 ````text
 ok 1 - 未登记的页面全局写入按根对象逐处报错
@@ -64,10 +64,8 @@ ok 11 - 登记句柄的成员按级别相干核验
 ok 12 - 遮蔽内置与只读访问等相邻场景放行
 ok 13 - 开发构建条件分支内的写入照报
 ok 14 - 工厂把登记清单透传给浏览器目录专属块
-not ok 15 - README 说明登记方式与迁移示例
+ok 15 - README 说明登记方式与迁移示例
 ````
 
-
-已合回，复验失败：关联用例未通过（1 条）：README 说明登记方式与迁移示例；'README 应收录本规则说明'
 
 完整命令和日志保存在 `/Users/adichou/Documents/src/atb-eslint-plugin/agent-team-board/runtime/commits/verification/REQ-20261217-001/1797561830984-462b067c`。
