@@ -44,6 +44,10 @@
 //   eslint.config.test.ts）在 testDir 内定位，须真实读取并断言关键字段。
 // - browserDir（缺省 ''，不启用）：浏览器环境代码目录（相对项目根）——该目录下的受管 JS 与 TS
 //   声明浏览器内置全局 + 语言内置（es 预设），其余受管文件声明 Node 内置全局 + 语言内置。
+// - browserGlobalEntries（缺省 []）：页面全局合法入口登记清单（REQ-20261217-001），每项含
+//   file（相对项目根的登记文件）、property（精确全局属性名）与 description（用途说明，必填）；
+//   配置 browserDir 时随规则选项透传给浏览器目录专属块（JS 与 TS 家族各一份），条目深校验由
+//   规则装配时完成（缺字段以明确错误拒绝）。
 // - no-undef 默认启用（error，使用方无须也不应另行开关）：工厂按目录角色声明运行环境全局，
 //   名字未在任何环境定义即报。
 import atbRules from './plugin.mjs';
@@ -61,6 +65,7 @@ export function createConfig({
   depsDir = 'node_modules',
   buildToolDir = '',
   browserDir = '',
+  browserGlobalEntries = [],
   uiTest = null,
   packageJsonPath = 'package.json',
   hooksDir = '',
@@ -74,6 +79,7 @@ export function createConfig({
   if (unsupported.length) throw new TypeError(`createConfig 不支持配置参数：${unsupported.join(', ')}`);
   if (typeof requireItemNumberInTest !== 'boolean') throw new TypeError('requireItemNumberInTest 必须为布尔值');
   if (typeof browserDir !== 'string') throw new TypeError('browserDir 必须为字符串（相对项目根的目录，空字符串表示不启用）');
+  if (!Array.isArray(browserGlobalEntries)) throw new TypeError('browserGlobalEntries 必须为数组（页面全局入口登记清单）；条目完整性由规则装配时校验');
   if (!Array.isArray(fixedSleepAllowedFiles) || fixedSleepAllowedFiles.some(item => typeof item !== 'string')) {
     throw new TypeError('fixedSleepAllowedFiles 必须为字符串数组（相对项目根的文件路径清单）');
   }
@@ -99,6 +105,16 @@ export function createConfig({
     files: roleGlobs(browserDir),
     languageOptions: { ...languageOptions, globals: { ...globals.browser, ...globals.es2025 } },
     rules: { 'no-undef': 'error' },
+  }] : []),
+  // ---------- 页面全局导出面：浏览器源码向页面全局写自定义接口须按文件 + 属性名登记
+  // （REQ-20261217-001）：与浏览器环境声明块同款条件块，仅 browserDir 非空时产出；登记清单
+  // 透传给规则选项 entries，未配置 browserDir 不接线。登记项深校验由规则装配时完成。
+  ...(browserDir ? [{
+    files: roleGlobs(browserDir),
+    languageOptions: { ...languageOptions },
+    rules: {
+      'atb/no-unregistered-browser-global-export': ['error', { browserDir, entries: browserGlobalEntries }],
+    },
   }] : []),
 
   // ---------- 导入约束：全局禁止通配符导入 ----------

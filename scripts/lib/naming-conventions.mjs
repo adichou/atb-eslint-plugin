@@ -33,6 +33,18 @@ export function i_entryBaseName(name) {
   return name.replace(/\.(?:js|mjs|cjs|ts|mts|cts|tsx)$/, '');
 }
 
+// 内部：f_/i_/t_/无前缀公开四级前缀的级别判定单一来源（REQ-20261217-001）：页面全局导出面
+// 规则引用本函数核级，与 no-out-of-level-access 的 f_classify、no-wrong-access-level 的
+// levelOfName 是同一套前缀定义；两条既有规则的内联等价判定按条目口径本轮不迁移（行为不变），
+// 新消费方一律引用本函数，避免出现第二套前缀口径。
+export function i_accessLevelOf(name) {
+  if (typeof name !== 'string' || name === '') return '公开';
+  if (name.startsWith('f_')) return 'f_';
+  if (name.startsWith('i_')) return 'i_';
+  if (name.startsWith('t_')) return 't_';
+  return '公开';
+}
+
 // 私有：正则元字符转义（入口文件名里的点号等按字面匹配）。
 function f_escapeRegExp(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
