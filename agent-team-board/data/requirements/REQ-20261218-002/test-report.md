@@ -34,8 +34,16 @@ ok 4 - 补齐的双语设计文档和许可证含发布关键字
 
 ## 合回后复验
 
-依赖安装尚未运行。
+- 2026-12-18T09:04:57.475Z · /Users/adichou/Documents/src/atb-eslint-plugin · 87f09a7c56ff174cf5d6d62597a875328ab3b252 · `npm install` · 通过（退出码 0）
 
-关联用例尚未运行。
+- 2026-12-18T09:04:58.256Z · /Users/adichou/Documents/src/atb-eslint-plugin · 87f09a7c56ff174cf5d6d62597a875328ab3b252 · `node --test --test-name-pattern ^(?:发行版本在包清单和锁文件中统一为 1\.3\.0|中英文 1\.3\.0 日志覆盖四个条目|发布核对记录包含计划、条目和文档结论|补齐的双语设计文档和许可证含发布关键字)$ scripts/tests/config/package.test.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - 发行版本在包清单和锁文件中统一为 1.3.0
+ok 2 - 中英文 1.3.0 日志覆盖四个条目
+ok 3 - 发布核对记录包含计划、条目和文档结论
+ok 4 - 补齐的双语设计文档和许可证含发布关键字
+````
+
 
 完整命令和日志保存在 `/Users/adichou/Documents/src/atb-eslint-plugin/agent-team-board/runtime/commits/verification/REQ-20261218-002/1797584691596-1198bc40`。
