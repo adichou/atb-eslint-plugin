@@ -1,4 +1,4 @@
-# 设计 — REQ-20261217-001 检测浏览器源码向页面全局暴露未登记接口
+# 设计 — REQ-20261217-001 检测浏览器源码向页面全局暴露未登记接口（atb/no-unregistered-browser-global-export）
 
 > 由 Agent 在 /dev 开发前补充，人可随时批注。
 
