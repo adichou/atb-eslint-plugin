@@ -45,3 +45,121 @@ test('valid：TS 支持依赖以运行时依赖声明', function test_valid_TS_�
     assert.ok(manifest.dependencies['typescript'], 'typescript 应在 dependencies（运行时依赖）');
   } finally { fs.t_unmock(); }
 });
+
+/**
+ * 场景：核对本次发布工作区的 npm 发行版本。
+ * 输入：实际的 package.json、package-lock.json 和通过包清单加载的插件入口。
+ * 预期：包清单、锁文件顶层及锁文件根项目版本均为 1.3.0。
+ * 单号：REQ-20261218-002 SPEC-01。
+ */
+test('发行版本在包清单和锁文件中统一为 1.3.0', function test_release_version_for_1_3_0() {
+  // 输入：从条目工作区加载真实发行配置。
+  fs.t_mock({ exclude: [REAL_ROOT] });
+  try {
+    const manifest = JSON.parse(fs.readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));
+    const lock = JSON.parse(fs.readFileSync(new URL('../../../package-lock.json', import.meta.url), 'utf8'));
+
+    // 预期 1：包清单仍能加载公共插件入口。
+    assert.equal(manifest.name, 'atb-eslint-plugin', '应读取实际插件的包清单');
+    assert.ok(plugin.rules['no-missing-config-tests'], '包清单应仍能解析公共插件入口');
+
+    // 预期 2：所有根项目发行版本必须与本次发布目标一致。
+    assert.deepEqual(
+      [manifest.version, lock.version, lock.packages?.['']?.version],
+      ['1.3.0', '1.3.0', '1.3.0'],
+      'package.json、锁文件顶层、锁文件根项目的版本均应为 1.3.0',
+    );
+  } finally {
+    fs.t_unmock();
+  }
+});
+
+const RELEASE_ITEMS = [
+  'REQ-20261211-001',
+  'REQ-20261215-003',
+  'REQ-20261215-004',
+  'REQ-20261217-001',
+];
+const RELEASE_DIR = '../../../agent-team-board/data/requirements/REQ-20261218-002/';
+
+/**
+ * 场景：核对中英文发布日志。
+ * 输入：两份实际 CHANGELOG 的 1.3.0 段。
+ * 预期：各段都记录本次四项变更。
+ * 单号：REQ-20261218-002 SPEC-02。
+ */
+test('中英文 1.3.0 日志覆盖四个条目', function test_release_changelog() {
+  fs.t_mock({ exclude: [REAL_ROOT] });
+  try {
+    // 输入：读取发布日志并提取本版本。
+    const manifest = JSON.parse(fs.readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));
+    for (const file of ['CHANGELOG.md', 'CHANGELOG_en.md']) {
+      const text = fs.readFileSync(new URL(`../../../${file}`, import.meta.url), 'utf8');
+      const section = text.split(/^## /m).find(block => block.split('\n', 1)[0].trim() === manifest.version);
+      // 预期 1：有独立版本段，且条目编号位于该版本段。
+      assert.equal(manifest.version, section?.split('\n', 1)[0].trim(), `${file} 的版本标题应与包清单一致`);
+      for (const item of RELEASE_ITEMS) {
+        assert.ok(section.includes(item), `${file} 的 ${manifest.version} 版本段应包含 ${item}`);
+      }
+    }
+  } finally {
+    fs.t_unmock();
+  }
+});
+
+/**
+ * 场景：核对供上报使用的发布检查记录。
+ * 输入：条目设计文档中的实际发布核对记录。
+ * 预期：记录包含检查次数、版本计划、依据条目和双语文档结论。
+ * 单号：REQ-20261218-002 SPEC-03。
+ */
+test('发布核对记录包含计划、条目和文档结论', function test_release_review_record() {
+  fs.t_mock({ exclude: [REAL_ROOT] });
+  try {
+    // 输入：读取交给 ATB 上报的核对记录。
+    const manifest = JSON.parse(fs.readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));
+    const text = fs.readFileSync(new URL(`${RELEASE_DIR}design.md`, import.meta.url), 'utf8');
+    const record = text.split(/^## 发布核对记录\r?$/m)[1] ?? '';
+    // 预期 1：发布计划和四项依据均可追查。
+    assert.equal(manifest.version, record.match(/\b(\d+\.\d+\.\d+)\b/)?.[1], '核对记录版本应与包清单一致');
+    for (const keyword of ['第 1 次检查', 'BLD-20261218-001', ...RELEASE_ITEMS]) {
+      assert.ok(record.includes(keyword), `发布核对记录应包含 ${keyword}`);
+    }
+    // 预期 2：每对双语文档都有处理结论。
+    for (const file of ['README', 'GUIDE', 'CHANGELOG', 'FEATURES', 'AGENTS', 'DESIGN', 'LICENSE']) {
+      const row = record.split('\n').find(line => line.startsWith(`| ${file}.md / ${file}_en.md |`));
+      assert.ok(row?.split('|')[2]?.trim(), `${file} 的双语文档应有处理结论`);
+    }
+  } finally {
+    fs.t_unmock();
+  }
+});
+
+/**
+ * 场景：核对发布中补齐的设计文档及许可证。
+ * 输入：实际的设计文档与许可证双语版本。
+ * 预期：设计文档说明本次新增的技术边界，许可证保留 MIT 声明。
+ * 单号：REQ-20261218-002 SPEC-04。
+ */
+test('补齐的双语设计文档和许可证含发布关键字', function test_release_completed_documents() {
+  fs.t_mock({ exclude: [REAL_ROOT] });
+  try {
+    // 输入：读取工作区中的实际文档。
+    const manifest = JSON.parse(fs.readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));
+    for (const file of ['DESIGN.md', 'DESIGN_en.md']) {
+      const text = fs.readFileSync(new URL(`../../../${file}`, import.meta.url), 'utf8');
+      // 预期 1：设计说明覆盖工厂、TypeScript 解析器和浏览器目录。
+      assert.equal(manifest.name, text.match(/^# (\S+)/)?.[1], `${file} 标题应标明包名`);
+      for (const keyword of ['createConfig', 'typescript-eslint', 'browserDir']) {
+        assert.ok(text.includes(keyword), `${file} 应说明 ${keyword}`);
+      }
+    }
+    for (const file of ['LICENSE.md', 'LICENSE_en.md']) {
+      const text = fs.readFileSync(new URL(`../../../${file}`, import.meta.url), 'utf8');
+      // 预期 2：两种语言均标明 MIT。
+      assert.match(text, /\bMIT\b/, `${file} 应标明 MIT 许可证`);
+    }
+  } finally {
+    fs.t_unmock();
+  }
+});
