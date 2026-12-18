@@ -6,6 +6,8 @@ This tutorial walks you through using the two rules added in atb-eslint-plugin 1
 
 Both rules address the same problem: the previous checks started from the test cases and verified that the cases exercised the declared entries, so after you added a new command or an exported method, the check stayed silent as long as no test case mentioned it. These two rules work the other way around: they start from package.json and check, item by item, whether tests exist.
 
+Version 1.3.0 also supports TypeScript. See the [README](./README_en.md) for parser dependencies and for configuring browser global entries.
+
 ## Prepare the example project
 
 You need an environment with Node.js 22.12 or later. Create a directory `guide-demo` with the following structure and files:

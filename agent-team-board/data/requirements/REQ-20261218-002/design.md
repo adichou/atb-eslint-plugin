@@ -17,3 +17,23 @@ MIT / Apache-2.0 / BSD-2-Clause / BSD-3-Clause / ISC / 0BSD / Unlicense；GPL / 
 未使用开源库的条目不创建该文件。
 
 ## 风险与边界
+
+本次检查只更新根包清单和锁文件中的发行版本，并核对中英文发布文档。依赖及规则配置沿用 dev，未引入新依赖。自动化验收使用已有的根包清单测试。
+
+## 发布核对记录
+
+BLD-20261218-001 的第 1 次检查以 dev 的 `9cf1e0f` 为基线。四个条目的实现提交均已在该分支上：REQ-20261211-001、REQ-20261215-003、REQ-20261215-004、REQ-20261217-001。根包清单和锁文件的三个发行版本字段改为 1.3.0，依赖版本无差异，dev 中未找到其他插件清单。合回后仍需核对 dev 中的版本字段。
+
+| 文档 | 核对结论 |
+| --- | --- |
+| README.md / README_en.md | 补充定时器检查及浏览器全局入口配置。 |
+| GUIDE.md / GUIDE_en.md | 保留入口覆盖教程，补充 1.3.0 的 TypeScript 与浏览器配置入口。 |
+| CHANGELOG.md / CHANGELOG_en.md | 更新至 1.3.0，两种语言均记录四项变化。 |
+| FEATURES.md / FEATURES_en.md | 更新版本导读，补充定时器和浏览器规则。 |
+| AGENTS.md / AGENTS_en.md | 两份均已存在，现有开发约定覆盖本轮变更。 |
+| DESIGN.md / DESIGN_en.md | dev 缺失，在工作区补建两份。 |
+| LICENSE.md / LICENSE_en.md | 补全中文 MIT 说明及对应英文原文。MIT 版权信息取自仓库已有 LICENSE。 |
+
+工作区内已逐份同步发布文档。看板「文档与翻译」的审核与发布流程待执行。安装锁文件依赖后，`npm run lint` 和 `node --test scripts/tests/config/package.test.mjs` 均通过，关联测试为 4/4。未执行全量测试。
+
+正式上报被规格映射校验拦截。SPEC-02 至 SPEC-04 均登记为人工验收且包含豁免说明；当前校验器即使遇到豁免也要求至少一个可执行引用。原定人工验收步骤保留。

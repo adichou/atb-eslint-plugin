@@ -47,6 +47,7 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 | `atb/no-business-imports-in-lib` | 内部库的静态导入、再导出、动态导入与已识别的 require 共用实际目标检查；允许库内模块、Node 内置与声明的运行/可选/peer 依赖，库外本地目标、未声明依赖及未知目标明确报告；软链接、包自引用、标准条件导出与 imports 别名按实际身份处理 |
 | `atb/no-out-of-level-access` | 先禁止跨包文件路径引用和生产文件加载测试目录/可执行测试，再检查 f_ 跨文件、i_ 跨包与生产/测试跨侧访问、t_ 生产消费；跨包必须通过包名与 Node 入口加载，软链接按真实包归属判断。保留模块对象来源，普通返回值不传播接口身份；未知动态目标沿静态边界停止归因 |
 | `atb/no-wrong-access-level` | 非导出方法必须 f_；非导出绑定不得用 i_/t_ 前缀；测试内部导出用 i_、对外测试导出用 t_ 并登记入口；公开导出（含 default、类、解构、再导出与 CommonJS）必须位于 main/exports 声明入口，根 eslint.config.mjs 保留内置宿主入口身份，内部文件导出面用 i_；公开入口返回对象中的方法须定义于门面文件，禁止直接展开、返回或挂载非门面工厂的方法；函数返回对象树中显式前缀键的级别须与函数同级或为 f_（无前缀键随句柄不核级）；注释对账：方法紧邻注释的级别标注（私有/内部/测试专用/外部）须与前缀及导出情况一致（缺失不报，原 no-wrong-access-comment 并入） |
+| `atb/no-unregistered-browser-global-export` | 浏览器源码（`browserDir` 目录）向页面全局（`window`、`globalThis`、`self`、`globalThis.window` 及静态别名）写自定义接口须按「文件 + 精确属性名」登记入口：未登记写入、f_ 文件私有实现上全局、双下划线未声明级别形态、句柄对象字面量的越级 i_/t_ 成员与生产消费 t_ 入口逐处报告；动态键等无法静态确定的写入给出可操作指引；级别判定与 no-wrong-access-level / no-out-of-level-access 同一套 f_/i_/t_ 前缀口径，页面全局导出面只由本规则核对 |
 | `atb/no-undeclared-dependencies-imports` | 未声明依赖三级判定链：dependencies(含 optional)→peerDependencies→开发路径文件（testDir、buildToolDir、根配置 eslint.config.mjs 三源并集）+devDependencies；本包自引用（specifier 包名 = 本包名）放行；不设 ignores，不支持忽略 |
 | `atb/no-import-cycles` | 按真实 AST 构建本包依赖图：相对路径、包名自引用、再导出和静态动态导入统一解析；字符串、注释与影子 require 不当作依赖；内容变更后缓存失效，成环报告完整链 |
 | `atb/no-unmocked-litenvi-in-test` | 测试直接使用需开关的 litenvi 门面时，helper 链内必须有 t_mock/t_install 装配与 t_unmock 复位 |
@@ -62,7 +63,7 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 | `atb/no-fake-page-interactions-in-test` | 禁止响应桩、写请求替代用户操作、force 强制操作和合成 click；按真实页面来源识别——页面句柄覆盖 playwright 构造链、lite-browser 的 `page()`、用例参数解构 `{ page }` 与夹具对象的 `page` 成员（如 lite-board 夹具的 `f.page`，成员名即契约、不依赖变量名）；`page.evaluate` 回调内的 DOM 合成点击（元素 `.click()`、`dispatchEvent('click')`）与页面对象上的同名操作同一口径 |
 | `atb/no-external-reference-in-page-evaluate` | 页面回调只判「名字来源」：`page.evaluate` / `locator.evaluate` / `$eval` / `evaluateHandle` 的回调里只允许浏览器内置全局、回调自己声明的参数与局部变量、已登记观察接口；页面内部名字（`state` 等）、测试文件导入的辅助模块与外层变量、借 `window` 访问页面属性、`navigator.clipboard`（读写都报）一律报告。字符串形式与无回调不检查；行为的性质（合成点击、回调内发请求）由 no-fake-page-interactions-in-test 负责 |
 | `atb/no-undeclared-entry-in-test` | 按每个测试用例检查必需入口（含实际调用的 helper 与适用祖先 hook）：bin 必须调用 package.json bin 或 hooksDir 的 hook JSON 声明的命令文件；export 必须在本例实际使用 exports/main 声明的入口，文件仅有 import 不算本例证据；config 仅允许实际读取已登记配置并对读取结果断言字段（逐例不限定字段，关键字段守护由约定守护用例按文件负责；登记范围含 packageJsonPath、eslint.config.mjs、hooksDir 配置，以及启用 skillsDir 后的一级技能目录下的 SKILL.md——技能守护用例按技能目录名命名，如 skills/litenvi-dev/SKILL.md → config/litenvi-dev.test.mjs，须对读到的原文断言，但不强制每个技能都有守护测试）；ui 必须执行 uiTest.startup 并通过浏览器导航到 http://127.0.0.1:{port}/{index}（index 默认 /，端口可动态）。追踪实际调用的本地 helper，统一相对路径与包自引用的模块来源。export 允许本包公开子进程 API 自测；原生对照仅允许 litenvi-node 内置的 native-reference.test.mjs；启动本包 bin 始终按命令分区处理。bin 还认可两类调用：一是交付类用例——经子进程执行 `npm pack`（打交付包）或 `npm install`（安装交付包，含 npm 官方别名 `i`、`in`、`ins`、`isntall`、`add`；只认这些子命令，`run`、`test`、`publish` 等不算）后检查产物或安装结果的用例，交付与安装由外部工具完成、本产品不提供对应入口，执行了这类命令就算走过入口，之后对结果的读取与断言由用例运行时保证；二是 Agent 经 lite-ai-agent 宿主实例发起的工具调用（见下文）：Bash / exec_command / Write / Read / Edit / apply_patch，只要同一用例的调用链里见过 initAdapter 就计入入口，不要求命令串是 bin 声明的命令，也不看 hooksDir 与 initAdapter 的 hooks 选项（命令有没有真的执行、钩子有没有真的拦住，由测试运行时的断言证明）。 |
-| `atb/no-blacklist-module-imports` | 统一检查生产、测试与工具代码的原生文件、网络、进程、OS、定时器等模块加载；裸名与 node 前缀、子路径、再导出、常量动态 import、require/createRequire 别名及 getBuiltinModule 共用来源检查。仅内置 litenvi-node 必需的精确文件和模块权限，不开放项目例外配置 |
+| `atb/no-blacklist-module-imports` | 统一检查生产、测试与工具代码的原生文件、网络、进程、OS、定时器等模块加载；裸名与 node 前缀、子路径、再导出、常量动态 import、require/createRequire 别名及 getBuiltinModule 共用来源检查。另检查对全局定时器的直接调用：裸名 `setTimeout` / `setInterval` / `setImmediate` / `clearTimeout` / `clearInterval` / `clearImmediate` 与 `globalThis` / `global` 成员（含方括号取属性）报错，从 `litenvi-node/lite-timer.mjs` 导入的同名函数（含本地别名）与本文件同名局部实现放行，`browserDir` 浏览器目录豁免该项检查。仅内置 litenvi-node 必需的精确文件和模块权限，不开放项目例外配置 |
 | `atb/no-business-replacement-in-test` | 禁止测试通过 mock、赋值或 Object 写入替换本项目业务方法；环境装配数据可写 |
 | `atb/no-test-case-imports-in-test` | 禁止测试导入或再导出其他 .test.js/.mjs/.cjs 文件；普通 helper 可复用 |
 | `atb/no-observation-data-write-in-test` | 禁止修改登记观察接口的返回数据，含副本、别名及共享引用；独立新数据可写 |
@@ -97,7 +98,8 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 - **packageJsonPath**（缺省 `'package.json'`，相对包根）— 清单文件路径：package.json 面规则的文件目标，也是配置测试守护（no-missing-config-tests）的守护对象之一——基础守护对象为固定双配置（根配置 `eslint.config.mjs` 内置常量 + packageJsonPath 清单），另追加 hooksDir 下发现的 JSON，不设守护清单入参。守护测试按约定命名（配置名去扩展名 + `.test.mjs`）在 testDir 树内递归定位，须静态可解地真实读取该配置（import 说明符 / `new URL(字面量, import.meta.url)` / `path.join(字面量…)`，支持常量绑定追踪）并断言关键字段（node:assert 绑定归因，实际比较值来自对应配置，验证关键字段：清单 → name/exports、根配置 → rules/plugins）。
 - **hooksDir**（缺省 `''`，关闭；相对 root）— AI Agent hook JSON 目录，递归提取 process 型 `command/args` 与 command 型命令字符串中的本地脚本，作为 bin 分区入口；每份 JSON 自动加入配置守护。目录与脚本必须在项目内，无法解析的变量、损坏配置、缺失脚本与 shell 复合命令明确报错，不执行命令。
 - **uiTest**（缺省 `null`，关闭）— UI 测试启动与首页约定；启用时传入 `{ startup, index?, enabled? }`，`enabled: false` 也表示关闭。工厂将 `hooksDir`、`uiTest` 等参数直接传给相应规则，默认空值继续表示关闭。
-- **browserDir**（缺省 `''`，关闭；相对项目根）— 浏览器环境代码目录：该目录下的受管 JS 声明浏览器内置全局（`window`、`document`、`fetch` 等）+ 语言内置；其余受管 JS 声明 Node 内置全局（`process`、`Buffer` 等）+ 语言内置。浏览器目录文件不混入 Node 全局，`process` 照样报未定义。
+- **browserDir**（缺省 `''`，关闭；相对项目根）— 浏览器环境代码目录：该目录下的受管 JS 声明浏览器内置全局（`window`、`document`、`fetch` 等）+ 语言内置；其余受管 JS 声明 Node 内置全局（`process`、`Buffer` 等）+ 语言内置。浏览器目录文件不混入 Node 全局，`process` 照样报未定义。该目录同时豁免 `atb/no-blacklist-module-imports` 的全局定时器直接调用检查（页面定时器由 page.clock 控制）；未配置时该规则不豁免任何目录。
+- **browserGlobalEntries**（默认 `[]`）用于登记 `atb/no-unregistered-browser-global-export` 检查的页面全局入口。配置 `browserDir` 后，为允许的入口填写 `{ file, property, description }`，分别对应项目相对路径、精确属性名和用途。例如，可为 `src/browser/app.mjs` 登记测试专用入口 `t_readState`。普通业务调用应改用模块导入，避免把业务接口挂到页面全局。
 - **buildToolDir**（缺省不启用）— 构建工具目录：构建期/开发期辅助支撑代码的角色目录——依赖 devDependencies 的多为构建期工具，生产期用的工具不在其列；同名桥接进依赖三级链规则。开发路径代码 = 三源并集：`testDir` 测试代码（同名桥接）、`buildToolDir` 构建工具、根配置 `eslint.config.mjs`（规则内置识别，不经参数，未声明依赖照抓）；第三级判定（devDependencies）仅对开发路径代码放行。
 
 ## 未定义名字检查（no-undef）
@@ -119,7 +121,8 @@ export default createConfig({
   // testDir: 'tests', depsDir: 'vendor', buildToolDir: 'tools', packageJsonPath: 'package.json',
   hooksDir: '',                        // Agent 插件可填写 'hooks'，自动发现 hook 命令与 JSON 配置
   uiTest: null,                         // 有页面测试时填写 { startup: 'src/cli.mjs serve', index: '/' }
-  browserDir: '',                       // 浏览器环境代码目录，如 'scripts/web'；其余代码按 Node 环境声明全局
+  browserDir: '',                       // 浏览器环境代码目录，如 'scripts/web'；其余代码按 Node 环境声明全局，该目录豁免全局定时器调用检查
+  browserGlobalEntries: [],             // 页面全局入口登记（随 browserDir 生效）：[{ file, property, description }]
   requireItemNumberInTest: false,       // 使用看板编号的项目设为 true，要求测试用例注释带单号
   deniedModules: [],                    // 可追加禁止模块；固定原生环境组不受此数组清空影响
 });
@@ -281,9 +284,31 @@ TS 受管面（TypeScript 项目接入）的静态边界如实声明：死导出
 
 检查包括静态 import、export-from、常量字符串及拼接/模板的动态 import、require 别名、createRequire、module.require、process.getBuiltinModule 及其简单别名，包含 call/apply/bind 调用。未知 getBuiltinModule 目标报错，因为目标必然是内置模块；未知普通动态加载目标不猜测。任意反射、跨函数值传播和动态生成源码仍属于静态边界。
 
-本规则限制模块加载，不等同于禁止全部全局 API：浏览器 fetch、process 的现有协议、Date/随机数或定时器全局对象不在本规则中全面封禁，测试隔离还需门面装配和行为验证。测试位于 `scripts/tests/export/no-blacklist-module-imports.test.mjs`；旧的 no-native-environment-imports 和 no-blacklist-modules-in-test 已移除，不保留兼容别名。
+本规则限制模块加载，不等同于禁止全部全局 API：浏览器 fetch、process 的现有协议、Date/随机数不在本规则中全面封禁，测试隔离还需门面装配和行为验证。**全局定时器的直接调用例外**——自本版起单独检查，见下一段。测试位于 `scripts/tests/export/no-blacklist-module-imports.test.mjs`；旧的 no-native-environment-imports 和 no-blacklist-modules-in-test 已移除，不保留兼容别名。
 
 原生 timers 已在黑名单中，覆盖 timers、node:timers 与 node:timers/promises；litenvi-node/lite-timer.mjs 是应使用的门面，不加入黑名单。通用时钟规则另检查测试中的自制实现和时钟接口替换。
+
+**全局定时器的直接调用**：受管 JS 里裸名调用 `setTimeout`、`setInterval`、`setImmediate`、`clearTimeout`、`clearInterval`、`clearImmediate`（该名字没有被本文件的局部变量、参数或导入遮蔽），或经 `globalThis` / `global` 成员调用（含 `globalThis['setTimeout']` 方括号字面量取属性）即报错，消息点名函数并提示改从 `litenvi-node/lite-timer.mjs` 导入同名函数——这样测试才能把时钟切成虚拟时钟、控制定时器。从 lite-timer 导入的同名函数（含本地别名）与本文件同名的局部函数、参数照常放行；`window` 成员、动态取属性与跨函数别名传播等运行时形状属静态边界，不猜测。配置工厂传入了 `browserDir` 时，该目录下的文件不检查定时器调用：页面代码的定时器由测试用页面假时钟（Playwright 的 `page.clock`）控制，页面代码不必改走 lite-timer；未配置时没有任何目录被豁免。模块加载检查的范围不变，仍是全部受管 JS。
+
+### 页面全局导出面（no-unregistered-browser-global-export）
+
+**禁止什么**：浏览器源码（工厂 `browserDir` 目录）向页面全局——`window`、`globalThis`、`self`、`globalThis.window` 及本文件 `const`/`let` 直接以页面全局初始化的静态别名——写入未登记的自定义接口。点访问、静态方括号键、`=` 与复合赋值、`++/--`、`Object.assign(页面全局, 对象字面量)`、`Object.defineProperty(页面全局, 字面量键, 描述)` 逐处检查，开发构建条件分支内同样受检；TS 断言包裹（`(window as any).x`）解包后照常识别。属性名无法静态确定时（`let`/形参等动态键、`Object.assign` 非字面量来源）报 `unstaticGlobalWrite`，指引改为字面量写法或登记精确属性名。**为什么**：向页面全局挂接口是不经模块语法的第二种导出机制——GameController 实例经别名 `w` 挂上 `window`、`__game` 这类历史暗道会绕过全部模块导出面约束，形成游离在 f_/i_/t_ 级别体系之外的发布通道。**该怎么写**：业务接口一律用模块导入替代业务全局（消费方 `import` 声明入口的导出，而不是读页面全局）；确有必要的页面入口按「文件 + 精确属性名」在工厂 `browserGlobalEntries` 登记并说明用途，级别命名与模块面同一套前缀口径——测试专用入口必须以 `t_` 开头（双下划线 `__` 形态不予登记），包内协作以 `i_` 开头，无前缀为公开页面接口，`f_` 文件私有实现任何形态都不得挂上全局。
+
+```js
+// 登记示例：只读测试快照按 t_ 前缀登记（测试专用入口必须以 t_ 开头）
+export default createConfig({
+  browserDir: 'preview',
+  browserGlobalEntries: [
+    { file: 'preview/observe.mjs', property: 't_idiomObservation', description: '测试只读观察快照：游戏状态快照供测试读取' },
+  ],
+});
+```
+
+登记入口仅在其登记文件内放行，其他文件写同名属性照报。已登记入口同时受模块面同一套级别约束：`f_` 属性名、把 `f_` 实现直挂全局、对象字面量顶层的 `f_` 成员键报 `filePrivateGlobalExport`（违反 atb/no-wrong-access-level 的文件私有界线）；句柄对象字面量顶层与句柄受众不符的 i_/t_ 成员报 `globalHandleLevelExceed`（返回面相干约束，无前缀成员随句柄不核级、PascalCase 键视为框架协议分派名不核级）；双下划线等未声明级别形态报 `unnamedLevelGlobalExport`。生产浏览器源码消费 `t_` 入口——读取页面全局上 `t_` 前缀属性——报 `testOnlyGlobalConsumed`（违反 atb/no-out-of-level-access 的 t_ 生产消费禁令）；测试侧读取经 `page.evaluate` 等测试通道，不在本规则受检面，由测试侧规则体系管辖。
+
+放行场景：浏览器内置属性（`globals.browser` 清单，如 `name`、`onload`、`location`）的写入、页面全局只读访问（含经别名读取）、本文件局部变量/函数参数/import 遮蔽 `window`、`self`、`globalThis` 后的一切操作；`browserDir` 之外的 Node 宿主侧文件不受检。迁移示例：`window.__game = game;` 改为各消费方 `import { game } from './game.mjs'`（用模块导入替代业务全局）；确需留给测试的只读快照改名为 `t_` 前缀并按上面的登记示例在登记文件内写入。
+
+静态边界（如实声明）：`delete window.x`、`Reflect.set`、`Object.defineProperties` 不在检查清单；经函数参数、返回值或跨文件传播的别名、解构初始化的别名不追踪；对象字面量只核顶层成员键，更深层嵌套不递归核级。对应行为用例位于 `scripts/tests/export/no-unregistered-browser-global-export.test.mjs`。
 
 ### 禁止内部库导入业务代码
 

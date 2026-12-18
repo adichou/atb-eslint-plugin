@@ -4,7 +4,7 @@
 
 atb-eslint-plugin 是一套 ESLint 规则，管两件事：**代码里的接口谁能用**，以及**测试怎么写才算测了真东西**。本页按这两件事归类，列出每条规则管什么，方便快速找到需要的规则。每条规则的完整判定口径和配置项见 [README](./README.md)，本版新增的内容见 [更新日志](./CHANGELOG.md)，第一次接入请看 [上手教程](./GUIDE.md)。
 
-标注「1.2.0 新增」的是本版才有的功能，其余在 1.1.0 中已经可用。
+1.3.0 版支持受管 TypeScript 文件。本次版本的变化见 [更新日志](./CHANGELOG.md#130)。
 
 ## 接口谁能用
 
@@ -23,7 +23,8 @@ atb-eslint-plugin 是一套 ESLint 规则，管两件事：**代码里的接口�
 | --- | --- |
 | `atb/no-undeclared-dependencies-imports` | 导入的包必须在 package.json 里声明；开发路径（测试、构建工具、根配置）可以用 devDependencies |
 | `atb/no-loose-dependency-specs` | 依赖版本必须写精确版本，不能用 `^`、`latest` 这类浮动写法 |
-| `atb/no-blacklist-module-imports` | 原生文件、网络、进程、定时器等模块统一走 litenvi-node 的入口加载，不直接 `import 'node:fs'` |
+| `atb/no-blacklist-module-imports` | 原生文件、网络、进程、定时器等模块统一走 litenvi-node 的入口加载，不直接 `import 'node:fs'`；也不直接调用全局 `setTimeout` 等定时器，统一从 `litenvi-node/lite-timer.mjs` 导入（`browserDir` 浏览器目录除外） |
+| `atb/no-unregistered-browser-global-export` | 浏览器源码向页面全局（`window` 等）挂自定义接口必须登记入口：未登记写入、`f_` 私有实现上全局、双下划线形态、句柄成员越级与生产消费 `t_` 入口都报；入口经工厂 `browserGlobalEntries` 按「文件 + 属性名」登记（随 `browserDir` 启用） |
 | `atb/no-unused-runtime-dependencies-in-package` | 声明了却从未导入的运行时依赖要删掉 |
 
 ## 测试怎么写才算数

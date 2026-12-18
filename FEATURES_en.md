@@ -4,7 +4,7 @@
 
 atb-eslint-plugin is a set of ESLint rules that governs two things: **who may use which interfaces in the code**, and **what a test must do to actually test something real**. This page groups the rules under those two concerns and lists what each rule covers, so you can quickly find the rule you need. For the full enforcement criteria and configuration options of every rule, see the [README](./README_en.md); for what is new in this release, see the [Changelog](./CHANGELOG_en.md); for first-time setup, see the [Getting-started guide](./GUIDE_en.md).
 
-Entries labeled "New in 1.2.0" are features introduced in this release; everything else was already available in 1.1.0.
+Version 1.3.0 covers managed TypeScript files. See the [changelog](./CHANGELOG_en.md#130) for the release changes.
 
 ## Who may use which interfaces
 
@@ -23,7 +23,8 @@ File name prefixes indicate interface levels: no prefix means a public interface
 | --- | --- |
 | `atb/no-undeclared-dependencies-imports` | Imported packages must be declared in package.json; development paths (tests, build tools, root config) may use devDependencies |
 | `atb/no-loose-dependency-specs` | Dependency versions must be pinned to exact versions; floating specifiers such as `^` or `latest` are not allowed |
-| `atb/no-blacklist-module-imports` | Modules for native file access, networking, processes, timers, and the like must be loaded through the litenvi-node entries instead of a direct `import 'node:fs'` |
+| `atb/no-blacklist-module-imports` | Modules for native file access, networking, processes, timers, and the like must be loaded through the litenvi-node entries instead of a direct `import 'node:fs'`; global timers such as `setTimeout` must not be called directly either — import them from `litenvi-node/lite-timer.mjs` (the `browserDir` browser directory is exempt) |
+| `atb/no-unregistered-browser-global-export` | Browser source code attaching custom interfaces to the page global (`window` etc.) must register the entry: unregistered writes, `f_` private implementations hung on the global, double-underscore shapes, out-of-level handle members, and production consumption of `t_` entries are all reported; entries are registered via the factory's `browserGlobalEntries` by "file + property name" (active with `browserDir`) |
 | `atb/no-unused-runtime-dependencies-in-package` | Runtime dependencies that are declared but never imported must be removed |
 
 ## What makes a test count

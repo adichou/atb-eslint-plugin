@@ -4,7 +4,7 @@
 
 本文件记录 atb-eslint-plugin 每个版本对使用方可见的变化。规则的完整说明见 [README](./README.md)，功能分类总览见 [FEATURES](./FEATURES.md)，第一次接入请看 [上手教程](./GUIDE.md)。
 
-## 未发布
+## 1.3.0
 
 - 默认模块黑名单新增 `playwright`，直接加载该包或其子路径会触发 ESLint 报错。
 
@@ -14,8 +14,11 @@
 
 ### 新增
 
-- **配置工厂接入 TypeScript**：`createConfig` 把 `**/*.ts` 与 `**/*.tsx` 纳入受管范围——全部 atb 规则块与内置基线规则（`no-undef`、通配符导入禁令等）对 TS 文件生效，判定口径与 JS 相同。TS 家族以独立解析面块覆盖同一批规则（块级 `languageOptions` 隔离），js/mjs/cjs 保持既有 Espree 解析面与三扩展名，检查结果不变。`.ts`/`.tsx` 经运行时依赖 `typescript-eslint` 接线解析器，类型注解、`import type`、枚举、非空断言、类字段访问修饰符、旧式装饰器（`@ccclass`/`@property` 形态）与 `resolveJsonModule` 式 JSON 导入均可解析；`.tsx` 的 JSX 按文件名自动启用。接入步骤与边界说明见 [README 的 TypeScript 项目接入](./README.md#typescript-项目接入)。
-- **布局约定对 TS 文件生效**：`testDir` 下的 `.ts`/`.tsx` 测试文件受测试纪律规则管辖（`.test.ts` 与 `.test.js` 同一分区与入口纪律）；`browserDir` 下的 TS 文件声明浏览器内置全局，目录外 TS 文件保持 Node 全局；`depsDir` 与八层内置忽略层同样豁免 TS 文件。
+- **`atb/no-blacklist-module-imports` 检出全局定时器的直接调用 (REQ-20261211-001)**：受管代码里裸名调用 `setTimeout` / `setInterval` / `setImmediate` / `clearTimeout` / `clearInterval` / `clearImmediate`（名字没有被本文件的局部变量、参数或导入遮蔽），或经 `globalThis` / `global` 成员调用（含方括号取属性）时报错，提示改从 `litenvi-node/lite-timer.mjs` 导入同名函数——这样测试才能冻结时钟、控制定时器。从该门面导入的同名函数（含本地别名）与本文件同名局部实现照常放行。配置工厂传入 `browserDir` 时，该目录下的文件不检查定时器调用（页面定时器由 page.clock 控制）；未配置时没有任何目录被豁免。模块加载检查的范围不变。接入项目升级后 Node 一侧未迁移的裸名调用会新增报错，请先完成迁移再升级插件。
+- **新增规则 `atb/no-unregistered-browser-global-export` (REQ-20261217-001)**：浏览器源码（工厂 `browserDir` 目录）向页面全局（`window`、`globalThis`、`self`、`globalThis.window` 及静态别名）写入未登记的自定义接口即报错——点访问、静态方括号键、复合赋值、`++/--`、`Object.assign` 字面量与 `Object.defineProperty` 字面量键逐处检查，动态键等无法静态确定的写入给出可操作指引。合法入口经工厂新选项 `browserGlobalEntries` 按「文件 + 精确属性名 + 用途说明」登记（缺 `browserDir` 不接线），登记仅在登记文件内放行；级别沿用 f_/i_/t_/无前缀公开同一套前缀口径：`f_` 与双下划线形态不得进入页面全局导出面，句柄对象字面量的越级 i_/t_ 成员与生产消费 `t_` 入口分别点名 no-wrong-access-level / no-out-of-level-access。判定口径与登记示例见 [README 的页面全局导出面](./README.md#页面全局导出面no-unregistered-browser-global-export)。
+
+- **配置工厂接入 TypeScript（REQ-20261215-003）**：`createConfig` 把 `**/*.ts` 与 `**/*.tsx` 纳入受管范围——全部 atb 规则块与内置基线规则（`no-undef`、通配符导入禁令等）对 TS 文件生效，判定口径与 JS 相同。TS 家族以独立解析面块覆盖同一批规则（块级 `languageOptions` 隔离），js/mjs/cjs 保持既有 Espree 解析面与三扩展名，检查结果不变。`.ts`/`.tsx` 经运行时依赖 `typescript-eslint` 接线解析器，类型注解、`import type`、枚举、非空断言、类字段访问修饰符、旧式装饰器（`@ccclass`/`@property` 形态）与 `resolveJsonModule` 式 JSON 导入均可解析；`.tsx` 的 JSX 按文件名自动启用。接入步骤与边界说明见 [README 的 TypeScript 项目接入](./README.md#typescript-项目接入)。
+- **布局约定对 TS 文件生效（REQ-20261215-004）**：`testDir` 下的 `.ts`/`.tsx` 测试文件受测试纪律规则管辖（`.test.ts` 与 `.test.js` 同一分区与入口纪律）；`browserDir` 下的 TS 文件声明浏览器内置全局，目录外 TS 文件保持 Node 全局；`depsDir` 与八层内置忽略层同样豁免 TS 文件。
 - **运行时依赖新增 `typescript-eslint`（MIT）与 `typescript`（Apache-2.0）**：工厂的 TS 解析面经 `typescript-eslint` 统一入口取 parser；`typescript` 是其 peer 伴生依赖（代码内无直接导入）。消费项目应把两者列入自身依赖，接入说明见 README。
 
 ### 修正
