@@ -163,3 +163,48 @@ test('补齐的双语设计文档和许可证含发布关键字', function test_
     fs.t_unmock();
   }
 });
+
+/**
+ * 场景：核对 npm 包的显式分发清单。
+ * 输入：仓库根 package.json 的 files 字段。
+ * 预期：清单恰好包含既有代码路径及约定的发布文档和许可证。
+ * 单号：REQ-20261218-002 SPEC-01。
+ */
+test('npm files 清单包含完整的代码和文档路径', function test_release_package_files() {
+  fs.t_mock({ exclude: [REAL_ROOT] });
+  try {
+    // 输入：读取用于构建 npm 包的真实清单。
+    const manifest = JSON.parse(fs.readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));
+    const expected = [
+      'scripts/plugin.mjs',
+      'scripts/config.mjs',
+      'scripts/rules',
+      'scripts/lib',
+      'API-export.md',
+      'API-export_en.md',
+      'CHANGELOG.md',
+      'CHANGELOG_en.md',
+      'DESIGN.md',
+      'DESIGN_en.md',
+      'FEATURES.md',
+      'FEATURES_en.md',
+      'GUIDE.md',
+      'GUIDE_en.md',
+      'LICENSE',
+      'LICENSE.md',
+      'LICENSE_en.md',
+      'README.md',
+      'README_en.md',
+    ];
+
+    // 预期 1：忽略排列顺序，检查缺项、多项和重复项。
+    assert.ok(Array.isArray(manifest.files), 'package.json 的 files 应为数组');
+    assert.deepEqual(
+      manifest.files.toSorted(),
+      expected.toSorted(),
+      'npm files 清单应恰好包括四个代码路径、双语发布文档及许可证',
+    );
+  } finally {
+    fs.t_unmock();
+  }
+});

@@ -38,7 +38,7 @@ import { outOfLevelAccess } from 'atb-eslint-plugin';
 
 | 具名导出 | 规则 ID | 选项 | 拒绝绝对路径 |
 | --- | --- | --- | --- |
-| `blacklistModuleImports` | `atb/no-blacklist-module-imports` | `deniedModules`（字符串数组） | — |
+| `blacklistModuleImports` | `atb/no-blacklist-module-imports` | `deniedModules`（字符串数组）、`browserDir`（字符串，浏览器代码目录，目录内豁免全局定时器调用检查） | — |
 | `businessImportsInLib` | `atb/no-business-imports-in-lib` | `libDir`（字符串） | 是 |
 | `businessReplacementInTest` | `atb/no-business-replacement-in-test` | `testDir` | — |
 | `customTimersInTest` | `atb/no-custom-timers-in-test` | `testDir` | — |

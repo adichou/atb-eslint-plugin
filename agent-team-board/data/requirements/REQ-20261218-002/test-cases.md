@@ -2,7 +2,7 @@
 
 ## 用例统计
 
-4 项可执行用例分别核对发行版本、双语更新日志、发布核对记录和补齐的双语文档。运行 `node --test scripts/tests/config/package.test.mjs`，原有 3 项守护用例与本单 4 项用例均通过，`npm run lint` 通过。
+5 项可执行用例分别核对发行版本、npm 分发清单、双语更新日志、发布核对记录和补齐的双语文档。运行 `node --test scripts/tests/config/package.test.mjs`，原有 3 项守护用例与本单 5 项用例均通过，`npm run lint` 通过。
 
 ### 场景登记
 
@@ -10,6 +10,7 @@
 - SCEN-02 逐份核对发行文档（对应：SPEC-02 SC-02）
 - SCEN-03 核对发布检查记录（对应：SPEC-03 SC-03）
 - SCEN-04 核对缺失文档的补建（对应：SPEC-04 SC-04）
+- SCEN-05 核对 npm 分发清单的完整组成（对应：SPEC-01 SC-05）
 
 ## 具体用例
 
@@ -21,6 +22,14 @@
 
 ```code-ref-js
 {"path":"scripts/tests/config/package.test.mjs","method":"test_release_version_for_1_3_0"}
+```
+
+##### SC-05 核对 npm 分发清单
+
+读取实际 package.json 的 files，忽略顺序，断言四个代码路径和十五个文档及许可证路径均恰好登记一次，且无额外条目。
+
+```code-ref-js
+{"path":"scripts/tests/config/package.test.mjs","method":"test_release_package_files"}
 ```
 
 ### SPEC-02 核对 README.md、GUIDE.md、CHANGELOG.md、FEATURES.md、AGENTS.md、DESIGN.md、LICENSE.md 及对应语言变体。按本次合入范围更新需要调整的文档，通过「文档与翻译」流程同步各语言版本。CHANGELOG.md 及其语言变体须有 1.3.0 变更段，并覆盖本次四个已合入条目。

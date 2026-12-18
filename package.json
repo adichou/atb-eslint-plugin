@@ -16,7 +16,21 @@
     "scripts/config.mjs",
     "scripts/rules",
     "scripts/lib",
-    "README.md"
+    "API-export.md",
+    "API-export_en.md",
+    "CHANGELOG.md",
+    "CHANGELOG_en.md",
+    "DESIGN.md",
+    "DESIGN_en.md",
+    "FEATURES.md",
+    "FEATURES_en.md",
+    "GUIDE.md",
+    "GUIDE_en.md",
+    "LICENSE",
+    "LICENSE.md",
+    "LICENSE_en.md",
+    "README.md",
+    "README_en.md"
   ],
   "engines": {
     "node": ">=22.12.0"
