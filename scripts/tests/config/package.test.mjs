@@ -208,3 +208,26 @@ test('npm files 清单包含完整的代码和文档路径', function test_relea
     fs.t_unmock();
   }
 });
+
+/**
+ * 场景：核对 ATB 上传 npm 包所需的仓库配置。
+ * 输入：仓库根 package.json 的 publishConfig.registry。
+ * 预期：显式配置 npm 官方仓库。
+ * 单号：REQ-20261218-002 SPEC-01。
+ */
+test('发布清单显式指定 npm 官方仓库', function test_release_npm_registry() {
+  fs.t_mock({ exclude: [REAL_ROOT] });
+  try {
+    // 输入：读取真实发布清单。
+    const manifest = JSON.parse(fs.readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));
+
+    // 预期 1：ATB 可从包清单读取指定的上传目标。
+    assert.equal(
+      manifest.publishConfig?.registry,
+      'https://registry.npmjs.org/',
+      'package.json 的 publishConfig.registry 应指向 npm 官方仓库',
+    );
+  } finally {
+    fs.t_unmock();
+  }
+});
