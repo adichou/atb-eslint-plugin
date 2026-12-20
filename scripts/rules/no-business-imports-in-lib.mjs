@@ -175,6 +175,34 @@ export default {
       } catch { return null; }
       return null;
     };
+    // 私有：表达式「首个运行时片段之前」的静态字符串段（模板首 quasi、拼接最左静态操作数、
+    // path.join/resolve 的前缀静态实参）；无静态段或形态不支持时返回空串，仅供库内动态加载放行判定。
+    const f_leading = (node, seen = new Set()) => {
+      if (node.type === 'TemplateLiteral') return node.quasis[0].value.cooked;
+      if (node.type === 'BinaryExpression' && node.operator === '+') {
+        const left = f_static(node.left, seen);
+        if (typeof left === 'string') return left;
+        return f_leading(node.left, seen);
+      }
+      if (node.type === 'CallExpression') {
+        const symbol = f_symbol(node.callee, seen);
+        if (symbol?.source !== 'node:path') return '';
+        const [group, method] = symbol.name.replace(/^(?:default|\*)\./, '').split('.');
+        const join = (group === 'join' && !method) || (method === 'join' && ['posix', 'win32'].includes(group));
+        const resolve = (group === 'resolve' && !method) || (method === 'resolve' && ['posix', 'win32'].includes(group));
+        if (!join && !resolve) return '';
+        const parts = [];
+        for (const argument of node.arguments) {
+          const value = f_static(argument, seen);
+          if (typeof value !== 'string') break;
+          parts.push(value);
+        }
+        if (!parts.length) return '';
+        if (join) return path.join(...parts);
+        return parts.some(part => path.isAbsolute(part)) ? path.resolve(...parts) : '';
+      }
+      return '';
+    };
     // 私有：跟随 require、module.require、标准 createRequire 及稳定别名，保留真实解析基准。
     const f_loader = (node, seen = new Set()) => {
       if (!node) return null;
@@ -194,13 +222,44 @@ export default {
           if (base instanceof URL || typeof base === 'string' && base.startsWith('file:')) return { base: fileURLToPath(base) };
           if (typeof base === 'string' && path.isAbsolute(base)) return { base };
         } catch { return { base: null }; }
+        // 基准是「库内静态前缀 + 运行时片段」拼接（如 path.join(import.meta.dirname, section)）时，
+        // 前缀可归一为绝对锚点则随加载器保留，交由放行判定；锚点在库外或无法归一仍按未知基准处理。
+        const leading = f_leading(node.arguments[0], seen);
+        if (leading) {
+          try {
+            if (leading.startsWith('file:')) return { base: null, prefix: fileURLToPath(leading) };
+          } catch { return { base: null }; }
+          if (path.isAbsolute(leading)) return { base: null, prefix: leading };
+        }
         return { base: null };
       }
       return null;
     };
-    const f_check = (node, value, from = filename, mode = 'import', aliases = new Set()) => {
+    // 私有：REQ-20261218-001 SPEC-01 放行判定——解析基准可确定为 libDir 之内（当前文件、完全静态的
+    // 库内基准或「库内静态前缀 + 运行时片段」拼接基准），且目标的静态拼接前缀是非空相对路径形态、
+    // 相对基准目录解析后仍在 libDir 内，视为库内动态加载，不报未知目标；其余维持报告（SPEC-02～04）。
+    const f_withinLib = (source, from, prefix) => {
+      let anchor;
+      if (from === filename) anchor = path.dirname(filename);
+      else if (from) {
+        if (i_repoRelative(from, libDir) === null) return false;
+        anchor = path.dirname(from);
+      } else {
+        if (!prefix || i_repoRelative(prefix, libDir) === null) return false;
+        anchor = prefix;
+      }
+      const leading = f_leading(source);
+      if (!leading || !leading.startsWith('./') && !leading.startsWith('../')) return false;
+      return i_repoRelative(path.resolve(anchor, leading), libDir) !== null;
+    };
+    const f_check = (node, value, from = filename, mode = 'import', aliases = new Set(), source = null, prefix = null) => {
       const specifier = value instanceof URL ? value.href : value;
-      if (typeof specifier !== 'string' || !from || aliases.has(specifier)) { f_report(node, 'unresolvedTarget'); return; }
+      if (typeof specifier !== 'string' || !from) {
+        // 目标或基准不可完整静态求值：库内基准 + 库内相对拼接前缀的动态加载放行（SPEC-01），其余报告。
+        if (source && f_withinLib(source, from, prefix)) return;
+        f_report(node, 'unresolvedTarget'); return;
+      }
+      if (aliases.has(specifier)) { f_report(node, 'unresolvedTarget'); return; }
       if (isBuiltin(specifier)) return;
       if (specifier.startsWith('#')) {
         const target = f_importAlias(manifest.imports, specifier, mode);
@@ -223,10 +282,10 @@ export default {
       ImportDeclaration(node) { f_check(node, node.source.value); },
       ExportNamedDeclaration(node) { if (node.source) f_check(node, node.source.value); },
       ExportAllDeclaration(node) { f_check(node, node.source.value); },
-      ImportExpression(node) { f_check(node, f_static(node.source)); },
+      ImportExpression(node) { f_check(node, f_static(node.source), filename, 'import', new Set(), node.source); },
       CallExpression(node) {
         const loader = f_loader(node.callee);
-        if (loader) f_check(node, f_static(node.arguments[0]), loader.base, 'require');
+        if (loader) f_check(node, f_static(node.arguments[0]), loader.base, 'require', new Set(), node.arguments[0], loader.prefix ?? null);
       },
     };
   },
