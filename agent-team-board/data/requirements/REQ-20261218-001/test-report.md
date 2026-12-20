@@ -34,8 +34,16 @@ ok 4 - SC-04 库内静态前缀拼接基准的加载器放行
 
 ## 合回后复验
 
-依赖安装尚未运行。
+依赖清单和锁文件无变更，无需安装。
 
-关联用例尚未运行。
+- 2026-12-20T18:56:16.768Z · /Users/adichou/Documents/src/atb-eslint-plugin · 0a6d2f17b9185afff9ce17e52d64bff769ffa9d6 · `node --test --test-name-pattern ^(?:SC-01 库内基准模板前缀的动态 require 放行|SC-02 库内基准拼接前缀的别名加载器放行|SC-03 库内基准模板前缀的动态 import 放行|SC-04 库内静态前缀拼接基准的加载器放行)$ scripts/tests/export/no-business-imports-in-lib.test.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - SC-01 库内基准模板前缀的动态 require 放行
+ok 2 - SC-02 库内基准拼接前缀的别名加载器放行
+ok 3 - SC-03 库内基准模板前缀的动态 import 放行
+ok 4 - SC-04 库内静态前缀拼接基准的加载器放行
+````
+
 
 完整命令和日志保存在 `/Users/adichou/Documents/src/atb-eslint-plugin/agent-team-board/runtime/commits/verification/REQ-20261218-001/1797792965595-8c2eb3e5`。
