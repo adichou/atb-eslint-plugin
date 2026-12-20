@@ -45,8 +45,27 @@ ok 15 - 别名链访问不报告
 
 ## 合回后复验
 
-依赖安装尚未运行。
+- 2026-12-20T18:55:25.911Z · /Users/adichou/Documents/src/atb-eslint-plugin · feb2dba321a1e993716ce2de86557c706fd1053b · `npm install` · 通过（退出码 0）
 
-关联用例尚未运行。
+- 2026-12-20T18:55:26.730Z · /Users/adichou/Documents/src/atb-eslint-plugin · feb2dba321a1e993716ce2de86557c706fd1053b · `node --test --test-name-pattern ^(?:未声明点访问读取报告且消息含变量名|方括号字面量读写同口径报告|写入与复合逻辑赋值报告|可解析常量键按解析结果报告|解构读取按属性名报告|delete 删除具名变量报告|遮蔽 process 的影子对象不报告|清单内变量的各形态使用放行|加入清单后同一处代码不再报告|清单缺失视为空清单照常判定|清单形态非法明确报错|工厂对 JS 与 TS 家族默认接线 error|不可解析动态键不报告|整对象操作不报告|别名链访问不报告)$ scripts/tests/export/no-undeclared-env-vars.test.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - 未声明点访问读取报告且消息含变量名
+ok 2 - 方括号字面量读写同口径报告
+ok 3 - 写入与复合逻辑赋值报告
+ok 4 - 可解析常量键按解析结果报告
+ok 5 - 解构读取按属性名报告
+ok 6 - delete 删除具名变量报告
+ok 7 - 遮蔽 process 的影子对象不报告
+ok 8 - 清单内变量的各形态使用放行
+ok 9 - 加入清单后同一处代码不再报告
+ok 10 - 清单缺失视为空清单照常判定
+ok 11 - 清单形态非法明确报错
+ok 12 - 工厂对 JS 与 TS 家族默认接线 error
+ok 13 - 不可解析动态键不报告
+ok 14 - 整对象操作不报告
+ok 15 - 别名链访问不报告
+````
+
 
 完整命令和日志保存在 `/Users/adichou/Documents/src/atb-eslint-plugin/agent-team-board/runtime/commits/verification/REQ-20261213-001/1797792917291-3603b76b`。
