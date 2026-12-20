@@ -1,4 +1,4 @@
-# 测试用例 — REQ-20261216-001 在 atb-eslint-plugin 启用 bin 与 exports 测试覆盖检查
+# 测试用例 — REQ-20261216-001 在 createConfig 中统一启用 bin 与 exports 测试覆盖检查
 
 > TDD 流程：先在这里列出用例并跑红，再实现代码跑绿。
 

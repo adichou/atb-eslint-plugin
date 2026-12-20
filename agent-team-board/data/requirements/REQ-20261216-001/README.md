@@ -1,19 +1,13 @@
-# REQ-20261216-001 在 atb-eslint-plugin 启用 bin 与 exports 测试覆盖检查
+# REQ-20261216-001 在 createConfig 中统一启用 bin 与 exports 测试覆盖检查
 
 - 状态：submitted（待人工接受）
 - 创建：2026-12-16T01:34:14.026Z
 
 ## 描述
 
-本仓是规则提供方。保留 bin 检查的默认接线，在本仓根配置启用公开导出覆盖检查，并补齐现有公开入口的调用证据。重点核对通过 RuleTester 驱动的用例能否被静态分析计入覆盖。
+在公开配置工厂 `createConfig()` 中统一将 `atb/no-missing-bin-tests` 和 `atb/no-missing-exports-tests` 接到根 ESLint 配置文件，两条规则均为 `error`。沿用已有 bin 接线，补齐 exports 接线，并从工厂透传相关目录和清单选项。
 
-两条规则都须在本仓库根 ESLint 配置的实际生效配置中达到 error 级别。已有的启用可沿用配置工厂，缺少的规则须接入。
-
-## 规格清单
-
-1. 按 atb-eslint-plugin REQ-20261214-003 落地后的命名、目录和实际调用证据要求，迁移关联的 bin 与 export 测试，补齐缺失覆盖。同步维护测试发现和仍在使用的旧路径引用。
-2. 在根 ESLint 配置启用 atb/no-missing-bin-tests 和 atb/no-missing-exports-tests。清单没有 bin 声明时仍保持规则启用，由规则按实际清单判断检查对象。
-3. 验收时用 ESLint 生效配置确认两条规则均为 error，并验证 lint 和关联测试通过。通过夹具验证有声明的入口缺少实际调用测试时会报错。
+按 REQ-20261214-003 落地后的规范迁移本仓关联测试、补足实际调用证据并维护测试发现和路径引用。本仓也直接使用工厂配置。验收用真实 ESLint 验证仅调用 `createConfig()` 即能触发两条规则，并确认本仓 lint 与关联测试通过。
 
 ## 验收标准
 

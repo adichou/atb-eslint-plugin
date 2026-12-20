@@ -1,4 +1,4 @@
-# 设计 — REQ-20261216-001 在 atb-eslint-plugin 启用 bin 与 exports 测试覆盖检查
+# 设计 — REQ-20261216-001 在 createConfig 中统一启用 bin 与 exports 测试覆盖检查
 
 > 由 Agent 在 /dev 开发前补充，人可随时批注。
 
