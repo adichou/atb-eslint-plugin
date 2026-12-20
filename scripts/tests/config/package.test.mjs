@@ -137,9 +137,10 @@ test('发布核对记录包含计划、条目和文档结论', function test_rel
 
 /**
  * 场景：核对发布中补齐的设计文档及许可证。
- * 输入：实际的设计文档与许可证双语版本。
+ * 输入：实际的设计文档双语版本与无扩展名许可证正文。
  * 预期：设计文档说明本次新增的技术边界，许可证保留 MIT 声明。
- * 单号：REQ-20261218-002 SPEC-04。
+ * 单号：REQ-20261218-002 SPEC-04；许可证断言随 BUG-20261220-001 改读无扩展名 LICENSE
+ * （LICENSE.md / LICENSE_en.md 已按该单删除，不再存在双语许可证变体）。
  */
 test('补齐的双语设计文档和许可证含发布关键字', function test_release_completed_documents() {
   fs.t_mock({ exclude: [REAL_ROOT] });
@@ -154,11 +155,33 @@ test('补齐的双语设计文档和许可证含发布关键字', function test_
         assert.ok(text.includes(keyword), `${file} 应说明 ${keyword}`);
       }
     }
-    for (const file of ['LICENSE.md', 'LICENSE_en.md']) {
-      const text = fs.readFileSync(new URL(`../../../${file}`, import.meta.url), 'utf8');
-      // 预期 2：两种语言均标明 MIT。
-      assert.match(text, /\bMIT\b/, `${file} 应标明 MIT 许可证`);
-    }
+    const licenseText = fs.readFileSync(new URL('../../../LICENSE', import.meta.url), 'utf8');
+    // 预期 2：无扩展名许可证正文标明 MIT（BUG-20261220-001 后唯一的许可证文件）。
+    assert.match(licenseText, /\bMIT\b/, 'LICENSE 应标明 MIT 许可证');
+  } finally {
+    fs.t_unmock();
+  }
+});
+
+/**
+ * 场景：仓库根只保留无扩展名 LICENSE——许可证 markdown 变体不得回归。
+ * 输入：仓库根真实文件状态（经 lite-fs 排除目录透传）、LICENSE 正文与包清单的许可证字段。
+ * 预期：包清单 license 字段为 MIT；LICENSE 在位且标明 MIT；LICENSE.md 与 LICENSE_en.md 不存在。
+ * 单号：BUG-20261220-001 EXPECT-01。
+ */
+test('仓库根仅保留无扩展名 MIT 许可', function test_license_markdown_variants_removed() {
+  fs.t_mock({ exclude: [REAL_ROOT] });
+  try {
+    // 输入：读取包清单的许可证声明与许可证文件的真实存在性（BUG-20261220-001）。
+    const manifest = JSON.parse(fs.readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));
+    const licenseUrl = new URL('../../../LICENSE', import.meta.url);
+    // 预期 1：许可证本体在位、正文与包清单声明均为 MIT。
+    assert.equal(manifest.license, 'MIT', '包清单的 license 字段应仍为 MIT');
+    assert.equal(fs.existsSync(licenseUrl), true, '无扩展名 LICENSE 应保留在仓库根');
+    assert.match(fs.readFileSync(licenseUrl, 'utf8'), /\bMIT\b/, 'LICENSE 应标明 MIT 许可证');
+    // 预期 2：两个 markdown 变体已删除，不再出现在仓库根。
+    assert.equal(fs.existsSync(new URL('../../../LICENSE.md', import.meta.url)), false, 'LICENSE.md 应已从仓库根删除');
+    assert.equal(fs.existsSync(new URL('../../../LICENSE_en.md', import.meta.url)), false, 'LICENSE_en.md 应已从仓库根删除');
   } finally {
     fs.t_unmock();
   }
@@ -167,8 +190,9 @@ test('补齐的双语设计文档和许可证含发布关键字', function test_
 /**
  * 场景：核对 npm 包的显式分发清单。
  * 输入：仓库根 package.json 的 files 字段。
- * 预期：清单恰好包含既有代码路径及约定的发布文档和许可证。
- * 单号：REQ-20261218-002 SPEC-01。
+ * 预期：清单恰好包含既有代码路径、约定的发布文档和无扩展名许可证；
+ * 许可证 markdown 变体（LICENSE.md / LICENSE_en.md）不再列入（BUG-20261220-001）。
+ * 单号：REQ-20261218-002 SPEC-01；预期清单随 BUG-20261220-001 EXPECT-02 移除两个变体条目。
  */
 test('npm files 清单包含完整的代码和文档路径', function test_release_package_files() {
   fs.t_mock({ exclude: [REAL_ROOT] });
@@ -191,18 +215,16 @@ test('npm files 清单包含完整的代码和文档路径', function test_relea
       'GUIDE.md',
       'GUIDE_en.md',
       'LICENSE',
-      'LICENSE.md',
-      'LICENSE_en.md',
       'README.md',
       'README_en.md',
     ];
 
-    // 预期 1：忽略排列顺序，检查缺项、多项和重复项。
+    // 预期 1：忽略排列顺序，检查缺项、多项和重复项——许可证只保留无扩展名一条。
     assert.ok(Array.isArray(manifest.files), 'package.json 的 files 应为数组');
     assert.deepEqual(
       manifest.files.toSorted(),
       expected.toSorted(),
-      'npm files 清单应恰好包括四个代码路径、双语发布文档及许可证',
+      'npm files 清单应恰好包括四个代码路径、双语发布文档及无扩展名许可证，不含 LICENSE.md / LICENSE_en.md',
     );
   } finally {
     fs.t_unmock();
