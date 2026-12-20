@@ -1,4 +1,4 @@
-# 设计 — BUG-20261220-001 删除 LICENSE.md
+# 设计 — BUG-20261220-001 删除 LICENSE.md 和LICENSE_en.md
 
 > 由 Agent 在 /dev 开发前补充，人可随时批注。
 

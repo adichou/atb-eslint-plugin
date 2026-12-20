@@ -1,4 +1,4 @@
-# BUG-20261220-001 删除 LICENSE.md
+# BUG-20261220-001 删除 LICENSE.md 和LICENSE_en.md
 
 - 状态：submitted（待人工接受）
 - 归属：独立 Bug（引入来源见 design.md）
