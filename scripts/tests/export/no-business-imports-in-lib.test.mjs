@@ -64,6 +64,12 @@ const f_CASES = [
   ['库外文件不受此规则限制', "import('./business.mjs');", [], 'src/entry.mjs'],
   ['循环工厂别名不造成递归溢出', "const a = b(); const b = a(); a('../business.mjs');", []],
   ['字符串与注释不是导入', 'const text = "import(\'../business.mjs\')"; // import unknown', []],
+  // REQ-20261218-001 护栏：库外基准的未知目标不得因拼接前缀相对基准落在库内而放行。
+  ['库外基准的未知目标不因前缀放行', "import { createRequire } from 'node:module'; const load = createRequire(new URL('../anchor.mjs', import.meta.url)); load(`../../src/lib/x-${name}.mjs`);", ['unresolvedTarget']],
+  // REQ-20261218-001 护栏：静态拼接前缀越出库边界时维持未知目标报告。
+  ['拼接前缀越出库边界维持报告', "require(`../business-${name}.mjs`);", ['unresolvedTarget']],
+  // REQ-20261218-001 护栏：包 imports 别名不是路径前缀，运行时目标不放宽。
+  ['imports 别名运行时目标不放宽', "require(`#${name}`);", ['unresolvedTarget']],
 ];
 
 for (const [name, code, expected, relative = 'src/lib/entry.mjs'] of f_CASES) {
@@ -118,5 +124,61 @@ test('拒绝绝对目录和项目外目录配置', function test_拒绝绝对目
       const config = [{ files: ['**/*.mjs'], plugins: { atb: plugin }, rules: { 'atb/no-business-imports-in-lib': ['error', { libDir }] } }];
       assert.throws(() => new Linter({ cwd: root }).verify('', config, { filename: `${root}/src/lib/entry.mjs` }), /libDir.*相对目录/, '错误目录配置必须明确失败');
     }
+  } finally { fs.t_unmock(); }
+});
+
+/** 场景：库内基准与库内拼接前缀的动态加载不误报（REQ-20261218-001 SC-01）。
+ * 输入：src/lib/entry.mjs 内 require(`./stacks/${lang}.mjs`)，lang 为运行时参数。
+ * 预期：基准（文件自身）与前缀 ./stacks/ 均在 libDir 内，不报任何诊断；现状误报 unresolvedTarget，跑红。
+ * 单号：REQ-20261218-001 */
+test('SC-01 库内基准模板前缀的动态 require 放行', function test_templatePrefixWithinLibAllowsDynamicRequire() {
+  const root = i_createFixture({ 'package.json': '{"name":"fixture"}' });
+  try {
+    const config = [{ files: ['**/*.mjs'], plugins: { atb: plugin }, rules: { 'atb/no-business-imports-in-lib': ['error', { libDir: 'src/lib' }] } }];
+    const code = 'function loadStack(lang) { return require(`./stacks/${lang}.mjs`); }';
+    const actual = new Linter({ cwd: root }).verify(code, config, { filename: `${root}/src/lib/entry.mjs` });
+    assert.deepEqual(actual.map(message => message.messageId), [], '库内基准与库内拼接前缀的动态 require 不应报告 unresolvedTarget');
+  } finally { fs.t_unmock(); }
+});
+
+/** 场景：createRequire 静态库内基准与字符串拼接前缀的动态加载不误报（REQ-20261218-001 SC-02）。
+ * 输入：createRequire(import.meta.url) 别名加载器加载 './stacks/' + name。
+ * 预期：基准与拼接首段均在 libDir 内，不报任何诊断；现状误报 unresolvedTarget，跑红。
+ * 单号：REQ-20261218-001 */
+test('SC-02 库内基准拼接前缀的别名加载器放行', function test_createRequireAliasConcatPrefixWithinLibAllowed() {
+  const root = i_createFixture({ 'package.json': '{"name":"fixture"}' });
+  try {
+    const config = [{ files: ['**/*.mjs'], plugins: { atb: plugin }, rules: { 'atb/no-business-imports-in-lib': ['error', { libDir: 'src/lib' }] } }];
+    const code = "import { createRequire } from 'node:module'; const load = createRequire(import.meta.url); load('./stacks/' + name);";
+    const actual = new Linter({ cwd: root }).verify(code, config, { filename: `${root}/src/lib/entry.mjs` });
+    assert.deepEqual(actual.map(message => message.messageId), [], '库内基准与库内拼接前缀的别名加载不应报告 unresolvedTarget');
+  } finally { fs.t_unmock(); }
+});
+
+/** 场景：动态 import() 目标带库内模板前缀时不误报（REQ-20261218-001 SC-03）。
+ * 输入：src/lib/entry.mjs 内 import(`./langs/${lang}.mjs`)。
+ * 预期：基准与库内前缀 ./langs/ 满足放行条件，不报任何诊断；现状误报 unresolvedTarget，跑红。
+ * 单号：REQ-20261218-001 */
+test('SC-03 库内基准模板前缀的动态 import 放行', function test_dynamicImportTemplatePrefixWithinLibAllowed() {
+  const root = i_createFixture({ 'package.json': '{"name":"fixture"}' });
+  try {
+    const config = [{ files: ['**/*.mjs'], plugins: { atb: plugin }, rules: { 'atb/no-business-imports-in-lib': ['error', { libDir: 'src/lib' }] } }];
+    const code = 'import(`./langs/${lang}.mjs`);';
+    const actual = new Linter({ cwd: root }).verify(code, config, { filename: `${root}/src/lib/entry.mjs` });
+    assert.deepEqual(actual.map(message => message.messageId), [], '库内前缀模板的动态 import 不应报告 unresolvedTarget');
+  } finally { fs.t_unmock(); }
+});
+
+/** 场景：库内静态前缀拼接运行时片段的 createRequire 基准不误报（REQ-20261218-001 SC-04）。
+ * 输入：createRequire(path.join(import.meta.dirname, section)) 加载 `./registry-${name}.mjs`。
+ * 预期：基准静态前缀 import.meta.dirname 在 libDir 内、目标前缀 ./registry- 亦在库内，不报任何诊断；现状误报 unresolvedTarget，跑红。
+ * 单号：REQ-20261218-001 */
+test('SC-04 库内静态前缀拼接基准的加载器放行', function test_createRequireBaseWithInLibPrefixAllowed() {
+  const root = i_createFixture({ 'package.json': '{"name":"fixture"}' });
+  try {
+    const config = [{ files: ['**/*.mjs'], plugins: { atb: plugin }, rules: { 'atb/no-business-imports-in-lib': ['error', { libDir: 'src/lib' }] } }];
+    const code = "import path from 'node:path'; import { createRequire } from 'node:module'; const load = createRequire(path.join(import.meta.dirname, section)); load(`./registry-${name}.mjs`);";
+    const actual = new Linter({ cwd: root }).verify(code, config, { filename: `${root}/src/lib/entry.mjs` });
+    assert.deepEqual(actual.map(message => message.messageId), [], '库内静态前缀拼接基准的动态加载不应报告 unresolvedTarget');
   } finally { fs.t_unmock(); }
 });
