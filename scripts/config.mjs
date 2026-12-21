@@ -293,14 +293,18 @@ export function createConfig({
   },
   // ---- 禁止配置文件无测试：关键配置文件必须有「真实读取 + 关键字段断言」的守护测试 ----
   // 目前支持根配置双形态（eslint.config.mjs / eslint.config.ts，内置常量）和 package.json（缺省路径），hooksDir 下的 JSON 配置也会被守护；守护测试按约定命名（*.test.(mjs|ts|mts|cts)，如 package.test.mjs / eslint.config.test.ts）在 testDir 内定位，须真实读取并断言关键字段。
-  // 同块接线 bin 覆盖守护（no-missing-bin-tests）：清单 bin 逐命令核对 testDir 的 bin 分区内
-  // 命名匹配（<入口名>-<后缀>-tests.(mjs|ts|mts|cts)）且实际调用其入口的用例。
+  // 同块接线覆盖守护两件（REQ-20261216-001）：
+  // - bin（no-missing-bin-tests）：清单 bin 逐命令核对 testDir 的 bin 分区内命名匹配
+  //   （<入口名>-<后缀>-tests.(mjs|ts|mts|cts)）且实际调用其入口的用例；
+  // - exports（no-missing-exports-tests）：清单 exports 逐入口核对公开方法在 testDir 的 export
+  //   分区约定命名用例中的实际调用证据，testDir 与 packageJsonPath 同名透传。
   {
     files: ['eslint.config.mjs', 'eslint.config.ts'],
     languageOptions: { ...jsLanguage },
     rules: {
       'atb/no-missing-config-tests': ['error', { testDir, packageJsonPath, hooksDir }],
       'atb/no-missing-bin-tests': ['error', { testDir, referencesDir: resolvedReferencesDir }],
+      'atb/no-missing-exports-tests': ['error', { testDir, packageJsonPath }],
     },
   },
   // -- 禁止不从公开定义的入口进行测试：bin/export/ui/config 分别绑定命令、公开 API、页面和配置证据 ----
