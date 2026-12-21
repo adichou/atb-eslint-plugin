@@ -681,3 +681,155 @@ test('fixedSleepAllowedFiles 只豁免清单内文件', function test_fixedSleep
     [{ plugins: { atb: atbRules }, rules: { 'atb/no-direct-page-clock-in-test': 'error' } }], { filename: filePath });
   assert.deepEqual(clock.map(message => [message.ruleId, message.messageId]), [], 'helper 文件（无用例注册）不检查页面时钟直接安装');
 });
+
+// ---------- REQ-20261216-001：bin 与 exports 覆盖检查统一接线 ----------
+// exports 覆盖检查（atb/no-missing-exports-tests）接线是本单新行为：缺省接线（SPEC-01）、
+// 入参透传（SPEC-02）、与既有 bin 接线共存（SPEC-03）。结构断言直接检查工厂产出数组；
+// 行为断言对独立内存夹具项目的根配置文件跑真实 Linter.verify，按 ruleId 过滤诊断，
+// 不受夹具缺配置守护测试等无关报告干扰。每例独立夹具路径并复位。
+
+// 定位接线了指定规则的配置块（工厂产出中同一规则应只出现在一个块，避免覆盖语义）。
+const f_wiredBlocks = (config, id) => config.filter(block => Object.hasOwn(block.rules || {}, id));
+// 真实 ESLint 检查夹具根配置文件，只返回指定规则的诊断。
+const f_lintRootConfig = (root, config, ruleId) => new Linter({ cwd: root }).verify('export default [];\n', config,
+  { filename: path.join(root, 'eslint.config.mjs') }).filter(message => message.ruleId === ruleId);
+
+/** 场景：createConfig 缺省产出接线 exports 覆盖检查，真实 ESLint 对无覆盖证据的公开方法按子路径与方法名报告（REQ-20261216-001 SPEC-01）。
+ * 输入：内存夹具 package.json exports '.' → lib/entry.mjs 导出 create，项目内没有任何约定命名覆盖用例。
+ * 预期：atb/no-missing-exports-tests 恰好一条 missingExportsMethod，指出入口 '.' 与方法 create。
+ * 单号：REQ-20261216-001
+ */
+test('invalid：缺省接线真实报告无覆盖的公开方法', function testExportsWiringDefaultReportsUncoveredMethod() {
+  const root = i_createFixture({
+    'package.json': JSON.stringify({ name: 'fixture', type: 'module', exports: { '.': './lib/entry.mjs' } }),
+    'eslint.config.mjs': 'export default [];\n',
+    'lib/entry.mjs': 'export function create() {\n  return 1;\n}\n',
+  });
+  try {
+    // 输入：无覆盖用例的夹具项目，用缺省工厂产出检查其根配置
+    const messages = f_lintRootConfig(root, createConfig(), 'atb/no-missing-exports-tests');
+    // 预期 1：恰好一条 exports 覆盖缺失诊断（实现前工厂不接线，诊断为空，用例红灯）
+    assert.equal(messages.length, 1, '缺省工厂产出应报告公开方法缺少测试证据');
+    // 预期 2：诊断指明入口子路径与方法名
+    assert.equal(messages[0].messageId, 'missingExportsMethod', '诊断应为公开方法缺失');
+    assert.ok(messages[0].message.includes("'create'"), '诊断应指出方法 create');
+    assert.ok(messages[0].message.includes("入口 '.'"), '诊断应指出根入口');
+  } finally { fs.t_unmock(); }
+});
+
+/** 场景：缺省接线结构形态——exports 规则恰好一处、锚定根配置双形态、error 且透传缺省目录与清单（REQ-20261216-001 SPEC-01）。
+ * 输入：无参数调用 createConfig()。
+ * 预期：恰有一个规则块含 atb/no-missing-exports-tests；块 files 为根配置双形态；规则值为 ['error', { testDir: 'scripts/tests', packageJsonPath: 'package.json' }]。
+ * 单号：REQ-20261216-001
+ */
+test('invalid：缺省接线结构形态', function testExportsWiringDefaultStructuralForm() {
+  // 输入：无参数工厂调用
+  const blocks = f_wiredBlocks(createConfig(), 'atb/no-missing-exports-tests');
+  // 预期 1：恰好一处接线（实现前无接线，块数为 0，用例红灯）
+  assert.equal(blocks.length, 1, 'exports 覆盖检查应恰好接线一处，避免同名块覆盖语义');
+  // 预期 2：锚定根配置文件双形态
+  assert.deepEqual(blocks[0].files, ['eslint.config.mjs', 'eslint.config.ts'], '接线块应锚定根配置文件双形态');
+  // 预期 3：error 级别并透传缺省目录与清单
+  assert.deepEqual(blocks[0].rules['atb/no-missing-exports-tests'],
+    ['error', { testDir: 'scripts/tests', packageJsonPath: 'package.json' }], '缺省应为 error 并透传 testDir 与 packageJsonPath 缺省值');
+});
+
+/** 场景：工厂入参透传结构形态——自定义 testDir 与 packageJsonPath 原样进入 exports 规则选项（REQ-20261216-001 SPEC-02）。
+ * 输入：createConfig({ testDir: 'custom/tests', packageJsonPath: 'configs/manifest.json' })。
+ * 预期：接线块内规则值为 ['error', { testDir: 'custom/tests', packageJsonPath: 'configs/manifest.json' }]。
+ * 单号：REQ-20261216-001
+ */
+test('invalid：工厂入参透传结构形态', function testExportsWiringOptionsPassThroughStructural() {
+  // 输入：自定义目录与清单路径的工厂调用
+  const blocks = f_wiredBlocks(createConfig({ testDir: 'custom/tests', packageJsonPath: 'configs/manifest.json' }), 'atb/no-missing-exports-tests');
+  // 预期 1：恰好一处接线
+  assert.equal(blocks.length, 1, '自定义入参下 exports 覆盖检查仍应恰好接线一处');
+  // 预期 2：入参原样透传（实现前无接线，用例红灯）
+  assert.deepEqual(blocks[0].rules['atb/no-missing-exports-tests'],
+    ['error', { testDir: 'custom/tests', packageJsonPath: 'configs/manifest.json' }], '自定义目录与清单应原样透传给规则选项');
+});
+
+/** 场景：工厂入参真实生效——清单与分区都用自定义路径，缺省分区里的合规覆盖用例不参与判定（REQ-20261216-001 SPEC-02）。
+ * 输入：夹具根有锚定 package.json 与承载 exports 的 configs/manifest.json（'.' → src/main.mjs 导出 connect）；
+ *       缺省分区 scripts/tests/export 放合规命名（main-core-tests.mjs）且实际调用 connect 的用例。
+ * 预期：atb/no-missing-exports-tests 恰好一条 missingExportsMethod 指出 connect——规则读自定义清单、
+ *       只认自定义分区；实现若退回缺省清单或缺省分区，本用例会因误放行而失败。
+ * 单号：REQ-20261216-001
+ */
+test('invalid：自定义清单与分区生效且缺省分区不算', function testExportsWiringHonorsCustomManifestAndTestDir() {
+  const root = i_createFixture({
+    'package.json': JSON.stringify({ name: 'fixture', type: 'module' }),
+    'configs/manifest.json': JSON.stringify({ name: 'fixture', type: 'module', exports: { '.': './src/main.mjs' } }),
+    'eslint.config.mjs': 'export default [];\n',
+    'src/main.mjs': 'export function connect() {\n  return 1;\n}\n',
+    // 覆盖用例放在缺省分区：自定义 testDir 生效时它不参与判定
+    'scripts/tests/export/main-core-tests.mjs': "import { test } from 'node:test';\nimport { connect } from '../../../src/main.mjs';\n\ntest('connect 被调用', function testCallsConnect() {\n  connect();\n});\n",
+  });
+  try {
+    // 输入：自定义清单与自定义分区布局的工厂调用
+    const messages = f_lintRootConfig(root, createConfig({ testDir: 'custom/tests', packageJsonPath: 'configs/manifest.json' }), 'atb/no-missing-exports-tests');
+    // 预期 1：自定义清单上的无覆盖方法照报（实现前不接线，诊断为空，用例红灯）
+    assert.equal(messages.length, 1, '自定义清单与分区生效时缺省分区用例不参与判定，应报告缺失');
+    // 预期 2：诊断指出自定义清单登记的方法
+    assert.equal(messages[0].messageId, 'missingExportsMethod', '诊断应为公开方法缺失');
+    assert.ok(messages[0].message.includes("'connect'"), '诊断应指出方法 connect');
+  } finally { fs.t_unmock(); }
+});
+
+/** 场景：自定义分区提供合规覆盖后放行（护栏，不登记红灯）——证明透传的自定义分区被真实采纳（SPEC-02 放行半边）。
+ * 输入：与上例同布局，覆盖用例改放 custom/tests/export（合规命名且实际调用 connect）。
+ * 预期：atb/no-missing-exports-tests 无诊断。
+ * 单号：REQ-20261216-001
+ */
+test('valid：自定义分区合规覆盖放行', function testExportsWiringCustomPartitionCoverSilences() {
+  const root = i_createFixture({
+    'package.json': JSON.stringify({ name: 'fixture', type: 'module' }),
+    'configs/manifest.json': JSON.stringify({ name: 'fixture', type: 'module', exports: { '.': './src/main.mjs' } }),
+    'eslint.config.mjs': 'export default [];\n',
+    'src/main.mjs': 'export function connect() {\n  return 1;\n}\n',
+    'custom/tests/export/main-core-tests.mjs': "import { test } from 'node:test';\nimport { connect } from '../../../src/main.mjs';\n\ntest('connect 被调用', function testCallsConnectFromCustomPartition() {\n  connect();\n});\n",
+  });
+  try {
+    // 输入：覆盖用例位于自定义分区，实际调用 connect
+    const messages = f_lintRootConfig(root, createConfig({ testDir: 'custom/tests', packageJsonPath: 'configs/manifest.json' }), 'atb/no-missing-exports-tests');
+    // 预期 1：自定义分区证据被采纳，无诊断
+    assert.deepEqual(messages, [], '自定义分区的合规覆盖应放行');
+  } finally { fs.t_unmock(); }
+});
+
+/** 场景：一次 createConfig() 调用同时接线 bin 与 exports 覆盖检查并各自真实报告（REQ-20261216-001 SPEC-03）。
+ * 输入：夹具 package.json 同时声明 exports（'.' → lib/entry.mjs 导出 create）与 bin（fixture-cli → bin/cli.mjs，入口文件存在），两者都无覆盖用例。
+ * 预期：bin 接线形态保持 error 与 testDir 透传（护栏；合并 dev 后 bin 接线随已合入的报错文案出处
+ *       接线带上 referencesDir 缺省值，断言随合并后现状核对）；exports 接线同为 error；
+ *       真实 ESLint 下两规则各自报告一条（exports 指出 create，bin 指出 fixture-cli），共存不挤占。
+ * 单号：REQ-20261216-001
+ */
+test('invalid：exports 接线与既有 bin 接线共存', function testExportsWiringCoexistsWithBinWiring() {
+  const root = i_createFixture({
+    'package.json': JSON.stringify({ name: 'fixture', type: 'module', exports: { '.': './lib/entry.mjs' }, bin: { 'fixture-cli': './bin/cli.mjs' } }),
+    'eslint.config.mjs': 'export default [];\n',
+    'lib/entry.mjs': 'export function create() {\n  return 1;\n}\n',
+    'bin/cli.mjs': '#!/usr/bin/env node\nexport function main() {\n  return 1;\n}\n',
+  });
+  try {
+    // 输入：同时缺 bin 用例与 exports 方法覆盖的夹具项目
+    const config = createConfig();
+    // 预期 1：bin 接线形态保持现状（护栏，接线已存在；referencesDir 为 dev 已合入的文案出处缺省接线）
+    const binBlocks = f_wiredBlocks(config, 'atb/no-missing-bin-tests');
+    assert.equal(binBlocks.length, 1, 'bin 覆盖检查应保持恰好一处接线');
+    assert.deepEqual(binBlocks[0].rules['atb/no-missing-bin-tests'], ['error', { testDir: 'scripts/tests', referencesDir: f_DEFAULT_REFERENCES_DIR }], 'bin 接线应保持 error 与 testDir 透传（并带已合入的出处目录缺省接线）');
+    // 预期 2：exports 接线补齐且同为 error（实现前无接线，用例红灯）
+    const exportsBlocks = f_wiredBlocks(config, 'atb/no-missing-exports-tests');
+    assert.equal(exportsBlocks.length, 1, 'exports 覆盖检查应恰好接线一处');
+    const exportsSetting = exportsBlocks[0].rules['atb/no-missing-exports-tests'];
+    assert.equal(Array.isArray(exportsSetting) ? exportsSetting[0] : exportsSetting, 'error', 'exports 接线级别应为 error');
+    // 预期 3：真实 ESLint 下 exports 报告缺失方法
+    const exportsMessages = f_lintRootConfig(root, config, 'atb/no-missing-exports-tests');
+    assert.equal(exportsMessages.length, 1, 'exports 覆盖检查应报告缺失的公开方法');
+    assert.ok(exportsMessages[0].message.includes("'create'"), 'exports 诊断应指出方法 create');
+    // 预期 4：真实 ESLint 下 bin 同样报告缺失命令用例（共存不挤占）
+    const binMessages = f_lintRootConfig(root, config, 'atb/no-missing-bin-tests');
+    assert.equal(binMessages.length, 1, 'bin 覆盖检查应报告缺失的命令用例');
+    assert.ok(binMessages[0].message.includes('fixture-cli'), 'bin 诊断应指出命令 fixture-cli');
+  } finally { fs.t_unmock(); }
+});
