@@ -26,14 +26,14 @@ const f_CASES = [
 ];
 
 for (const entry of f_CASES) {
-  /** 场景：页面时钟只经统一入口安装与暂停，直接调用按调用形状报错，推进与恢复放行。 */
+  /** 场景：页面时钟只经统一入口安装与暂停，直接调用按调用形状报错，推进与恢复放行。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(entry.name, function test_page_clock_unified_entry_name() {
     assert.deepEqual(f_messages(entry.code), entry.errors,
       `${entry.name}：诊断应符合统一入口口径：${JSON.stringify(f_messages(entry.code))}`);
   });
 }
 
-/** 场景：helper 文件没有用例注册，内部实现（lite-board pageClock 选项、i_pausePageClock）不在检查面。 */
+/** 场景：helper 文件没有用例注册，内部实现（lite-board pageClock 选项、i_pausePageClock）不在检查面。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('无用例注册的 helper 文件不检查', function test_page_clock_helper_file_exempt() {
   const code = "export async function i_pausePageClock(t, fixture) {\n  await fixture.page.clock.install({ time: new Date() });\n  await fixture.page.clock.pauseAt(new Date(Date.now() + 3600000));\n  t.after(() => fixture.page.clock.resume());\n}\n";
   assert.deepEqual(f_messages(code), [], `helper 文件不应被检查：${JSON.stringify(f_messages(code))}`);

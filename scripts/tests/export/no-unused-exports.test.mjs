@@ -25,7 +25,7 @@ async function f_verify(dir, relFile, options = {}) {
   return messages;
 }
 
-/** 场景：具名死导出与死默认导出各报一条；被消费的名字不报。 */
+/** 场景：具名死导出与死默认导出各报一条；被消费的名字不报。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：死具名导出与死默认导出报告', async function test_invalid_死具名导出与死默认导出报告() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', main: 'src/entry.mjs' }),
@@ -43,7 +43,7 @@ test('invalid：死具名导出与死默认导出报告', async function test_in
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：默认导入 + as 别名消费 + 缺省扩展名解析（./dir → dir/index.mjs）全放行。 */
+/** 场景：默认导入 + as 别名消费 + 缺省扩展名解析（./dir → dir/index.mjs）全放行。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：全消费形态放行', async function test_valid_全消费形态放行() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', main: 'src/entry.mjs' }),
@@ -57,7 +57,7 @@ test('valid：全消费形态放行', async function test_valid_全消费形态�
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：manifest main 入口面整文件豁免——入口文件的导出是公共接口面。 */
+/** 场景：manifest main 入口面整文件豁免——入口文件的导出是公共接口面。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：main 入口面豁免', async function test_valid_main_入口面豁免() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', main: 'src/entry.mjs' }),
@@ -68,7 +68,7 @@ test('valid：main 入口面豁免', async function test_valid_main_入口面豁
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：exports 通配模式面豁免——匹配相对路径的导出面文件不检。 */
+/** 场景：exports 通配模式面豁免——匹配相对路径的导出面文件不检。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：exports 通配模式豁免', async function test_valid_exports_通配模式豁免() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', exports: { './rules/*.mjs': './scripts/rules/*.mjs' } }),
@@ -79,7 +79,7 @@ test('valid：exports 通配模式豁免', async function test_valid_exports_通
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：re-export 面被下游消费放行；无人消费的 re-export 面报死链。 */
+/** 场景：re-export 面被下游消费放行；无人消费的 re-export 面报死链。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：死 re-export 面报告', async function test_invalid_死_re_export_面报告() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', main: 'src/entry.mjs' }),
@@ -97,7 +97,7 @@ test('invalid：死 re-export 面报告', async function test_invalid_死_re_exp
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：字面量动态 import 名字不可知——目标文件 touched，全部导出豁免。 */
+/** 场景：字面量动态 import 名字不可知——目标文件 touched，全部导出豁免。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：动态 import touched 豁免', async function test_valid_动态_import_touched_豁免() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', main: 'src/entry.mjs' }),
@@ -109,7 +109,7 @@ test('valid：动态 import touched 豁免', async function test_valid_动态_im
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：项目根自锚定——不落在任何包内（向上无 package.json）的文件不受检。 */
+/** 场景：项目根自锚定——不落在任何包内（向上无 package.json）的文件不受检。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：包外文件不受检', async function test_valid_包外文件不受检() {
   const bare = i_createFixture();
   const lone = path.join(bare, 'lone.mjs');
@@ -127,7 +127,7 @@ test('valid：包外文件不受检', async function test_valid_包外文件不�
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：分类②——bin 直驱入口整文件放过（不走 import 加载器，任何导出的死活都不可判）。 */
+/** 场景：分类②——bin 直驱入口整文件放过（不走 import 加载器，任何导出的死活都不可判）。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：bin 直驱入口整放过', async function test_valid_bin_直驱入口整放过() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', bin: { 'fixture-cli': './src/cli.mjs' } }),
@@ -138,7 +138,7 @@ test('valid：bin 直驱入口整放过', async function test_valid_bin_直驱�
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：分类③——对外导入面文件的 i_ 导出无人用即矛盾（挂公共面却声明包内协作）。 */
+/** 场景：分类③——对外导入面文件的 i_ 导出无人用即矛盾（挂公共面却声明包内协作）。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：导入面文件 i_ 死导出报告', async function test_invalid_导入面文件_i__死导出报告() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', main: 'src/entry.mjs' }),
@@ -153,7 +153,7 @@ test('invalid：导入面文件 i_ 死导出报告', async function test_invalid
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：文件内自用的导出——死的只是导出面，消息指引「去 export 保留实现」防误删活实现。 */
+/** 场景：文件内自用的导出——死的只是导出面，消息指引「去 export 保留实现」防误删活实现。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：文件内自用导出指引去 export', async function test_invalid_文件内自用导出指引去_export() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', main: 'src/entry.mjs' }),
@@ -169,7 +169,8 @@ test('invalid：文件内自用导出指引去 export', async function test_inva
 });
 
 /** 场景：内部文件的文件内自用导出——报告 unusedExportSelfUse 指引去 export 保留实现；
- * 文件内零引用的死导出仍报 unusedExport 指引删除。refine 事故形态回归（同文件自用被误删）。 */
+ * 文件内零引用的死导出仍报 unusedExport 指引删除。refine 事故形态回归（同文件自用被误删）。
+ 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：内部文件自用与零引用死导出区分报告', async function test_invalid_内部文件自用与零引用死导出区分报告() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', main: 'src/entry.mjs' }),
@@ -190,7 +191,7 @@ test('invalid：内部文件自用与零引用死导出区分报告', async func
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：分类①——测试文件不产出对外接口，全部具名导出须本仓内被导入（缺省 testDir 命中）。 */
+/** 场景：分类①——测试文件不产出对外接口，全部具名导出须本仓内被导入（缺省 testDir 命中）。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：测试文件死 t_ 导出报告', async function test_invalid_测试文件死_t__导出报告() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', main: 'src/entry.mjs' }),

@@ -297,12 +297,23 @@ test('invalid：真实 ESLint ts_测试分区入口纪律', async function test_
   assert.deepEqual(declared.messages.filter(message => message.ruleId === 'atb/no-undeclared-entry-in-test'), [], '.test.ts 使用声明面入口应放行');
 });
 
-/** 场景：no-missing-test-comment 对 .test.ts 生效——缺紧邻注释报 missingScenario。
+/** 场景：no-missing-test-comment 对 .test.ts 生效——缺紧邻注释报 missingElements（REQ-20261215-005 SPEC-01）。
  * 输入：无注释用例的 TS 测试文件。
- * 预期：命中 missingScenario 一条（SPEC-04）。 */
+ * 预期：命中 missingElements 一条。 */
 test('invalid：真实 ESLint ts_测试缺紧邻注释命中', async function test_invalid_真实_ESLint_ts_测试缺紧邻注释命中() {
   const [result] = await f_eslint().lintText("import { test } from 'node:test';\ntest('无注释', function test_无注释(): void {});\n", { filePath: 'scripts/tests/export/no-comment.test.ts', warnIgnored: false });
-  assert.ok(result.messages.some(message => message.ruleId === 'atb/no-missing-test-comment' && message.messageId === 'missingScenario'), '.test.ts 缺紧邻注释应报告');
+  assert.ok(result.messages.some(message => message.ruleId === 'atb/no-missing-test-comment' && message.messageId === 'missingElements'), '.test.ts 缺紧邻注释应报 missingElements');
+});
+
+/** 场景：referencesDir 自定义值随工厂透传到 TS 家族块，缺注释用例的文案路径跟随（REQ-20261215-005 SPEC-03）。
+ * 输入：工厂传入 referencesDir 'docs/atb-ts' 与无注释用例的 TS 测试文件。
+ * 预期：missingElements 文案含 docs/atb-ts/test-comments.md › 写在哪、写什么。 */
+test('invalid：真实 ESLint ts_测试文档路径跟随自定义值', async function test_invalid_真实_ESLint_ts_测试文档路径跟随自定义值() {
+  const eslint = f_eslint({ referencesDir: 'docs/atb-ts' });
+  const [result] = await eslint.lintText("import { test } from 'node:test';\ntest('无注释', function test_无注释(): void {});\n", { filePath: 'scripts/tests/export/no-comment.test.ts', warnIgnored: false });
+  const found = result.messages.find(message => message.ruleId === 'atb/no-missing-test-comment' && message.messageId === 'missingElements');
+  assert.ok(found, '.test.ts 缺紧邻注释应报 missingElements');
+  assert.ok(found.message.includes('见 docs/atb-ts/test-comments.md › 写在哪、写什么'), `TS 家族文案应跟随自定义路径，实际：${found.message}`);
 });
 
 /** 场景：no-skip-test-exectution 对 .test.ts 生效——skip 缩减执行照报。

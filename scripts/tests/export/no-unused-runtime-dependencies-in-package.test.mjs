@@ -25,7 +25,7 @@ async function f_lint(dir) {
   return messages;
 }
 
-/** 场景：dependencies 声明但包内无导入的死依赖报告；被导入的不报。 */
+/** 场景：dependencies 声明但包内无导入的死依赖报告；被导入的不报。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：死运行时依赖报告', async function test_invalid_死运行时依赖报告() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', dependencies: { 'used-pkg': '1.0.0', 'dead-pkg': '1.0.0' } }),
@@ -39,7 +39,7 @@ test('invalid：死运行时依赖报告', async function test_invalid_死运行
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：全消费放行；devDependencies 未导入不报（scripts/CLI 消费面，如实留白）。 */
+/** 场景：全消费放行；devDependencies 未导入不报（scripts/CLI 消费面，如实留白）。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：全消费与 devDependencies 留白', async function test_valid_全消费与_devDependencies_留白() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({
@@ -54,7 +54,7 @@ test('valid：全消费与 devDependencies 留白', async function test_valid_�
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：子路径导入归并到包名（used-pkg/sub.js 算 used-pkg 使用）。 */
+/** 场景：子路径导入归并到包名（used-pkg/sub.js 算 used-pkg 使用）。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：子路径导入归并包名', async function test_valid_子路径导入归并包名() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', dependencies: { 'used-pkg': '1.0.0' } }),
@@ -65,7 +65,7 @@ test('valid：子路径导入归并包名', async function test_valid_子路径�
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：node_modules 排除面——依赖包内部的导入不算本包使用。 */
+/** 场景：node_modules 排除面——依赖包内部的导入不算本包使用。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：node_modules 内导入不算使用', async function test_invalid_node_modules_内导入不算使用() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', dependencies: { 'dead-pkg': '1.0.0' } }),
@@ -78,7 +78,7 @@ test('invalid：node_modules 内导入不算使用', async function test_invalid
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：optionalDependencies 与 dependencies 同口径报告死声明。 */
+/** 场景：optionalDependencies 与 dependencies 同口径报告死声明。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：optionalDependencies 死声明报告', async function test_invalid_optionalDependencies_死声明报告() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', optionalDependencies: { 'dead-optional': '1.0.0' } }),

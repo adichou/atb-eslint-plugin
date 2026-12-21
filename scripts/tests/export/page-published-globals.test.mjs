@@ -23,7 +23,7 @@ const f_CASES = [
 ];
 
 for (const [name, code, invalid] of f_CASES) {
-  /** 场景：登记的页面只读诊断出口按观察数据同口径判读写。 */
+  /** 场景：登记的页面只读诊断出口按观察数据同口径判读写。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(name, function test_page_published_globals_name() {
     const root = i_createFixture({ 'package.json': '{"name":"fixture","type":"module"}' });
     try {

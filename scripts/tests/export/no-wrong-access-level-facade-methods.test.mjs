@@ -46,7 +46,7 @@ const f_CASES = [
 
 ];
 for (const entry of f_CASES) {
-  /** 场景：仅对真正流入公开门面的函数成员核对定义位置，协议对象与普通数据不扩大为公开面。 */
+  /** 场景：仅对真正流入公开门面的函数成员核对定义位置，协议对象与普通数据不扩大为公开面。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(entry.name, function test_公开方法定义位置() {
     const root = i_createFixture({
       'package.json': JSON.stringify({ name: 'fixture', type: 'module', ...(entry.manifest ?? { exports: './src/api.mjs' }) }),
@@ -62,7 +62,7 @@ for (const entry of f_CASES) {
   });
 }
 
-/** 场景：现有公共配置默认启用门面检查，消费方无需新增工厂参数或替换规则。 */
+/** 场景：现有公共配置默认启用门面检查，消费方无需新增工厂参数或替换规则。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('公共配置默认检测内部工厂公开方法', function test_公共配置默认检测内部工厂公开方法() {
   const root = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', type: 'module', exports: './scripts/lite-api.mjs' }),

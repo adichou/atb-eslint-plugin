@@ -11,7 +11,7 @@ import plugin from 'atb-eslint-plugin/plugin.mjs';
 
 const REAL_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 
-/** 场景：清单关键字段在位——包名是生态引用锚点，规则通配导出面是单规则导入通道。 */
+/** 场景：清单关键字段在位——包名是生态引用锚点，规则通配导出面是单规则导入通道。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：清单关键字段在位', function test_valid_清单关键字段在位() {
   fs.t_mock({ exclude: [REAL_ROOT] });
   try {
@@ -22,7 +22,7 @@ test('valid：清单关键字段在位', function test_valid_清单关键字段�
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：exports 面真实可加载——自引用导入插件入口，守护规则注册面完整。 */
+/** 场景：exports 面真实可加载——自引用导入插件入口，守护规则注册面完整。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：exports 面加载与规则注册', function test_valid_exports_面加载与规则注册() {
   fs.t_mock({ exclude: [REAL_ROOT] });
   try {

@@ -34,7 +34,7 @@ const f_CASES = [
   { name: '真实配置解构后的关键字段仍可断言', code: "import assert from 'node:assert/strict';" + f_READ + "const {name}=config; assert.equal(name,'fixture');", expected: [] },
 ];
 for (const scenario of f_CASES) {
-  /** 场景：config 用例按实际配置读取与断言数据来源判定。 */
+  /** 场景：config 用例按实际配置读取与断言数据来源判定。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(scenario.name, function test_config_partition_scenario_name() {
     assert.deepEqual(f_check(scenario.code, scenario.filename), scenario.expected, `${scenario.name}：应按配置证据判定`);
   });

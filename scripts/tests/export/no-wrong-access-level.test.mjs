@@ -167,9 +167,9 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
   invalid: [
     // 场景：测试默认导出不能绕过 i_/t_ 的导出级别要求。
     { name: '测试文件默认函数导出报告', filename: testFile, code: 'export default function run() {}\n', options, output: null,
-      errors: [{ messageId: 'testExportLevel', data: { name: 'default' }, type: 'ExportDefaultDeclaration' }] },
+      errors: [{ messageId: 'testExportLevel', data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 'default' }, type: 'ExportDefaultDeclaration' }] },
     { name: '测试文件默认对象导出报告', filename: testFile, code: 'export default {};\n', options, output: null,
-      errors: [{ messageId: 'testExportLevel', data: { name: 'default' }, type: 'ExportDefaultDeclaration' }] },
+      errors: [{ messageId: 'testExportLevel', data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 'default' }, type: 'ExportDefaultDeclaration' }] },
     // 场景：测试文件无前缀导出即公开接口，函数与数据两形态各报面名。
     {
       name: '测试文件无前缀函数导出报告',
@@ -177,7 +177,7 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       code: 'export function run() {}\n',
       options,
       output: null,
-      errors: [{ messageId: 'testExportLevel', data: { name: 'run' }, type: 'Identifier' }],
+      errors: [{ messageId: 'testExportLevel', data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 'run' }, type: 'Identifier' }],
     },
     {
       name: '测试文件无前缀数据导出报告',
@@ -185,7 +185,7 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       code: 'export const data = 1;\n',
       options,
       output: null,
-      errors: [{ messageId: 'testExportLevel', data: { name: 'data' }, type: 'Identifier' }],
+      errors: [{ messageId: 'testExportLevel', data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 'data' }, type: 'Identifier' }],
     },
     {
       name: '测试文件无前缀函数值导出报告',
@@ -193,7 +193,7 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       code: 'export const run = () => {};\n',
       options,
       output: null,
-      errors: [{ messageId: 'testExportLevel', data: { name: 'run' }, type: 'Identifier' }],
+      errors: [{ messageId: 'testExportLevel', data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 'run' }, type: 'Identifier' }],
     },
     // 场景：名单导出按面名报告，本地绑定已入导出面不再重复报 f_ 缺失。
     {
@@ -202,7 +202,7 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       code: 'function helper() {}\nexport { helper };\n',
       options,
       output: null,
-      errors: [{ messageId: 'testExportLevel', data: { name: 'helper' }, type: 'Identifier' }],
+      errors: [{ messageId: 'testExportLevel', data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 'helper' }, type: 'Identifier' }],
     },
     // 场景：别名导出报告面名（exported 名），不误报 t_ 本地名。
     {
@@ -211,7 +211,7 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       code: 'function t_helper() {}\nexport { t_helper as api };\n',
       options,
       output: null,
-      errors: [{ messageId: 'testExportLevel', data: { name: 'api' }, type: 'Identifier' }],
+      errors: [{ messageId: 'testExportLevel', data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 'api' }, type: 'Identifier' }],
     },
     // 场景：包内测试 helper 误用未登记的对外 t_ 导出应报告。
     {
@@ -220,7 +220,7 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       code: 'export const t_data = 1;\n',
       options,
       output: null,
-      errors: [{ messageId: 'publicExportOffFace', data: { name: 't_data', kind: ' t_' }, type: 'Identifier' }],
+      errors: [{ messageId: 'publicExportOffFace', data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 't_data', kind: ' t_' }, type: 'Identifier' }],
     },
     // 场景：re-export 的无前缀面名同样报告。
     {
@@ -229,7 +229,7 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       code: "export { thing } from '../dep.mjs';\n",
       options,
       output: null,
-      errors: [{ messageId: 'testExportLevel', data: { name: 'thing' }, type: 'Identifier' }],
+      errors: [{ messageId: 'testExportLevel', data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 'thing' }, type: 'Identifier' }],
     },
     // 场景：同一文件多个非 t_ 导出分别报告，不能只检出第一处。
     {
@@ -239,8 +239,8 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       options,
       output: null,
       errors: [
-        { messageId: 'testExportLevel', data: { name: 'run' }, type: 'Identifier' },
-        { messageId: 'testExportLevel', data: { name: 'data' }, type: 'Identifier' },
+        { messageId: 'testExportLevel', data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 'run' }, type: 'Identifier' },
+        { messageId: 'testExportLevel', data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 'data' }, type: 'Identifier' },
       ],
     },
     // 场景：f_ 分级回归——生产与测试文件的非导出函数同样要求 f_。
@@ -250,7 +250,7 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       code: 'function run() {}\n',
       options,
       output: null,
-      errors: [{ messageId: 'notFilePrivate', data: { name: 'run' }, type: 'Identifier' }],
+      errors: [{ messageId: 'notFilePrivate', data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 'run' }, type: 'Identifier' }],
     },
     {
       name: '测试文件非导出函数缺 f_ 报告',
@@ -258,7 +258,7 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       code: 'function run() {}\n',
       options,
       output: null,
-      errors: [{ messageId: 'notFilePrivate', data: { name: 'run' }, type: 'Identifier' }],
+      errors: [{ messageId: 'notFilePrivate', data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 'run' }, type: 'Identifier' }],
     },
     // 场景：非导出绑定不得携带 t_ 前缀（t_ 只属于导出面）。
     {
@@ -267,7 +267,7 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       code: 'const t_data = 1;\n',
       options,
       output: null,
-      errors: [{ messageId: 'wrongLocalLevel', data: { name: 't_data', prefix: 't' }, type: 'Identifier' }],
+      errors: [{ messageId: 'wrongLocalLevel', data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 't_data', prefix: 't' }, type: 'Identifier' }],
     },
     // ── 返回面相干 invalid：显式牌子与句柄受众不符即假牌子（读法 B：无前缀键不核）──
     // 场景：越狱形态——公开工厂把 t_ 方法藏进返回对象，声明侧即报（访问侧看不见返回值）。
@@ -279,7 +279,7 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       output: null,
       errors: [{
         messageId: 'returnLevelExceed',
-        data: { name: 't_reset', memberLevel: 't_', fnLevel: '公开' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 't_reset', memberLevel: 't_', fnLevel: '公开' },
         type: 'Identifier',
       }],
     },
@@ -292,7 +292,7 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       output: null,
       errors: [{
         messageId: 'returnLevelExceed',
-        data: { name: 't_probe', memberLevel: 't_', fnLevel: 'i_' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 't_probe', memberLevel: 't_', fnLevel: 'i_' },
         type: 'Identifier',
       }],
     },
@@ -305,7 +305,7 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       output: null,
       errors: [{
         messageId: 'returnLevelExceed',
-        data: { name: 'i_probe', memberLevel: 'i_', fnLevel: 't_' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 'i_probe', memberLevel: 'i_', fnLevel: 't_' },
         type: 'Identifier',
       }],
     },
@@ -318,7 +318,7 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       output: null,
       errors: [{
         messageId: 'returnLevelExceed',
-        data: { name: 'i_probe', memberLevel: 'i_', fnLevel: '公开' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 'i_probe', memberLevel: 'i_', fnLevel: '公开' },
         type: 'Identifier',
       }],
     },
@@ -331,7 +331,7 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       output: null,
       errors: [{
         messageId: 'returnLevelExceed',
-        data: { name: 't_x', memberLevel: 't_', fnLevel: '公开' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 't_x', memberLevel: 't_', fnLevel: '公开' },
         type: 'Identifier',
       }],
     },
@@ -344,7 +344,7 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       output: null,
       errors: [{
         messageId: 'returnLevelExceed',
-        data: { name: 't_secret', memberLevel: 't_', fnLevel: '公开' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 't_secret', memberLevel: 't_', fnLevel: '公开' },
         type: 'Identifier',
       }],
     },
@@ -357,7 +357,7 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       output: null,
       errors: [{
         messageId: 'returnLevelExceed',
-        data: { name: 't_x', memberLevel: 't_', fnLevel: 'f_' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 't_x', memberLevel: 't_', fnLevel: 'f_' },
         type: 'Identifier',
       }],
     },
@@ -370,8 +370,8 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       options,
       output: null,
       errors: [
-        { messageId: 'publicExportOffFace', data: { name: 'run', kind: ' 公开' }, type: 'Identifier' },
-        { messageId: 'publicExportOffFace', data: { name: 'data', kind: ' 公开' }, type: 'Identifier' },
+        { messageId: 'publicExportOffFace', data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 'run', kind: ' 公开' }, type: 'Identifier' },
+        { messageId: 'publicExportOffFace', data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 'data', kind: ' 公开' }, type: 'Identifier' },
       ],
     },
     // 场景：非入口面文件的 t_ 具名导出同样错位（t_ 受众在包外，包外只能 import 入口面文件）。
@@ -383,7 +383,7 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       output: null,
       errors: [{
         messageId: 'publicExportOffFace',
-        data: { name: 't_tool', kind: ' t_' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 't_tool', kind: ' t_' },
         type: 'Identifier',
       }],
     },
@@ -397,7 +397,7 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       output: null,
       errors: [{
         messageId: 'methodCommentConflict',
-        data: { name: 'f_run', found: '外部', expected: '私有', reason: '与方法名前缀不符，f_ 方法只能标注 私有' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 'f_run', found: '外部', expected: '私有', reason: '与方法名前缀不符，f_ 方法只能标注 私有' },
         type: 'Identifier',
       }],
     },
@@ -410,7 +410,7 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       output: null,
       errors: [{
         messageId: 'methodCommentConflict',
-        data: { name: 'run', found: '私有', expected: '内部／外部', reason: '无前缀方法已对外导出，不得标注私有/测试专用' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 'run', found: '私有', expected: '内部／外部', reason: '无前缀方法已对外导出，不得标注私有/测试专用' },
         type: 'Identifier',
       }],
     },
@@ -423,7 +423,7 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       output: null,
       errors: [{
         messageId: 'methodCommentConflict',
-        data: { name: 'i_reset', found: '测试专用', expected: '内部', reason: '与方法名前缀不符，i_ 方法只能标注 内部' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 'i_reset', found: '测试专用', expected: '内部', reason: '与方法名前缀不符，i_ 方法只能标注 内部' },
         type: 'Identifier',
       }],
     },
@@ -436,7 +436,7 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       output: null,
       errors: [{
         messageId: 'returnLevelExceed',
-        data: { name: 't_reset', memberLevel: 't_', fnLevel: '公开' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 't_reset', memberLevel: 't_', fnLevel: '公开' },
         type: 'Identifier',
       }],
     },
@@ -449,14 +449,14 @@ tester.run('no-wrong-access-level', wrongAccessLevel, {
       output: null,
       errors: [{
         messageId: 'returnLevelExceed',
-        data: { name: 't_x', memberLevel: 't_', fnLevel: '公开' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 四个级别',  name: 't_x', memberLevel: 't_', fnLevel: '公开' },
         type: 'Identifier',
       }],
     },
   ],
 });
 
-// 前提约束（fail-loud）：testDir 不支持绝对路径——传入即抛，防运行目录漂移静默失效。
+// 前提约束（fail-loud）：testDir 不支持绝对路径——传入即抛，防运行目录漂移静默失效。场景：no-wrong-access-level 绝对路径 testDir 抛错。输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。
 it('no-wrong-access-level 绝对路径 testDir 抛错', function test_no_wrong_access_level_绝对路径_testDir_抛错() {
   assert.throws(
     () => wrongAccessLevel.create({

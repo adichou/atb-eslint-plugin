@@ -58,7 +58,7 @@ const f_CASES = [
 ];
 
 for (const entry of f_CASES) {
-  /** 场景：入口声明决定是否可提供公开导出，内部接口和局部同名对象不获得额外权限。 */
+  /** 场景：入口声明决定是否可提供公开导出，内部接口和局部同名对象不获得额外权限。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(entry.name, function test_no_wrong_access_level_public_exports_entry_name() {
     const file = entry.file || 'src/internal.mjs';
     const root = i_createFixture({
@@ -85,7 +85,7 @@ for (const entry of f_CASES) {
   });
 }
 
-/** 场景：公共工厂继续使用原规则身份，未登记 default 出口默认被拒绝。 */
+/** 场景：公共工厂继续使用原规则身份，未登记 default 出口默认被拒绝。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('公共工厂默认启用原规则的公开出口检查', function test_公共工厂默认启用原规则的公开出口检查() {
   const root = i_createFixture({ 'package.json': '{"name":"fixture","type":"module"}' });
   try {

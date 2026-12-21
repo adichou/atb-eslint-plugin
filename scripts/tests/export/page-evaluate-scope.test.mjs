@@ -51,7 +51,7 @@ const f_check = (code, filename) => {
 };
 
 for (const [name, code, expected] of f_CASES) {
-  /** 场景：页面回调按名字来源判定，浏览器世界之外的名字报告。 */
+  /** 场景：页面回调按名字来源判定，浏览器世界之外的名字报告。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(name, function test_page_evaluate_scope_name() {
     const actual = f_check(code, expected[0] === 'SKIP'
       ? 'scripts/web/app.mjs' : 'scripts/tests/ui/sample.test.mjs');

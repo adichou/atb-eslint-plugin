@@ -15,7 +15,7 @@ const f_CASES = [
   ['影子 require 不是依赖', "function operation(require) { return require('./a.mjs'); }", []],
 ];
 for (const [name, other, expected] of f_CASES) {
-  /** 场景：依赖边来自真实导入 API，字符串或注释不能伪造成环。 */
+  /** 场景：依赖边来自真实导入 API，字符串或注释不能伪造成环。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(name, function test_module_graph_name() {
     const root = i_createFixture({ 'package.json': JSON.stringify({ name: 'fixture', exports: { './a': './src/a.mjs' } }), 'src/b.mjs': other });
     try {

@@ -32,7 +32,7 @@ const f_ENTRY = 'export function create() {\n  return 1;\n}\n\nexport default {\
 // 覆盖样本：用例内实际调用 create 与 build（默认导出对象方法）。
 const f_COVER = "import { test } from 'node:test';\nimport entry, { create } from '../../../lib/entry.mjs';\n\ntest('create 与 build 均被调用', function testCallsCreateAndBuild() {\n  create();\n  entry.build();\n});\n";
 
-/** 场景：显式入口的两个公开方法（命名函数 + 默认导出对象方法）均有实际调用，放行。 */
+/** 场景：显式入口的两个公开方法（命名函数 + 默认导出对象方法）均有实际调用，放行。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：显式入口全部公开方法有用例放行', function test_valid_显式入口全部公开方法有用例放行() {
   const dir = i_createFixture({
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
@@ -45,7 +45,7 @@ test('valid：显式入口全部公开方法有用例放行', function test_vali
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：通配入口逐文件枚举，每个具体入口的方法各有约定命名用例，放行。 */
+/** 场景：通配入口逐文件枚举，每个具体入口的方法各有约定命名用例，放行。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：通配入口逐文件覆盖放行', function test_valid_通配入口逐文件覆盖放行() {
   const rule = 'export default {\n  meta: {},\n  create() {\n    return {};\n  },\n};\n';
   const cover = (name) => `import { test } from 'node:test';\nimport ${name} from '../../../src/rules/${name}.mjs';\n\ntest('${name} create 被调用', function testCalls${name}Create() {\n  ${name}.create();\n});\n`;
@@ -62,7 +62,7 @@ test('valid：通配入口逐文件覆盖放行', function test_valid_通配入�
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：同一入口只测了一个方法——另一个方法的缺失要单独指出（入口子路径 + 方法名）。 */
+/** 场景：同一入口只测了一个方法——另一个方法的缺失要单独指出（入口子路径 + 方法名）。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：部分方法有用例报告其余方法', function test_invalid_部分方法有用例报告其余方法() {
   const dir = i_createFixture({
     'package.json': f_manifest({ '.': './lib/entry.mjs', './extra.mjs': './lib/extra.mjs' }),
@@ -81,7 +81,7 @@ test('invalid：部分方法有用例报告其余方法', function test_invalid_
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：通配入口的具体文件新增公开方法后，未调用的方法要按具体子路径指出。 */
+/** 场景：通配入口的具体文件新增公开方法后，未调用的方法要按具体子路径指出。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：通配入口新增方法缺用例报告', function test_invalid_通配入口新增方法缺用例报告() {
   const dir = i_createFixture({
     'package.json': f_manifest({ './rules/*.mjs': './src/rules/*.mjs' }),
@@ -98,7 +98,7 @@ test('invalid：通配入口新增方法缺用例报告', function test_invalid_
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：仅导入未调用——导入绑定只做存在性读取，不算调用证据。 */
+/** 场景：仅导入未调用——导入绑定只做存在性读取，不算调用证据。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：仅导入未调用报告', function test_invalid_仅导入未调用报告() {
   const dir = i_createFixture({
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
@@ -114,7 +114,7 @@ test('invalid：仅导入未调用报告', function test_invalid_仅导入未调
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：只读成员、注释提及与清单路径断言都不算调用证据。 */
+/** 场景：只读成员、注释提及与清单路径断言都不算调用证据。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：读成员与提及与清单断言不算', function test_invalid_读成员与提及与清单断言不算() {
   const dir = i_createFixture({
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
@@ -131,7 +131,7 @@ test('invalid：读成员与提及与清单断言不算', function test_invalid_
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：经用例实际调用的辅助函数间接调用方法，算有效证据（同文件与跨文件 helper）。 */
+/** 场景：经用例实际调用的辅助函数间接调用方法，算有效证据（同文件与跨文件 helper）。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：经实际调用的辅助函数间接调用放行', function test_valid_经实际调用的辅助函数间接调用放行() {
   const dir = i_createFixture({
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
@@ -145,7 +145,7 @@ test('valid：经实际调用的辅助函数间接调用放行', function test_v
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：重导出与条件导出、CJS 入口均能识别成员并采纳约定命名用例。 */
+/** 场景：重导出与条件导出、CJS 入口均能识别成员并采纳约定命名用例。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：重导出与条件导出与 CJS 入口放行', function test_valid_重导出与条件导出与_CJS_入口放行() {
   const dir = i_createFixture({
     'package.json': f_manifest({ './index.mjs': { node: './lib/main.mjs', default: './lib/main.mjs' }, './legacy.cjs': './lib/legacy.cjs' }),
@@ -161,7 +161,7 @@ test('valid：重导出与条件导出与 CJS 入口放行', function test_valid
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：公开类的静态可识别方法逐一要求覆盖——只测实例方法时报告缺失的静态方法。 */
+/** 场景：公开类的静态可识别方法逐一要求覆盖——只测实例方法时报告缺失的静态方法。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：公开类方法部分覆盖报告', function test_invalid_公开类方法部分覆盖报告() {
   const dir = i_createFixture({
     'package.json': f_manifest({ './widget.mjs': './lib/widget.mjs' }),
@@ -177,7 +177,7 @@ test('invalid：公开类方法部分覆盖报告', function test_invalid_公开
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：用例放错分区（bin 目录）不算覆盖，仍按缺失报告。 */
+/** 场景：用例放错分区（bin 目录）不算覆盖，仍按缺失报告。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：用例放错分区不算', function test_invalid_用例放错分区不算() {
   const dir = i_createFixture({
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
@@ -193,7 +193,7 @@ test('invalid：用例放错分区不算', function test_invalid_用例放错分
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：同一入口按不同后缀拆分多个文件可联合覆盖。 */
+/** 场景：同一入口按不同后缀拆分多个文件可联合覆盖。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：同一入口按后缀拆分联合覆盖放行', function test_valid_同一入口按后缀拆分联合覆盖放行() {
   const dir = i_createFixture({
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
@@ -207,7 +207,7 @@ test('valid：同一入口按后缀拆分联合覆盖放行', function test_vali
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：文件名未按对应入口命名时不计入覆盖。 */
+/** 场景：文件名未按对应入口命名时不计入覆盖。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：文件名未按入口命名不算', function test_invalid_文件名未按入口命名不算() {
   const dir = i_createFixture({
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
@@ -222,7 +222,7 @@ test('invalid：文件名未按入口命名不算', function test_invalid_文件
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：缺少后缀的命名（entry-tests.mjs）不符合约定，不计入覆盖。 */
+/** 场景：缺少后缀的命名（entry-tests.mjs）不符合约定，不计入覆盖。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：缺后缀命名不算', function test_invalid_缺后缀命名不算() {
   const dir = i_createFixture({
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
@@ -237,7 +237,7 @@ test('invalid：缺后缀命名不算', function test_invalid_缺后缀命名不
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：export 分区内深层子目录的约定命名文件可定位（递归口径）。 */
+/** 场景：export 分区内深层子目录的约定命名文件可定位（递归口径）。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：export 分区内深层定位放行', function test_valid_export_分区内深层定位放行() {
   const dir = i_createFixture({
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
@@ -250,7 +250,7 @@ test('valid：export 分区内深层定位放行', function test_valid_export_�
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：入口目标文件不存在——给出可定位的提示而非静默放过。 */
+/** 场景：入口目标文件不存在——给出可定位的提示而非静默放过。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：入口目标缺失提示', function test_invalid_入口目标缺失提示() {
   const dir = i_createFixture({
     'package.json': f_manifest({ './gone.mjs': './lib/gone.mjs' }),
@@ -264,7 +264,7 @@ test('invalid：入口目标缺失提示', function test_invalid_入口目标缺
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：默认导出对象含未知展开——给出可定位的成员识别提示，已识别成员仍照常要求。 */
+/** 场景：默认导出对象含未知展开——给出可定位的成员识别提示，已识别成员仍照常要求。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：未知展开成员提示', function test_invalid_未知展开成员提示() {
   const dir = i_createFixture({
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
@@ -280,7 +280,7 @@ test('invalid：未知展开成员提示', function test_invalid_未知展开成
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：入口经 export * 再导出无法枚举成员——给出可定位提示。 */
+/** 场景：入口经 export * 再导出无法枚举成员——给出可定位提示。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：export 星号再导出提示', function test_invalid_export_星号再导出提示() {
   const dir = i_createFixture({
     'package.json': f_manifest({ './main.mjs': './lib/main.mjs' }),
@@ -296,7 +296,7 @@ test('invalid：export 星号再导出提示', function test_invalid_export_星�
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：绝对路径 testDir 传入即抛（家族 fail-loud 口径）。 */
+/** 场景：绝对路径 testDir 传入即抛（家族 fail-loud 口径）。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：绝对路径 testDir 抛错', function test_invalid_绝对路径_testDir_抛错() {
   const dir = i_createFixture({
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
@@ -307,7 +307,7 @@ test('invalid：绝对路径 testDir 抛错', function test_invalid_绝对路径
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：绝对路径 packageJsonPath 传入即抛（家族 fail-loud 口径）。 */
+/** 场景：绝对路径 packageJsonPath 传入即抛（家族 fail-loud 口径）。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：绝对路径 packageJsonPath 抛错', function test_invalid_绝对路径_packageJsonPath_抛错() {
   const dir = i_createFixture({
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
@@ -318,7 +318,7 @@ test('invalid：绝对路径 packageJsonPath 抛错', function test_invalid_绝�
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：锚点外文件不受检（规则只挂在包根 eslint.config.mjs 上）。 */
+/** 场景：锚点外文件不受检（规则只挂在包根 eslint.config.mjs 上）。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：锚点外文件不受检', function test_valid_锚点外文件不受检() {
   const dir = i_createFixture({
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),

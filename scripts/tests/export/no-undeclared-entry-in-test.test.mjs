@@ -44,7 +44,7 @@ async function f_verify(dir, relFile, options = {}) {
 
 const UI = { uiTest: { startup: 'src/cli.mjs serve' } };
 
-/** 场景：bin 分区——驱动 bin 声明块目标放行；testDir 内基建互驱放行。 */
+/** 场景：bin 分区——驱动 bin 声明块目标放行；testDir 内基建互驱放行。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：bin 分区 bin 目标与基建互驱放行', async function test_valid_bin_分区_bin_目标与基建互驱放行() {
   const dir = f_fixture({
     'scripts/tests/bin/cmd.test.mjs': "import cp from 'node:child_process';\nconst c1 = cp.spawn('node', ['src/cli.mjs', 'serve']);\nconst c2 = cp.spawn('node', ['scripts/tests/helper.mjs']);\nexport const t_x = [c1, c2];\n",
@@ -54,7 +54,7 @@ test('valid：bin 分区 bin 目标与基建互驱放行', async function test_v
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：bin 分区——驱动非 bin 声明的实现文件报告。 */
+/** 场景：bin 分区——驱动非 bin 声明的实现文件报告。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：bin 分区非 bin 目标报告', async function test_invalid_bin_分区非_bin_目标报告() {
   const dir = f_fixture({
     'scripts/tests/bin/cmd.test.mjs': "import cp from 'node:child_process'; const c = cp.spawn('node', ['src/internal.mjs']);\nexport const t_x = c;\n",
@@ -67,7 +67,7 @@ test('invalid：bin 分区非 bin 目标报告', async function test_invalid_bin
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：export 分区——import 声明面文件放行；testDir 基建互导与裸包放行。 */
+/** 场景：export 分区——import 声明面文件放行；testDir 基建互导与裸包放行。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：export 分区面内与互导放行', async function test_valid_export_分区面内与互导放行() {
   const dir = f_fixture({
     'scripts/tests/export/api.test.mjs': "import { api } from '../../../src/api.mjs';\nimport { t_helper } from '../helper.mjs';\nimport path from 'node:path';\nexport const t_x = [api, t_helper, path];\n",
@@ -77,7 +77,7 @@ test('valid：export 分区面内与互导放行', async function test_valid_exp
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：export 分区——import 面外生产文件报告（声明面外无入口可测）。 */
+/** 场景：export 分区——import 面外生产文件报告（声明面外无入口可测）。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：export 分区面外 import 报告', async function test_invalid_export_分区面外_import_报告() {
   const dir = f_fixture({
     'scripts/tests/export/api.test.mjs': "import { i_hidden } from '../../../src/internal.mjs';\nexport const t_x = i_hidden;\n",
@@ -90,7 +90,7 @@ test('invalid：export 分区面外 import 报告', async function test_invalid_
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：ui 分区——驱动以 startup 声明（入口文件 + 参数）为前缀放行；不符报告。 */
+/** 场景：ui 分区——驱动以 startup 声明（入口文件 + 参数）为前缀放行；不符报告。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('ui 分区驱动匹配', async function test_ui_分区驱动匹配() {
   const dir = f_fixture({
     'scripts/tests/ui/page-ok.test.mjs': "import cp from 'node:child_process'; import { chromium } from 'playwright'; const c = cp.spawn('node', ['src/cli.mjs', 'serve']); const browser = await chromium.launch(); const page = await browser.newPage(); await page.goto('http://127.0.0.1:8888/');\nexport const t_x = c;\n",
@@ -104,7 +104,7 @@ test('ui 分区驱动匹配', async function test_ui_分区驱动匹配() {
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：分区外兜底——不在 bin/export/ui 的测试文件报告；基建文件不受分区约束。 */
+/** 场景：分区外兜底——不在 bin/export/ui 的测试文件报告；基建文件不受分区约束。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('分区外与基建豁免', async function test_分区外与基建豁免() {
   const dir = f_fixture({
     'scripts/tests/tasks/legacy.test.mjs': 'export const t_x = 1;\n',
@@ -118,7 +118,7 @@ test('分区外与基建豁免', async function test_分区外与基建豁免() 
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：uiTest 自洽——启用但缺 startup 报配置错；startup 入口不在 bin 声明块报告。 */
+/** 场景：uiTest 自洽——启用但缺 startup 报配置错；startup 入口不在 bin 声明块报告。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('uiTest 自洽校验', async function test_uiTest_自洽校验() {
   const dir = f_fixture({
     'scripts/tests/bin/cmd.test.mjs': 'export const t_x = 1;\n',
@@ -133,7 +133,7 @@ test('uiTest 自洽校验', async function test_uiTest_自洽校验() {
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：uiTest.enabled=false——ui 分区不设区，ui/ 下测试按分区外报告。 */
+/** 场景：uiTest.enabled=false——ui 分区不设区，ui/ 下测试按分区外报告。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('uiTest 关闭时 ui 分区不设', async function test_uiTest_关闭时_ui_分区不设() {
   const dir = f_fixture({
     'scripts/tests/ui/page.test.mjs': 'export const t_x = 1;\n',
@@ -145,7 +145,7 @@ test('uiTest 关闭时 ui 分区不设', async function test_uiTest_关闭时_ui
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：省略、显式 null 和 enabled=false 均关闭 UI 分区，错误类型仍由参数校验拒绝。 */
+/** 场景：省略、显式 null 和 enabled=false 均关闭 UI 分区，错误类型仍由参数校验拒绝。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('uiTest 空值与关闭配置保持相同行为', async function test_uiTest_空值与关闭配置保持相同行为() {
   const dir = f_fixture({ 'scripts/tests/ui/page.test.mjs': '' });
   try {
@@ -159,7 +159,7 @@ test('uiTest 空值与关闭配置保持相同行为', async function test_uiTes
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：spawn 目标静态不可解析——fail-loud 报告（防盲区绕行）。 */
+/** 场景：spawn 目标静态不可解析——fail-loud 报告（防盲区绕行）。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：驱动目标不可解析报告', async function test_invalid_驱动目标不可解析报告() {
   const dir = f_fixture({
     'scripts/tests/bin/cmd.test.mjs': "import cp from 'node:child_process'; const target = chooseTarget();\nconst c = cp.spawn('node', target);\nexport const t_x = c;\n",
@@ -172,7 +172,8 @@ test('invalid：驱动目标不可解析报告', async function test_invalid_驱
 });
 
 /** 场景：跨分区误放——export 分区出现 spawn 驱动即报（batch-receipt 事故回归：
- * spawnSync 驱动 atb CLI 被误分到 export，规则因 export 分区不查 spawn 而漏报）。 */
+ * spawnSync 驱动 atb CLI 被误分到 export，规则因 export 分区不查 spawn 而漏报）。
+ 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：export 分区出现 spawn 驱动报告', async function test_invalid_export_分区出现_spawn_驱动报告() {
   const dir = f_fixture({
     'scripts/tests/export/api.test.mjs': "import liteChildProcess from 'litenvi-node/lite-child_process.mjs'; const r = liteChildProcess.spawnSync('node', [f_ATB, 'batch', 'next']);\nexport const t_x = r;\n",
@@ -202,7 +203,7 @@ const f_HOST_HELPER = (method, field, extra = '') => [
 ].join('\n');
 const f_HOST_TEST = "import { t_run } from '../lib/host.mjs';\nawait t_run(['list']);\n";
 
-/** 场景：bin 分区——helper 经 lite-ai-agent 宿主实例的 Bash 工具执行 bin 命令名，命令串首个命令词静态可读，放行。 */
+/** 场景：bin 分区——helper 经 lite-ai-agent 宿主实例的 Bash 工具执行 bin 命令名，命令串首个命令词静态可读，放行。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：bin 分区经宿主 Bash 工具执行 bin 命令放行', async function test_valid_bin_分区经宿主_Bash_工具执行_bin_命令放行() {
   const dir = f_fixture({ 'scripts/tests/lib/host.mjs': f_HOST_HELPER('Bash', 'command'), 'scripts/tests/bin/host.test.mjs': f_HOST_TEST });
   try {
@@ -210,7 +211,7 @@ test('valid：bin 分区经宿主 Bash 工具执行 bin 命令放行', async fun
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：bin 分区——Codex 宿主的 exec_command 工具，命令串在入参 cmd，同样计入入口。 */
+/** 场景：bin 分区——Codex 宿主的 exec_command 工具，命令串在入参 cmd，同样计入入口。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：bin 分区经宿主 exec_command 工具执行 bin 命令放行', async function test_valid_bin_分区经宿主_exec_command_工具执行_bin_命令放行() {
   const dir = f_fixture({ 'scripts/tests/lib/host.mjs': f_HOST_HELPER('exec_command', 'cmd', ", workdir: '/tmp'"), 'scripts/tests/bin/host.test.mjs': f_HOST_TEST });
   try {
@@ -219,7 +220,8 @@ test('valid：bin 分区经宿主 exec_command 工具执行 bin 命令放行', a
 });
 
 /** 场景：bin 分区——宿主终端工具执行非 bin 命令也算入口：命令串是被测输入（例如验证钩子拦截裸 git commit），
- * 入口是「宿主工具调用 → 钩子」这条路径，不要求命令是 bin 声明的命令。 */
+ * 入口是「宿主工具调用 → 钩子」这条路径，不要求命令是 bin 声明的命令。
+ 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：宿主终端工具执行非 bin 命令也计入入口', async function test_valid_宿主终端工具执行非_bin_命令也计入入口() {
   const offBin = f_fixture({
     'scripts/tests/lib/host.mjs': f_HOST_HELPER('Bash', 'command').replace('fixture-cli ${args.join(" ")}', 'node src/internal.mjs ${args.join(" ")}'),
@@ -239,7 +241,8 @@ test('valid：宿主终端工具执行非 bin 命令也计入入口', async func
 
 /** 场景：helper 里的模块顶层无参函数被很多处调用——只应分析一次，不因调用方参数不同而重复消耗预算。
  * 夹具：测试文件 400 处以不同参数调用 t_run，t_run 调用模块顶层的无参函数 f_leaf，f_leaf 函数体很长。
- * 若按调用方环境各建一份闭包，400 次重走 f_leaf 会超出静态分析预算并报错。 */
+ * 若按调用方环境各建一份闭包，400 次重走 f_leaf 会超出静态分析预算并报错。
+ 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：模块顶层无参函数多处调用不重复消耗预算', async function test_valid_模块顶层无参函数多处调用不重复消耗预算() {
   const heavy = [
     "import cp from 'node:child_process';",
@@ -259,7 +262,8 @@ test('valid：模块顶层无参函数多处调用不重复消耗预算', async 
 });
 
 /** 场景：bin 分区——宿主终端工具的命令串来自参数、静态读不出。命令串是被测输入而不是入口证据，
- * bin 分区只要确认是经宿主实例发起就算入口，不再按「缺少入口」报告。 */
+ * bin 分区只要确认是经宿主实例发起就算入口，不再按「缺少入口」报告。
+ 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：宿主终端工具命令串不可静态解析时仍计入入口', async function test_valid_宿主终端工具命令串不可静态解析时仍计入入口() {
   const dir = f_fixture({
     'scripts/tests/lib/host.mjs': f_HOST_HELPER('Bash', 'command').replace('`fixture-cli ${args.join(" ")}`', 'args[0]'),
@@ -274,7 +278,7 @@ test('valid：宿主终端工具命令串不可静态解析时仍计入入口', 
 // 夹具：helper 经 lite-ai-agent 的 initAdapter 取得宿主实例，再调用实例上的文件工具（入参是路径，没有命令串）。
 const f_HOST_FILE_HELPER = method => f_HOST_HELPER(method, 'file_path').replace('`fixture-cli ${args.join(" ")}`', "'/tmp/a.txt'");
 
-/** 场景：bin 分区——调用链里有 initAdapter，并调用宿主实例的 Write / Read / Edit / apply_patch，计入入口。 */
+/** 场景：bin 分区——调用链里有 initAdapter，并调用宿主实例的 Write / Read / Edit / apply_patch，计入入口。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：bin 分区经宿主实例的文件工具计入入口', async function test_valid_bin_分区经宿主实例的文件工具计入入口() {
   for (const method of ['Write', 'Read', 'Edit', 'apply_patch']) {
     const dir = f_fixture({ 'scripts/tests/lib/host.mjs': f_HOST_FILE_HELPER(method), 'scripts/tests/bin/host.test.mjs': f_HOST_TEST });
@@ -284,7 +288,7 @@ test('valid：bin 分区经宿主实例的文件工具计入入口', async funct
   }
 });
 
-/** 场景：bin 分区——同名工具出自 lite-ai-agent，但调用链里没有 initAdapter，不能证明是宿主实例上的调用，按缺少入口报告。 */
+/** 场景：bin 分区——同名工具出自 lite-ai-agent，但调用链里没有 initAdapter，不能证明是宿主实例上的调用，按缺少入口报告。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：调用链没有 initAdapter 时宿主工具不计入入口', async function test_invalid_调用链没有_initAdapter_时宿主工具不计入入口() {
   for (const helper of [f_HOST_FILE_HELPER('Write'), f_HOST_HELPER('Bash', 'command')]) {
     const dir = f_fixture({
@@ -313,7 +317,8 @@ const f_HOST_IDLE_HELPER = [
 ].join('\n');
 
 /** 场景：bin 分区——调用链里有 initAdapter，但只是创建了宿主实例，没有调用实例上的任何工具；
- * 创建实例本身不构成入口证据（例如用例创建 mock Agent 后只做别的事），按缺少入口报告。 */
+ * 创建实例本身不构成入口证据（例如用例创建 mock Agent 后只做别的事），按缺少入口报告。
+ 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：只有 initAdapter 而没有工具调用不计入入口', async function test_invalid_只有_initAdapter_而没有工具调用不计入入口() {
   const dir = f_fixture({ 'scripts/tests/lib/host.mjs': f_HOST_IDLE_HELPER, 'scripts/tests/bin/host.test.mjs': f_HOST_TEST });
   try {
@@ -324,7 +329,8 @@ test('invalid：只有 initAdapter 而没有工具调用不计入入口', async 
 });
 
 /** 场景：bin 分区——经子进程执行 `npm pack`（打交付包）或 `npm install` 及其别名 `i` / `add`（安装交付包）后检查结果的用例：
- * 交付与安装由外部工具完成，本产品不提供对应入口，执行了这类命令就算走过入口。spawnSync、execFile、spawn 三种驱动都认。 */
+ * 交付与安装由外部工具完成，本产品不提供对应入口，执行了这类命令就算走过入口。spawnSync、execFile、spawn 三种驱动都认。
+ 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：bin 分区执行 npm pack / npm install 计入入口', async function test_valid_bin_分区执行_npm_pack_或_install_计入入口() {
   for (const drive of [
     "cp.spawnSync('npm', ['pack', '--json', '--pack-destination', '/mock/out']);",
@@ -343,7 +349,7 @@ test('valid：bin 分区执行 npm pack / npm install 计入入口', async funct
   }
 });
 
-/** 场景：bin 分区——包管理器的其他子命令不是交付（run / test 等），不提供入口证据。 */
+/** 场景：bin 分区——包管理器的其他子命令不是交付（run / test 等），不提供入口证据。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：npm 的非交付子命令不计入入口', async function test_invalid_npm_的非交付子命令不计入入口() {
   for (const subcommand of ['run build', 'test', 'publish']) {
     const dir = f_fixture({
@@ -372,7 +378,8 @@ const f_HOST_GETTER_HELPER = [
 const f_HOST_GETTER_TEST = "import { t_agent } from '../lib/host.mjs';\nconst agent = t_agent();\nconst first = await agent.adapter.exec_command({ cmd: 'node -e \"setTimeout(() => {}, 5000)\"', yield_time_ms: 10 });\nawait agent.adapter.write_stdin({ session_id: first.session_id, chars: '\\u0003' });\n";
 
 /** 场景：bin 分区——宿主终端工具的命令串含 shell 控制符（如箭头函数的 =>、&&、|），静态切不出命令词。
- * 命令串是被测输入而不是入口证据，只要是经宿主实例发起就算入口，不因控制符放弃记录。 */
+ * 命令串是被测输入而不是入口证据，只要是经宿主实例发起就算入口，不因控制符放弃记录。
+ 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：宿主终端工具命令含 shell 控制符仍计入入口', async function test_valid_宿主终端工具命令含_shell_控制符仍计入入口() {
   for (const command of ['node -e "setTimeout(() => {}, 5000)"', 'echo a && echo b', 'cat x | grep y', 'echo a; echo b']) {
     const dir = f_fixture({
@@ -386,7 +393,8 @@ test('valid：宿主终端工具命令含 shell 控制符仍计入入口', async
 });
 
 /** 场景：bin 分区——宿主实例经对象上的取值器取得（get adapter() { return f_host(); }），测试直接调用 agent.adapter 上的工具。
- * 取值器的值应按其返回值求值，这样调用链能追到 initAdapter。 */
+ * 取值器的值应按其返回值求值，这样调用链能追到 initAdapter。
+ 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：经取值器取得的宿主实例上的工具调用计入入口', async function test_valid_经取值器取得的宿主实例上的工具调用计入入口() {
   const dir = f_fixture({ 'scripts/tests/lib/host.mjs': f_HOST_GETTER_HELPER, 'scripts/tests/bin/host.test.mjs': f_HOST_GETTER_TEST });
   try {
@@ -394,7 +402,7 @@ test('valid：经取值器取得的宿主实例上的工具调用计入入口', 
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：ui 分区——宿主终端命令含 shell 控制符时没有可匹配的启动命令，仍按缺少启动调用报告，不被宿主判定带过。 */
+/** 场景：ui 分区——宿主终端命令含 shell 控制符时没有可匹配的启动命令，仍按缺少启动调用报告，不被宿主判定带过。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：ui 分区宿主终端命令含控制符不计入启动', async function test_invalid_ui_分区宿主终端命令含控制符不计入启动() {
   const dir = f_fixture({
     'scripts/tests/lib/host.mjs': f_HOST_HELPER('Bash', 'command').replace(/\{ command:.*\}/, "{ command: 'node src/cli.mjs serve && echo ok' }"),
@@ -408,7 +416,8 @@ test('invalid：ui 分区宿主终端命令含控制符不计入启动', async f
 });
 
 /** 场景：ui 分区——用例经动态 import 取得本地 helper，再由 helper 启动服务并访问首页。
- * 说明符是静态字符串时，动态 import 应解析成模块命名空间，调用链能追进 helper。 */
+ * 说明符是静态字符串时，动态 import 应解析成模块命名空间，调用链能追进 helper。
+ 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：ui 分区经动态 import 的本地 helper 启动并导航放行', async function test_valid_ui_分区经动态_import_的本地_helper_启动并导航放行() {
   const dir = f_fixture({
     'scripts/tests/lib/page.mjs': "import cp from 'node:child_process';\nimport { chromium } from 'playwright';\nexport async function t_open() {\n  const c = cp.spawn('node', ['src/cli.mjs', 'serve']);\n  const browser = await chromium.launch();\n  const page = await browser.newPage();\n  await page.goto('http://127.0.0.1:8888/');\n  return { c, page };\n}\n",
@@ -427,7 +436,8 @@ test('valid：ui 分区经动态 import 的本地 helper 启动并导航放行',
 });
 
 /** 场景：ui 分区——某条用例既没启动服务也没有任何页面调用时，报告应落在这条用例的声明行，
- * 带上行号便于定位，而不是落在整个文件的根节点。 */
+ * 带上行号便于定位，而不是落在整个文件的根节点。
+ 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：缺少启动调用时报告定位到用例声明行', async function test_invalid_缺少启动调用时报告定位到用例声明行() {
   const dir = f_fixture({
     'scripts/tests/ui/idle.test.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\ntest('只做断言没有启动服务', async function test_只做断言没有启动服务() {\n  assert.equal(1, 1);\n});\n",
@@ -444,7 +454,7 @@ test('invalid：缺少启动调用时报告定位到用例声明行', async func
 // 夹具：技能文件 skills/<name>/SKILL.md；守护用例 scripts/tests/config/<name>.test.mjs 真实读取并对原文断言。
 const f_SKILL_GUARD = "import assert from 'node:assert/strict';\nimport fs from 'node:fs';\nconst skill = fs.readFileSync(new URL('../../../skills/litenvi-dev/SKILL.md', import.meta.url), 'utf8');\nassert.match(skill, /code-ref-js/);\n";
 
-/** 场景：config 分区——启用 skillsDir 后，按技能目录名命名的守护用例读取该技能文件并断言原文，放行。 */
+/** 场景：config 分区——启用 skillsDir 后，按技能目录名命名的守护用例读取该技能文件并断言原文，放行。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：config 分区的技能守护用例读取 SKILL.md 并断言放行', async function test_valid_config_分区的技能守护用例读取_SKILL_md_并断言放行() {
   const dir = f_fixture({
     'skills/litenvi-dev/SKILL.md': '# 开发技能\n登记用例用 code-ref-js 引用块。\n',
@@ -455,7 +465,7 @@ test('valid：config 分区的技能守护用例读取 SKILL.md 并断言放行'
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：config 分区——未启用 skillsDir 时技能文件不是登记配置，同名用例按「只能测试已登记配置」报告。 */
+/** 场景：config 分区——未启用 skillsDir 时技能文件不是登记配置，同名用例按「只能测试已登记配置」报告。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：未启用 skillsDir 时技能守护用例报告', async function test_invalid_未启用_skillsDir_时技能守护用例报告() {
   const dir = f_fixture({
     'skills/litenvi-dev/SKILL.md': '# 开发技能\n',
@@ -468,7 +478,7 @@ test('invalid：未启用 skillsDir 时技能守护用例报告', async function
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：config 分区——技能守护用例只读取不断言，仍按缺字段断言报告（对原文的断言是必须的）。 */
+/** 场景：config 分区——技能守护用例只读取不断言，仍按缺字段断言报告（对原文的断言是必须的）。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：技能守护用例只读不断言报告', async function test_invalid_技能守护用例只读不断言报告() {
   const dir = f_fixture({
     'skills/litenvi-dev/SKILL.md': '# 开发技能\n',
@@ -481,7 +491,7 @@ test('invalid：技能守护用例只读不断言报告', async function test_in
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：bin 分区——同名方法出自其他模块，不是 lite-ai-agent 宿主实例，不计入入口。 */
+/** 场景：bin 分区——同名方法出自其他模块，不是 lite-ai-agent 宿主实例，不计入入口。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：非宿主来源的同名方法不计入入口', async function test_invalid_非宿主来源的同名方法不计入入口() {
   const dir = f_fixture({
     'scripts/tests/lib/host.mjs': f_HOST_HELPER('Bash', 'command').replace("'litenvi-node/lite-ai-agent.mjs'", "'other-package/tools.mjs'").replace('initAdapter', 'createTools'),

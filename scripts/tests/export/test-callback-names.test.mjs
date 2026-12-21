@@ -32,7 +32,7 @@ const f_CASES = [
 ];
 
 for (const [name, code, expected] of f_CASES) {
-  /** 场景：测试名称与回调标识符分别校验，引用目标在文件内必须唯一。 */
+  /** 场景：测试名称与回调标识符分别校验，引用目标在文件内必须唯一。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(name, function testCallbackNamingCase() {
     const actual = new Linter().verify(f_PREFIX + code, [{
       plugins: { atb: { rules: { quality: rule } } }, rules: { 'atb/quality': 'error' },

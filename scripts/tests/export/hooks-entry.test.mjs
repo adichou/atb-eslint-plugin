@@ -88,13 +88,13 @@ const f_CASES = [
 ];
 
 for (const scenario of f_CASES) {
-  /** 场景：按实际 hook 声明检查 bin 命令调用或配置守护证据。 */
+  /** 场景：按实际 hook 声明检查 bin 命令调用或配置守护证据。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(scenario.name, function test_hooks_entry_scenario_name() {
     assert.deepEqual(f_verify(scenario).map(message => message.id), scenario.expected, `${scenario.name}：诊断应匹配`);
   });
 }
 
-/** 场景：skillsDir 只经工厂传到入口检查（技能文件登记为 config 分区可测配置），不追加到 no-missing-config-tests 的守护要求。 */
+/** 场景：skillsDir 只经工厂传到入口检查（技能文件登记为 config 分区可测配置），不追加到 no-missing-config-tests 的守护要求。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('skillsDir 只经工厂传给入口检查', function test_skillsDir_只经工厂传给入口检查() {
   const config = createConfig({ skillsDir: 'skills' });
   const entry = config.find(item => item.rules?.['atb/no-undeclared-entry-in-test']).rules['atb/no-undeclared-entry-in-test'][1];
@@ -103,7 +103,7 @@ test('skillsDir 只经工厂传给入口检查', function test_skillsDir_只经�
   assert.equal(Object.hasOwn(guard, 'skillsDir'), false, 'no-missing-config-tests 不应收到技能目录（不强制每个技能都有守护测试）');
 });
 
-/** 场景：目录配置经公共工厂同时传到入口检查与配置守护，不改变默认未启用的行为。 */
+/** 场景：目录配置经公共工厂同时传到入口检查与配置守护，不改变默认未启用的行为。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('hooksDir 经工厂传给两个规则', function test_hooksDir_经工厂传给两个规则() {
   const config = createConfig({ hooksDir: 'agent-hooks' });
   for (const id of ['no-undeclared-entry-in-test', 'no-missing-config-tests']) {

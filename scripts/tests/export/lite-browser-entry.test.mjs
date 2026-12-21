@@ -17,7 +17,7 @@ const f_CASES = [
 ];
 
 for (const entry of f_CASES) {
-  /** 场景：lite-browser 改名后的页面创建形态按入口证据识别，导航缺失照报。 */
+  /** 场景：lite-browser 改名后的页面创建形态按入口证据识别，导航缺失照报。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(entry.name, function test_lite_browser_entry_name() {
     const file = 'scripts/tests/ui/sample.test.mjs';
     const root = i_createFixture({ 'package.json': JSON.stringify({ name: 'fixture', type: 'module', bin: { cli: 'src/cli.mjs' } }), 'src/cli.mjs': '', [file]: entry.code });

@@ -73,7 +73,7 @@ const f_CASES = [
 ];
 
 for (const [name, code, expected, relative = 'src/lib/entry.mjs'] of f_CASES) {
-  /** 场景：按真实加载 API、清单与实际路径判定内部库边界。 */
+  /** 场景：按真实加载 API、清单与实际路径判定内部库边界。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(name, function test_no_business_imports_in_lib_name() {
     const root = i_createFixture({
       'package.json': JSON.stringify({ name: 'fixture', exports: { './lib/*': './src/lib/*.mjs', './business': './src/business.mjs' }, imports: { '#peer': './src/lib/peer.mjs', '#business': './src/business.mjs' }, dependencies: { dep: '1.0.0' }, optionalDependencies: { optional: '1.0.0' }, peerDependencies: { peer: '1.0.0' }, devDependencies: { 'dev-only': '1.0.0' } }),
@@ -87,7 +87,7 @@ for (const [name, code, expected, relative = 'src/lib/entry.mjs'] of f_CASES) {
   });
 }
 
-/** 场景：软链接及绝对文件 URL 不能使库外目标冒认库内文件，库内真实目标仍可访问。 */
+/** 场景：软链接及绝对文件 URL 不能使库外目标冒认库内文件，库内真实目标仍可访问。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('软链接与绝对路径按真实位置检查', function test_软链接与绝对路径按真实位置检查() {
   const root = i_createFixture({ 'package.json': '{"name":"fixture"}', 'src/lib/peer.mjs': '', 'src/business.mjs': '' });
   try {
@@ -100,7 +100,7 @@ test('软链接与绝对路径按真实位置检查', function test_软链接与
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：包条件导出按加载方式判断，不能用 import 的库内分支替 require 的库外分支放行。 */
+/** 场景：包条件导出按加载方式判断，不能用 import 的库内分支替 require 的库外分支放行。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('条件导出与封闭入口按实际加载方式检查', function test_条件导出与封闭入口按实际加载方式检查() {
   const root = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', exports: { './conditional': { node: { import: './src/lib/peer.mjs', require: './src/business.cjs' } }, './blocked': null }, imports: { '#conditional': { import: './src/lib/peer.mjs', require: './src/business.cjs' } } }),
@@ -116,7 +116,7 @@ test('条件导出与封闭入口按实际加载方式检查', function test_条
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：内部库目录必须位于当前项目，错误目录配置不能静默使规则失效。 */
+/** 场景：内部库目录必须位于当前项目，错误目录配置不能静默使规则失效。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('拒绝绝对目录和项目外目录配置', function test_拒绝绝对目录和项目外目录配置() {
   const root = i_createFixture({ 'package.json': '{"name":"fixture"}' });
   try {

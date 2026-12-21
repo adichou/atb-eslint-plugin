@@ -138,7 +138,7 @@ tester.run('no-out-of-level-access', outOfLevelAccess, {
       code: 'export const f_data = 1;\n',
       options,
       output: null,
-      errors: [{ messageId: 'filePrivateExport', data: { name: 'f_data' }, type: 'Identifier' }],
+      errors: [{ messageId: 'filePrivateExport', data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 测试访问业务接口与 helper 接口的边界',  name: 'f_data' }, type: 'Identifier' }],
     },
     {
       name: '生产文件 f_ 函数导出报告',
@@ -146,7 +146,7 @@ tester.run('no-out-of-level-access', outOfLevelAccess, {
       code: 'export function f_run() {}\n',
       options,
       output: null,
-      errors: [{ messageId: 'filePrivateExport', data: { name: 'f_run' }, type: 'Identifier' }],
+      errors: [{ messageId: 'filePrivateExport', data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 测试访问业务接口与 helper 接口的边界',  name: 'f_run' }, type: 'Identifier' }],
     },
     // 场景：生产文件把 t_ 接口别名成公开名导出即报（公开别名禁令），数据含原名与文件。
     {
@@ -157,7 +157,7 @@ tester.run('no-out-of-level-access', outOfLevelAccess, {
       output: null,
       errors: [{
         messageId: 'testOnlyExport',
-        data: { name: 't_x', file: 'src/flow.mjs' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 测试访问业务接口与 helper 接口的边界',  name: 't_x', file: 'src/flow.mjs' },
         type: 'Identifier',
       }],
     },
@@ -170,7 +170,7 @@ tester.run('no-out-of-level-access', outOfLevelAccess, {
       output: null,
       errors: [{
         messageId: 'testOnlyExport',
-        data: { name: 't_x', file: 'src/flow.mjs' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 测试访问业务接口与 helper 接口的边界',  name: 't_x', file: 'src/flow.mjs' },
         type: 'Identifier',
       }],
     },
@@ -181,7 +181,7 @@ tester.run('no-out-of-level-access', outOfLevelAccess, {
       code: "import { f_run } from '../helper.mjs';\n",
       options,
       output: null,
-      errors: [{ messageId: 'filePrivateAccess', data: { name: 'f_run' }, type: 'Identifier' }],
+      errors: [{ messageId: 'filePrivateAccess', data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 测试访问业务接口与 helper 接口的边界',  name: 'f_run' }, type: 'Identifier' }],
     },
     {
       name: 'f_ 经模块对象访问报告',
@@ -189,7 +189,7 @@ tester.run('no-out-of-level-access', outOfLevelAccess, {
       code: "import helper from '../helper.mjs';\nhelper.f_run();\n",
       options,
       output: null,
-      errors: [{ messageId: 'filePrivateAccess', data: { name: 'f_run' }, type: 'Identifier' }],
+      errors: [{ messageId: 'filePrivateAccess', data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 测试访问业务接口与 helper 接口的边界',  name: 'f_run' }, type: 'Identifier' }],
     },
     // ── 访问面：i_ 测试触达 ──
     {
@@ -200,7 +200,7 @@ tester.run('no-out-of-level-access', outOfLevelAccess, {
       output: null,
       errors: [{
         messageId: 'testInternalAccess',
-        data: { name: 'i_run', file: 'scripts/tests/suite.test.mjs' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 测试访问业务接口与 helper 接口的边界',  name: 'i_run', file: 'scripts/tests/suite.test.mjs' },
         type: 'Identifier',
       }],
     },
@@ -212,7 +212,7 @@ tester.run('no-out-of-level-access', outOfLevelAccess, {
       output: null,
       errors: [{
         messageId: 'testInternalAccess',
-        data: { name: 'i_run', file: 'scripts/tests/suite.test.mjs' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 测试访问业务接口与 helper 接口的边界',  name: 'i_run', file: 'scripts/tests/suite.test.mjs' },
         type: 'Identifier',
       }],
     },
@@ -225,7 +225,7 @@ tester.run('no-out-of-level-access', outOfLevelAccess, {
       output: null,
       errors: [{
         messageId: 'testOnlyAccess',
-        data: { name: 't_run', file: 'src/flow.mjs' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 测试访问业务接口与 helper 接口的边界',  name: 't_run', file: 'src/flow.mjs' },
         type: 'Identifier',
       }],
     },
@@ -238,7 +238,7 @@ tester.run('no-out-of-level-access', outOfLevelAccess, {
       output: null,
       errors: [{
         messageId: 'testOnlyAccess',
-        data: { name: 't_run', file: 'src/flow.mjs' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 测试访问业务接口与 helper 接口的边界',  name: 't_run', file: 'src/flow.mjs' },
         type: 'Identifier',
       }],
     },
@@ -251,7 +251,7 @@ tester.run('no-out-of-level-access', outOfLevelAccess, {
       output: null,
       errors: [{
         messageId: 'testOnlyAccess',
-        data: { name: 't_run', file: 'src/flow.mjs' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 测试访问业务接口与 helper 接口的边界',  name: 't_run', file: 'src/flow.mjs' },
         type: 'Identifier',
       }],
     },
@@ -264,7 +264,7 @@ tester.run('no-out-of-level-access', outOfLevelAccess, {
       output: null,
       errors: [{
         messageId: 'testOnlyAccess',
-        data: { name: 't_x', file: 'src/flow.mjs' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 测试访问业务接口与 helper 接口的边界',  name: 't_x', file: 'src/flow.mjs' },
         type: 'Identifier',
       }],
     },
@@ -277,7 +277,7 @@ tester.run('no-out-of-level-access', outOfLevelAccess, {
       output: null,
       errors: [{
         messageId: 'testOnlyAccess',
-        data: { name: 't_defineUserCommand', file: 'src/flow.mjs' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 测试访问业务接口与 helper 接口的边界',  name: 't_defineUserCommand', file: 'src/flow.mjs' },
         type: 'Identifier',
       }],
     },
@@ -290,7 +290,7 @@ tester.run('no-out-of-level-access', outOfLevelAccess, {
       output: null,
       errors: [{
         messageId: 'testOnlyAccess',
-        data: { name: 't_run', file: 'src/flow.mjs' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 测试访问业务接口与 helper 接口的边界',  name: 't_run', file: 'src/flow.mjs' },
         type: 'Identifier',
       }],
     },
@@ -303,7 +303,7 @@ tester.run('no-out-of-level-access', outOfLevelAccess, {
       output: null,
       errors: [{
         messageId: 'testOnlyAccess',
-        data: { name: 't_reset', file: 'src/flow.mjs' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 测试访问业务接口与 helper 接口的边界',  name: 't_reset', file: 'src/flow.mjs' },
         type: 'Identifier',
       }],
     },
@@ -316,7 +316,7 @@ tester.run('no-out-of-level-access', outOfLevelAccess, {
       output: null,
       errors: [{
         messageId: 'testOnlyAccess',
-        data: { name: 't_reset', file: 'src/flow.mjs' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 测试访问业务接口与 helper 接口的边界',  name: 't_reset', file: 'src/flow.mjs' },
         type: 'Identifier',
       }],
     },
@@ -329,7 +329,7 @@ tester.run('no-out-of-level-access', outOfLevelAccess, {
       output: null,
       errors: [{
         messageId: 'testOnlyAccess',
-        data: { name: 't_x', file: 'src/flow.mjs' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 测试访问业务接口与 helper 接口的边界',  name: 't_x', file: 'src/flow.mjs' },
         type: 'Identifier',
       }],
     },
@@ -342,7 +342,7 @@ tester.run('no-out-of-level-access', outOfLevelAccess, {
       output: null,
       errors: [{
         messageId: 'testOnlyAccess',
-        data: { name: 't_reset', file: 'src/flow.mjs' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 测试访问业务接口与 helper 接口的边界',  name: 't_reset', file: 'src/flow.mjs' },
         type: 'Identifier',
       }],
     },
@@ -355,7 +355,7 @@ tester.run('no-out-of-level-access', outOfLevelAccess, {
       output: null,
       errors: [{
         messageId: 'testOnlyAccess',
-        data: { name: 't_reset', file: 'src/flow.mjs' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 测试访问业务接口与 helper 接口的边界',  name: 't_reset', file: 'src/flow.mjs' },
         type: 'Identifier',
       }],
     },
@@ -368,7 +368,7 @@ tester.run('no-out-of-level-access', outOfLevelAccess, {
       output: null,
       errors: [{
         messageId: 'testOnlyAccess',
-        data: { name: 't_reset', file: 'src/flow.mjs' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 测试访问业务接口与 helper 接口的边界',  name: 't_reset', file: 'src/flow.mjs' },
         type: 'Identifier',
       }],
     },
@@ -381,7 +381,7 @@ tester.run('no-out-of-level-access', outOfLevelAccess, {
       output: null,
       errors: [{
         messageId: 'testOnlyAccess',
-        data: { name: 't_reset', file: 'src/flow.mjs' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 测试访问业务接口与 helper 接口的边界',  name: 't_reset', file: 'src/flow.mjs' },
         type: 'Identifier',
       }],
     },
@@ -394,7 +394,7 @@ tester.run('no-out-of-level-access', outOfLevelAccess, {
       output: null,
       errors: [{
         messageId: 'testOnlyAccess',
-        data: { name: 't_reset', file: 'src/flow.mjs' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 测试访问业务接口与 helper 接口的边界',  name: 't_reset', file: 'src/flow.mjs' },
         type: 'Literal',
       }],
     },
@@ -407,14 +407,14 @@ tester.run('no-out-of-level-access', outOfLevelAccess, {
       output: null,
       errors: [{
         messageId: 'testOnlyAccess',
-        data: { name: 't_x', file: 'src/flow.mjs' },
+        data: { citation: '见 agent-team-board/runtime/skills/references/access-levels.md › 测试访问业务接口与 helper 接口的边界',  name: 't_x', file: 'src/flow.mjs' },
         type: 'Identifier',
       }],
     },
   ],
 });
 
-// 前提约束（fail-loud）：testDir 不支持绝对路径——传入即抛，防运行目录漂移静默失效。
+// 前提约束（fail-loud）：testDir 不支持绝对路径——传入即抛，防运行目录漂移静默失效。场景：no-out-of-level-access 绝对路径 testDir 抛错。输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。
 it('no-out-of-level-access 绝对路径 testDir 抛错', function test_no_out_of_level_access_绝对路径_testDir_抛错() {
   assert.throws(
     () => outOfLevelAccess.create({

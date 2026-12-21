@@ -14,6 +14,14 @@ import atbRules from 'atb-eslint-plugin/plugin.mjs';
 import { i_createFixture } from '../lint-fixture.mjs';
 import { i_QUALITY_RULES, i_BOUNDARY_RULES } from '../rule-groups.mjs';
 
+// REQ-20261215-005 SPEC-03/04：三条质量规则（注释四要素、断言检查、固定睡眠）的报错文案自带
+// 参考文档出处，工厂按缺省目录为其接线 referencesDir；断言形态随该契约更新。
+const f_DEFAULT_REFERENCES_DIR = 'agent-team-board/runtime/skills/references';
+const f_CITED_QUALITY_RULES = ['no-missing-test-comment', 'no-invalid-test-assertions', 'no-fixed-sleep-in-test'];
+const f_qualitySetting = name => f_CITED_QUALITY_RULES.includes(name)
+  ? ['error', { referencesDir: f_DEFAULT_REFERENCES_DIR }]
+  : 'error';
+
 let repoRoot;
 
 // 工厂与 ESLint 保持真实实现；清单、依赖消费证据和配置守护证据由内存项目提供。
@@ -65,12 +73,12 @@ const f_jsRuleBlock = (config, id, probe = '**/*.js') => config.find(block => Ob
 
 // ---------- valid：期望放行 / 形态正确 ----------
 
-/** 场景：无需传入根目录，无参数与空对象使用相同默认配置。 */
+/** 场景：无需传入根目录，无参数与空对象使用相同默认配置。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：无参数与空对象生成相同配置', function test_valid_无参数与空对象生成相同配置() {
   assert.deepEqual(createConfig(), createConfig({}), '默认配置不应依赖多余的根目录参数');
 });
 
-/** 场景：默认配置和可选规则块中的所有诊断均为 error。 */
+/** 场景：默认配置和可选规则块中的所有诊断均为 error。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：配置工厂声明的所有规则均为 error', function test_valid_配置工厂声明的所有规则均为_error() {
   const variants = [
     {},
@@ -87,7 +95,7 @@ test('valid：配置工厂声明的所有规则均为 error', function test_vali
   }
 });
 
-/** 场景：最佳模板形态无需参数，默认包含 JSON 清单检查及原有 JS 规则。 */
+/** 场景：最佳模板形态无需参数，默认包含 JSON 清单检查及原有 JS 规则。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：最佳模板默认包含清单检查', function test_valid_最佳模板默认包含清单检查() {
   const config = createConfig();
   assert.ok(Array.isArray(config), '产出应为 flat config 数组');
@@ -116,7 +124,7 @@ test('valid：最佳模板默认包含清单检查', function test_valid_最佳�
     assert.ok(block, `${id}应在默认配置中启用`);
     assert.deepEqual(block.files, ['scripts/tests/**/*.js', 'scripts/tests/**/*.mjs', 'scripts/tests/**/*.cjs'], `${id}应仅检查测试目录的三种 JS 扩展名`);
     assert.deepEqual(block.languageOptions, { ecmaVersion: 'latest' }, `${id}应保持统一解析配置`);
-    assert.deepEqual(block.rules[id], i_BOUNDARY_RULES.includes(name) ? ['error', { testDir: 'scripts/tests' }] : 'error', `${id}应保持原有级别和参数`);
+    assert.deepEqual(block.rules[id], i_BOUNDARY_RULES.includes(name) ? ['error', { testDir: 'scripts/tests' }] : f_qualitySetting(name), `${id}应保持原有级别和参数`);
   }
   assert.deepEqual(Object.keys(config[0]), ['ignores'], '首块应为纯忽略层');
   assert.deepEqual(Object.keys(config[1]), ['plugins'], '次块应为插件注册');
@@ -142,10 +150,10 @@ test('valid：最佳模板默认包含清单检查', function test_valid_最佳�
   assert.equal(f_ruleBlock(config, 'atb/no-unused-imports').rules['atb/no-unused-imports'], 'error', '死导入检查应启用');
   assert.deepEqual(f_jsRuleBlock(config, 'atb/no-wrong-access-level').files, ['**/*.js', '**/*.mjs', '**/*.cjs'], '访问级别分级块统一覆盖 JS 三扩展名');
   assert.deepEqual(f_jsRuleBlock(config, 'atb/no-wrong-access-level').languageOptions, { ecmaVersion: 'latest' }, '解析面不锁 sourceType');
-  assert.deepEqual(f_jsRuleBlock(config, 'atb/no-wrong-access-level').rules['atb/no-wrong-access-level'], ['error', { testDir: 'scripts/tests' }], '访问级别分级规则应原样透传 testDir');
+  assert.deepEqual(f_jsRuleBlock(config, 'atb/no-wrong-access-level').rules['atb/no-wrong-access-level'], ['error', { testDir: 'scripts/tests', referencesDir: f_DEFAULT_REFERENCES_DIR }], '访问级别分级规则应原样透传 testDir 并带出处目录缺省接线');
   assert.deepEqual(f_jsRuleBlock(config, 'atb/no-out-of-level-access').files, ['**/*.js', '**/*.mjs', '**/*.cjs'], '越级访问块统一覆盖 JS 三扩展名');
   assert.deepEqual(f_jsRuleBlock(config, 'atb/no-out-of-level-access').languageOptions, { ecmaVersion: 'latest' }, '解析面不锁 sourceType');
-  assert.deepEqual(f_jsRuleBlock(config, 'atb/no-out-of-level-access').rules['atb/no-out-of-level-access'], ['error', { testDir: 'scripts/tests' }], '越级访问规则应原样透传 testDir');
+  assert.deepEqual(f_jsRuleBlock(config, 'atb/no-out-of-level-access').rules['atb/no-out-of-level-access'], ['error', { testDir: 'scripts/tests', referencesDir: f_DEFAULT_REFERENCES_DIR }], '越级访问规则应原样透传 testDir 并带出处目录缺省接线');
   assert.equal(f_ruleBlock(config, 'atb/no-business-imports-in-lib'), undefined, '公共配置应由项目自行启用内部库边界');
   assert.deepEqual(f_jsRuleBlock(config, 'atb/no-import-cycles').files, ['**/*.js', '**/*.mjs', '**/*.cjs'], '循环导入块统一覆盖 JS 三扩展名');
   assert.equal(f_ruleBlock(config, 'atb/no-import-cycles').rules['atb/no-import-cycles'], 'error', '循环导入规则应默认启用');
@@ -157,19 +165,19 @@ test('valid：最佳模板默认包含清单检查', function test_valid_最佳�
   assert.deepEqual(f_ruleBlock(config, 'atb/no-missing-config-tests').rules['atb/no-missing-config-tests'], ['error', { testDir: 'scripts/tests', packageJsonPath: 'package.json', hooksDir: '' }], '配置测试守护应保持目录、清单与 hook 参数');
 });
 
-/** 场景：八层内置忽略逐层在位且精确，缺省无调用方追加。 */
+/** 场景：八层内置忽略逐层在位且精确，缺省无调用方追加。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：内置忽略层精确形态', function test_valid_内置忽略层精确形态() {
   const config = createConfig();
   assert.deepEqual(config[0].ignores, BUILTIN_IGNORES, '缺省忽略层应为完整内置清单');
-  for (const name of i_QUALITY_RULES) assert.equal(config.find(block => block.rules?.[`atb/${name}`]).rules[`atb/${name}`], 'error', `${name}必须默认启用且不提供文件例外`);
+  for (const name of i_QUALITY_RULES) assert.deepEqual(config.find(block => block.rules?.[`atb/${name}`]).rules[`atb/${name}`], f_qualitySetting(name), `${name}必须默认启用（出处规则带 referencesDir 缺省接线），且不提供文件例外`);
 });
 
-/** 场景：工厂不再接受自由追加忽略范围，旧入参必须明确拒绝。 */
+/** 场景：工厂不再接受自由追加忽略范围，旧入参必须明确拒绝。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：拒绝已删除的 ignores 入参', function test_invalid_拒绝已删除的_ignores_入参() {
   assert.throws(() => createConfig({ ignores: ['vendor/**'] }), /不支持.*ignores/, '旧 ignores 入参不能静默生效或被忽略');
 });
 
-/** 场景：清单面三件默认接线，真实 ESLint 不需要调用方提供 parser。 */
+/** 场景：清单面三件默认接线，真实 ESLint 不需要调用方提供 parser。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：清单面默认使用内置 parser', async function test_valid_清单面默认使用内置_parser() {
   const withParser = createConfig();
   assert.deepEqual(f_ruleBlock(withParser, 'atb/no-wrong-exports-in-package').files, ['package.json'], 'packageJson 面以清单文件为目标');
@@ -198,7 +206,7 @@ test('valid：清单本地来源范围政策放行', async function test_valid_�
   assert.deepEqual(result.messages, [], '本地 file: 来源不应产生任何清单诊断');
 });
 
-/** 场景：无参工厂的三条清单规则实际报告违规，不因遗漏 parser 静默关闭。 */
+/** 场景：无参工厂的三条清单规则实际报告违规，不因遗漏 parser 静默关闭。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：默认清单检查真实生效', async function test_invalid_默认清单检查真实生效() {
   const baseline = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
   const cases = [
@@ -259,14 +267,14 @@ test('invalid：清单范围政策接线形态', function test_invalid_清单范
   assert.equal(Array.isArray(setting) ? setting[0] : setting, 'error', '范围政策应为 error 级别');
 });
 
-/** 场景：清单目标可定制，已删除的 parser 接线参数不能覆盖内置策略。 */
+/** 场景：清单目标可定制，已删除的 parser 接线参数不能覆盖内置策略。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：拒绝旧 packageJson 参数并保留目标配置', function test_invalid_拒绝旧_packageJson_参数并保留目标配置() {
   assert.throws(() => createConfig({ packageJson: {} }), /不支持.*packageJson/, '旧 parser 配置参数应明确拒绝');
   const config = createConfig({ packageJsonPath: 'manifest.json' });
   assert.deepEqual(f_ruleBlock(config, 'atb/no-wrong-exports-in-package').files, ['manifest.json'], '清单文件名仍应可配置');
 });
 
-/** 场景：depsDir 覆盖第一层依赖忽略，缺省为 node_modules。 */
+/** 场景：depsDir 覆盖第一层依赖忽略，缺省为 node_modules。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：depsDir 覆盖依赖忽略层', function test_valid_depsDir_覆盖依赖忽略层() {
   const custom = createConfig({ depsDir: 'vendor' });
   assert.ok(custom[0].ignores.includes('vendor/**'), '自定义依赖目录应进入忽略层');
@@ -274,23 +282,23 @@ test('valid：depsDir 覆盖依赖忽略层', function test_valid_depsDir_覆盖
   assert.ok(createConfig()[0].ignores.includes('node_modules/**'), '缺省依赖目录为 node_modules');
 });
 
-/** 场景：工厂固定注册自身规则，不接受额外插件入参。 */
+/** 场景：工厂固定注册自身规则，不接受额外插件入参。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：拒绝已删除的 plugins 入参', function test_invalid_拒绝已删除的_plugins_入参() {
   assert.throws(() => createConfig({ plugins: { custom: { rules: {} } } }), /不支持.*plugins/, '旧 plugins 入参应明确拒绝');
   assert.deepEqual(createConfig()[1].plugins, { atb: atbRules }, '内置 atb 插件注册必须保留');
 });
 
-/** 场景：原生对照只从模块例外登记授权，不再接受独立入参。 */
+/** 场景：原生对照只从模块例外登记授权，不再接受独立入参。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：拒绝已删除的 nativeProcessTests 入参', function test_invalid_拒绝已删除的_nativeProcessTests_入参() {
   assert.throws(() => createConfig({ nativeProcessTests: [] }), /不支持.*nativeProcessTests/, '旧原生对照入参应明确拒绝');
 });
 
-/** 场景：默认导出与具名导出为同一工厂。 */
+/** 场景：默认导出与具名导出为同一工厂。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：默认导出同一性', function test_valid_默认导出同一性() {
   assert.equal(createConfigDefault, createConfig, 'default 导出应与具名导出同一');
 });
 
-/** 场景：布局选项按块启用状态回归——testDir 经启用的分级块与依赖三级链块联动，libDir/buildToolDir 缺省不扰产出。 */
+/** 场景：布局选项按块启用状态回归——testDir 经启用的分级块与依赖三级链块联动，libDir/buildToolDir 缺省不扰产出。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：布局选项按块启用状态回归', function test_valid_布局选项按块启用状态回归() {
   const withTestDir = createConfig({ testDir: 'tests' });
   assert.deepEqual(f_ruleBlock(withTestDir, 'atb/no-wrong-access-level').rules['atb/no-wrong-access-level'][1].testDir, 'tests',
@@ -307,7 +315,7 @@ test('valid：布局选项按块启用状态回归', function test_valid_布局�
     { testDir: 'scripts/tests', buildToolDir: '' }, 'buildToolDir 缺省为空（不启用）');
 });
 
-/** 场景：公共工厂拒绝项目例外，同名原生对照文件不会得到 litenvi 身份。 */
+/** 场景：公共工厂拒绝项目例外，同名原生对照文件不会得到 litenvi 身份。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：项目不能配置原生模块例外或冒用对照文件名', async function test_valid_项目不能配置原生模块例外或冒用对照文件名() {
   assert.throws(() => createConfig({ exceptionFilesAllowModules: [] }), /不支持.*exceptionFilesAllowModules/, '工厂不再开放例外参数');
   const eslint = f_eslint();
@@ -317,21 +325,21 @@ test('valid：项目不能配置原生模块例外或冒用对照文件名', asy
   assert.ok(result.messages.some(message => message.messageId === 'spawnInExportPartition'), '普通包仍须遵守进程分区限制');
 });
 
-/** 场景：真实 ESLint 以产出配置执行——具名导入按禁令意图放行。 */
+/** 场景：真实 ESLint 以产出配置执行——具名导入按禁令意图放行。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：真实 ESLint 具名导入放行', async function test_valid_真实_ESLint_具名导入放行() {
   const eslint = f_eslint();
   const results = await eslint.lintText("import { parse } from 'node:util';\nparse('x');\n", { filePath: 'src/app.mjs' });
   assert.deepEqual(results[0].messages, [], '具名导入应放行');
 });
 
-/** 场景：依赖三级链真实执行——根配置引用 devDependencies 放行（规则内置识别，非整文件豁免）。 */
+/** 场景：依赖三级链真实执行——根配置引用 devDependencies 放行（规则内置识别，非整文件豁免）。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：真实 ESLint 根配置 devDependencies 放行', async function test_valid_真实_ESLint_根配置_devDependencies_放行() {
   const eslint = f_eslint();
   const results = await eslint.lintText("import { RuleTester } from 'eslint';\nRuleTester;\n", { filePath: 'eslint.config.mjs' });
   assert.deepEqual(results[0].messages, [], '根配置引用 devDependencies 应经规则内置识别放行');
 });
 
-/** 场景：lib 单向分层真实执行——依赖包（清单声明）、node: 内建与 lib 内相对引用放行。 */
+/** 场景：lib 单向分层真实执行——依赖包（清单声明）、node: 内建与 lib 内相对引用放行。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：真实 ESLint lib 引依赖包与内建放行', async function test_valid_真实_ESLint_lib_引依赖包与内建放行() {
   const eslint = f_eslint({}, LIB_BOUNDARY);
   const code = "import fs from 'litenvi-node/lite-fs.mjs';\nimport path from 'node:path';\nimport { i_minimatch } from './attributions.mjs';\nfunction f_probe() { return [fs, path, i_minimatch]; }\nf_probe();\n";
@@ -339,7 +347,7 @@ test('valid：真实 ESLint lib 引依赖包与内建放行', async function tes
   assert.deepEqual(results[0].messages, [], '依赖包子路径 / node: 内建 / lib 内相对引用应放行');
 });
 
-/** 场景：lib 单向分层真实执行——静态上溯业务代码命中内部库边界。 */
+/** 场景：lib 单向分层真实执行——静态上溯业务代码命中内部库边界。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：真实 ESLint lib 静态上溯命中', async function test_invalid_真实_ESLint_lib_静态上溯命中() {
   const eslint = f_eslint({}, LIB_BOUNDARY);
   const [result] = await eslint.lintText("import { thing } from '../atb.mjs';\nfunction f_x() { return thing; }\nf_x();\n", { filePath: 'scripts/lib/probe.mjs' });
@@ -348,7 +356,7 @@ test('invalid：真实 ESLint lib 静态上溯命中', async function test_inval
   assert.equal(result.messages[0].messageId, 'outsideLib', '实际目标位于内部库外应报告越界');
 });
 
-/** 场景：lib 单向分层真实执行——动态 import 上溯仍按实际目标报告越界。 */
+/** 场景：lib 单向分层真实执行——动态 import 上溯仍按实际目标报告越界。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：真实 ESLint lib 动态上溯命中', async function test_invalid_真实_ESLint_lib_动态上溯命中() {
   const eslint = f_eslint({}, LIB_BOUNDARY);
   const [result] = await eslint.lintText("const m = await import('../atb.mjs');\nfunction f_x() { return m; }\nf_x();\n", { filePath: 'scripts/lib/probe.mjs' });
@@ -357,7 +365,7 @@ test('invalid：真实 ESLint lib 动态上溯命中', async function test_inval
   assert.equal(result.messages[0].messageId, 'outsideLib', '应禁止库外目标，而非全面禁止动态导入');
 });
 
-/** 场景：内部库边界独立后，内部库仍继承全局通配符禁令。 */
+/** 场景：内部库边界独立后，内部库仍继承全局通配符禁令。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：真实 ESLint lib 通配符导入禁令不失守', async function test_invalid_真实_ESLint_lib_通配符导入禁令不失守() {
   const eslint = f_eslint();
   const [result] = await eslint.lintText("import * as util from 'node:util';\nfunction f_x() { return util.format('x'); }\nf_x();\n", { filePath: 'scripts/lib/probe.mjs' });
@@ -367,7 +375,7 @@ test('invalid：真实 ESLint lib 通配符导入禁令不失守', async functio
 });
 
 
-/** 场景：内部库内的固定动态加载与声明依赖允许，未知目标仍明确拒绝。 */
+/** 场景：内部库内的固定动态加载与声明依赖允许，未知目标仍明确拒绝。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：真实 ESLint 内部库动态加载按目标判断', async function test_valid_真实_ESLint_内部库动态加载按目标判断() {
   const eslint = f_eslint({}, LIB_BOUNDARY);
   const code = "const modules = await Promise.all([import('./attributions.mjs'), import('node:path'), import('litenvi-node/lite-fs.mjs')]); console.log(modules);";
@@ -379,7 +387,7 @@ test('valid：真实 ESLint 内部库动态加载按目标判断', async functio
   assert.deepEqual(outside.messages, [], '普通业务文件不应被扩大为禁止动态导入');
 });
 
-/** 场景：依赖三级链真实执行——生产目录引用 devDependencies 命中 devOnly。 */
+/** 场景：依赖三级链真实执行——生产目录引用 devDependencies 命中 devOnly。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：真实 ESLint 生产目录 devDependencies 命中', async function test_invalid_真实_ESLint_生产目录_devDependencies_命中() {
   const eslint = f_eslint();
   const [result] = await eslint.lintText("import { RuleTester } from 'eslint';\nRuleTester;\n", { filePath: 'src/app.js' });
@@ -388,7 +396,7 @@ test('invalid：真实 ESLint 生产目录 devDependencies 命中', async functi
   assert.match(result.messages[0].message, /仅开发依赖/, '应报 devOnly 而非未声明');
 });
 
-/** 场景：依赖三级链真实执行——根配置的未声明依赖照抓（内置识别不是豁免）。 */
+/** 场景：依赖三级链真实执行——根配置的未声明依赖照抓（内置识别不是豁免）。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：真实 ESLint 根配置未声明依赖命中', async function test_invalid_真实_ESLint_根配置未声明依赖命中() {
   const eslint = f_eslint();
   const [result] = await eslint.lintText("import { thing } from 'not-a-pkg';\nthing;\n", { filePath: 'eslint.config.mjs' });
@@ -396,7 +404,7 @@ test('invalid：真实 ESLint 根配置未声明依赖命中', async function te
   assert.match(result.messages[0].message, /未声明依赖/, '应报未声明而非 devOnly');
 });
 
-/** 场景：依赖三级链真实执行——buildToolDir 桥接后构建工具目录引用 devDependencies 放行，缺省时 devOnly。 */
+/** 场景：依赖三级链真实执行——buildToolDir 桥接后构建工具目录引用 devDependencies 放行，缺省时 devOnly。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：真实 ESLint buildToolDir devDependencies 放行', async function test_valid_真实_ESLint_buildToolDir_devDependencies_放行() {
   const bridged = f_eslint({ buildToolDir: 'tools' });
   const results = await bridged.lintText("import { RuleTester } from 'eslint';\nRuleTester;\n", { filePath: 'tools/build.js' });
@@ -405,7 +413,7 @@ test('valid：真实 ESLint buildToolDir devDependencies 放行', async function
   assert.equal(unbridged.messages.length, 1, '未声明 buildToolDir 时同文件应命中 devOnly');
 });
 
-/** 场景：内置忽略层在真实 ESLint 下真实豁免八类路径样本。 */
+/** 场景：内置忽略层在真实 ESLint 下真实豁免八类路径样本。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：真实 ESLint 忽略样本豁免', async function test_valid_真实_ESLint_忽略样本豁免() {
   const eslint = f_eslint();
   const offending = "import * as util from 'node:util';\nutil.format('x');\n";
@@ -426,7 +434,7 @@ test('valid：真实 ESLint 忽略样本豁免', async function test_valid_真�
   }
 });
 
-/** 场景：内置忽略范围外的目录仍由真实 ESLint 检查。 */
+/** 场景：内置忽略范围外的目录仍由真实 ESLint 检查。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：真实 ESLint 检查 playground 目录', async function test_valid_真实_ESLint_检查_playground_目录() {
   const eslint = f_eslint();
   const offending = "import * as util from 'node:util';\nutil.format('x');\n";
@@ -436,7 +444,7 @@ test('valid：真实 ESLint 检查 playground 目录', async function test_valid
   }
 });
 
-/** 场景：depsDir 覆盖在真实 ESLint 下真实豁免新依赖目录。 */
+/** 场景：depsDir 覆盖在真实 ESLint 下真实豁免新依赖目录。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：真实 ESLint depsDir 覆盖豁免', async function test_valid_真实_ESLint_depsDir_覆盖豁免() {
   const eslint = f_eslint({ depsDir: 'vendor' });
   const offending = "import * as util from 'node:util';\nutil.format('x');\n";
@@ -446,7 +454,7 @@ test('valid：真实 ESLint depsDir 覆盖豁免', async function test_valid_真
   assert.equal(result.messages.length, 1, '规则块仍正常管辖生产目录');
 });
 
-/** 场景：角色目录（testDir/libDir）不在内置忽略面，违规照常命中。 */
+/** 场景：角色目录（testDir/libDir）不在内置忽略面，违规照常命中。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：真实 ESLint 角色目录受管', async function test_valid_真实_ESLint_角色目录受管() {
   const eslint = f_eslint();
   const offending = "import * as util from 'node:util';\nutil.format('x');\n";
@@ -456,7 +464,7 @@ test('valid：真实 ESLint 角色目录受管', async function test_valid_真�
   assert.equal(libResult.messages.length, 1, '内部库目录应受管辖');
 });
 
-/** 场景：cjs 受三扩展名管辖且按 commonjs 推断可正常解析。 */
+/** 场景：cjs 受三扩展名管辖且按 commonjs 推断可正常解析。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：真实 ESLint cjs 受管可解析', async function test_valid_真实_ESLint_cjs_受管可解析() {
   const eslint = f_eslint();
   const results = await eslint.lintText('const value = 1;\n', { filePath: 'src/plain.cjs' });
@@ -466,7 +474,8 @@ test('valid：真实 ESLint cjs 受管可解析', async function test_valid_真�
 
 /** 场景：规则块 files 范围外的扩展名不受管辖（连结果对象都不产）。
  * REQ-20261215-003 SPEC-01 修订：.ts/.tsx 纳入受管范围，非管辖样本收敛为文档与 JSON——
- * TS 受管行为由 config-typescript-tests.mjs 的登记用例覆盖。 */
+ * TS 受管行为由 config-typescript-tests.mjs 的登记用例覆盖。
+ 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：真实 ESLint files 范围外不受管辖', async function test_valid_真实_ESLint_files_范围外不受管辖() {
   const eslint = f_eslint();
   const offending = "import * as util from 'node:util';\nutil.format('x');\n";
@@ -476,14 +485,14 @@ test('valid：真实 ESLint files 范围外不受管辖', async function test_va
   }
 });
 
-/** 场景：finally 安全块真实执行——仅清理语句的 finally 放行。 */
+/** 场景：finally 安全块真实执行——仅清理语句的 finally 放行。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：真实 ESLint finally 清理放行', async function test_valid_真实_ESLint_finally_清理放行() {
   const eslint = f_eslint();
   const results = await eslint.lintText('function f_run() {}\nfunction f_handle(error) {}\nfunction f_cleanup() {}\ntry {\n  f_run();\n} catch (error) {\n  f_handle(error);\n} finally {\n  f_cleanup();\n}\n', { filePath: 'src/flow.js' });
   assert.deepEqual(results[0].messages, [], '仅清理语句的 finally 应放行');
 });
 
-/** 场景：finally 内函数作用域的 return 放行——声明函数与箭头函数两形态。 */
+/** 场景：finally 内函数作用域的 return 放行——声明函数与箭头函数两形态。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：真实 ESLint finally 内函数作用域 return 放行', async function test_valid_真实_ESLint_finally_内函数作用域_return_放行() {
   const eslint = f_eslint();
   const code = 'function f_run() {}\n' + 'function f_declared() {\n  try {\n    f_run();\n  } finally {\n    function inner() {\n      return 1;\n    }\n  }\n}\n\nconst f_arrow = () => {\n  try {\n    f_run();\n  } finally {\n    const g = () => {\n      return 2;\n    };\n  }\n};\nf_declared();\nf_arrow();\n';
@@ -491,7 +500,7 @@ test('valid：真实 ESLint finally 内函数作用域 return 放行', async fun
   assert.deepEqual(results[0].messages, [], '函数作用域内的 return 不覆盖外部控制流，应放行');
 });
 
-/** 场景：吞错检查真实执行——catch 内有恢复语句放行。 */
+/** 场景：吞错检查真实执行——catch 内有恢复语句放行。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：真实 ESLint 处理型 catch 放行', async function test_valid_真实_ESLint_处理型_catch_放行() {
   const eslint = f_eslint();
   const code = 'function f_run() {}\nfunction f_handle(error) {}\n' + 'try {\n  f_run();\n} catch (error) {\n  f_handle(error);\n}\n';
@@ -499,7 +508,7 @@ test('valid：真实 ESLint 处理型 catch 放行', async function test_valid_�
   assert.deepEqual(results[0].messages, [], '有错误处理的 catch 应放行');
 });
 
-/** 场景：取消看板规则选择后，缺省、历史关闭选择和损坏设置都不影响固定规则及真实诊断。 */
+/** 场景：取消看板规则选择后，缺省、历史关闭选择和损坏设置都不影响固定规则及真实诊断。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：测试规则不受看板 runtime 设置影响', async function test_valid_测试规则不受看板_runtime_设置影响() {
   const optionalRules = [
     'atb/no-undeclared-entry-in-test', 'atb/no-blacklist-module-imports',
@@ -521,25 +530,25 @@ test('valid：测试规则不受看板 runtime 设置影响', async function tes
   }
 });
 
-/** 场景：规则选择入参已取消，旧调用不能静默改变检查级别。 */
+/** 场景：规则选择入参已取消，旧调用不能静默改变检查级别。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：拒绝已删除的 testRules 入参', function test_invalid_拒绝已删除的_testRules_入参() {
   assert.throws(() => createConfig({ testRules: { 'atb/no-bad-patterns-in-test': false } }), /不支持.*testRules/, '旧规则选择入参必须明确拒绝');
 });
 
 // ---------- invalid：期望抛错 / 命中报告 ----------
 
-/** 场景：root 已删除，旧绝对路径调用应明确拒绝。 */
+/** 场景：root 已删除，旧绝对路径调用应明确拒绝。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：拒绝旧绝对 root 参数', function test_invalid_拒绝旧绝对_root_参数() {
   assert.throws(() => createConfig({ root: repoRoot }), /不支持.*root/, '旧 root 参数不能静默保留');
 });
 
-/** 场景：删除 root 后也不接受旧相对路径调用。 */
+/** 场景：删除 root 后也不接受旧相对路径调用。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：拒绝旧相对 root 参数', function test_invalid_拒绝旧相对_root_参数() {
   assert.throws(() => createConfig({ root: 'lib/../' }), /不支持.*root/, '路径表达式也应按已删除参数拒绝');
   assert.throws(() => createConfig({ root: 'scripts/tests' }), /不支持.*root/, '相对路径也应按已删除参数拒绝');
 });
 
-/** 场景：通配符导入在真实 ESLint 下命中禁令，生产目录不受忽略层豁免。 */
+/** 场景：通配符导入在真实 ESLint 下命中禁令，生产目录不受忽略层豁免。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：真实 ESLint 通配符导入命中', async function test_invalid_真实_ESLint_通配符导入命中() {
   const eslint = f_eslint();
   const [result] = await eslint.lintText("import * as util from 'node:util';\nutil.format('x');\n", { filePath: 'src/app.js' });
@@ -548,7 +557,7 @@ test('invalid：真实 ESLint 通配符导入命中', async function test_invali
   assert.equal(result.messages[0].ruleId, 'no-restricted-syntax', '命中规则应为 no-restricted-syntax');
 });
 
-/** 场景：规则块 files 的 jsGlobs 三段 glob 对深层路径仍命中。 */
+/** 场景：规则块 files 的 jsGlobs 三段 glob 对深层路径仍命中。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：真实 ESLint files 深层路径命中', async function test_invalid_真实_ESLint_files_深层路径命中() {
   const eslint = f_eslint();
   const [result] = await eslint.lintText("import * as util from 'node:util';\nutil.format('x');\n", { filePath: 'a/b/c.js' });
@@ -556,7 +565,7 @@ test('invalid：真实 ESLint files 深层路径命中', async function test_inv
   assert.equal(result.messages[0].ruleId, 'no-restricted-syntax', '命中规则应为 no-restricted-syntax');
 });
 
-/** 场景：解析面不锁 sourceType 的推断后果——cjs 按 commonjs 解析，ESM 语法为致命解析错误。 */
+/** 场景：解析面不锁 sourceType 的推断后果——cjs 按 commonjs 解析，ESM 语法为致命解析错误。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：cjs 的 ESM 语法致命解析', async function test_invalid_cjs_的_ESM_语法致命解析() {
   const eslint = f_eslint();
   const [result] = await eslint.lintText("import * as util from 'node:util';\nutil.format('x');\n", { filePath: 'src/legacy.cjs' });
@@ -565,7 +574,7 @@ test('invalid：cjs 的 ESM 语法致命解析', async function test_invalid_cjs
   assert.equal(result.messages[0].ruleId, null, '解析错误不归属规则');
 });
 
-/** 场景：finally 安全块真实执行——finally 内 return 覆盖 catch 语义命中。 */
+/** 场景：finally 安全块真实执行——finally 内 return 覆盖 catch 语义命中。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：finally 内 return 命中', async function test_invalid_finally_内_return_命中() {
   const eslint = f_eslint();
   const code = 'function f_run() {}\nfunction f_handle(error) {}\n' + 'function f_flow() {\n  try {\n    f_run();\n  } catch (error) {\n    f_handle(error);\n  } finally {\n    return 1;\n  }\n}\nf_flow();\n';
@@ -574,7 +583,7 @@ test('invalid：finally 内 return 命中', async function test_invalid_finally_
   assert.equal(result.messages[0].ruleId, 'no-unsafe-finally', '命中规则应为 no-unsafe-finally');
 });
 
-/** 场景：finally 内 throw 覆盖 try/catch 抛出语义命中。 */
+/** 场景：finally 内 throw 覆盖 try/catch 抛出语义命中。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：finally 内 throw 命中', async function test_invalid_finally_内_throw_命中() {
   const eslint = f_eslint();
   const code = 'function f_run() {}\n' + 'function f_flow() {\n  try {\n    f_run();\n  } finally {\n    throw new Error("boom");\n  }\n}\nf_flow();\n';
@@ -583,7 +592,7 @@ test('invalid：finally 内 throw 命中', async function test_invalid_finally_�
   assert.equal(result.messages[0].ruleId, 'no-unsafe-finally', '命中规则应为 no-unsafe-finally');
 });
 
-/** 场景：finally 内 break 覆盖迭代语义命中（break 须在循环内才合法）。 */
+/** 场景：finally 内 break 覆盖迭代语义命中（break 须在循环内才合法）。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：finally 内 break 命中', async function test_invalid_finally_内_break_命中() {
   const eslint = f_eslint();
   const code = 'function f_run() {}\n' + 'for (;;) {\n  try {\n    f_run();\n  } finally {\n    break;\n  }\n}\n';
@@ -592,7 +601,7 @@ test('invalid：finally 内 break 命中', async function test_invalid_finally_�
   assert.equal(result.messages[0].ruleId, 'no-unsafe-finally', '命中规则应为 no-unsafe-finally');
 });
 
-/** 场景：finally 内 continue 覆盖迭代语义命中（continue 须在循环内才合法）。 */
+/** 场景：finally 内 continue 覆盖迭代语义命中（continue 须在循环内才合法）。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：finally 内 continue 命中', async function test_invalid_finally_内_continue_命中() {
   const eslint = f_eslint();
   const code = 'function f_run() {}\nfunction f_check() { return false; }\n' + 'while (f_check()) {\n  try {\n    f_run();\n  } finally {\n    continue;\n  }\n}\n';
@@ -601,7 +610,7 @@ test('invalid：finally 内 continue 命中', async function test_invalid_finall
   assert.equal(result.messages[0].ruleId, 'no-unsafe-finally', '命中规则应为 no-unsafe-finally');
 });
 
-/** 场景：嵌套 try 的内层 finally return 命中（规则递归到嵌套 finalizer）。 */
+/** 场景：嵌套 try 的内层 finally return 命中（规则递归到嵌套 finalizer）。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：嵌套 finally 的内层 return 命中', async function test_invalid_嵌套_finally_的内层_return_命中() {
   const eslint = f_eslint();
   const code = 'function f_run() {}\nfunction f_step() {}\n' + 'function f_flow() {\n  try {\n    f_run();\n  } finally {\n    try {\n      f_step();\n    } finally {\n      return 1;\n    }\n  }\n}\nf_flow();\n';
@@ -610,7 +619,7 @@ test('invalid：嵌套 finally 的内层 return 命中', async function test_inv
   assert.equal(result.messages[0].ruleId, 'no-unsafe-finally', '命中规则应为 no-unsafe-finally');
 });
 
-/** 场景：块语句与 if 包裹的 return 命中（规则递归到嵌套语句，两形态各报一条）。 */
+/** 场景：块语句与 if 包裹的 return 命中（规则递归到嵌套语句，两形态各报一条）。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：finally 内嵌套包裹的 return 命中', async function test_invalid_finally_内嵌套包裹的_return_命中() {
   const eslint = f_eslint();
   const code = 'function f_run() {}\nconst flag = true;\n' + 'function f_block() {\n  try {\n    f_run();\n  } finally {\n    { return 1; }\n  }\n}\n\nfunction f_branch() {\n  try {\n    f_run();\n  } finally {\n    if (flag) {\n      return 2;\n    }\n  }\n}\nf_block();\nf_branch();\n';
@@ -621,7 +630,7 @@ test('invalid：finally 内嵌套包裹的 return 命中', async function test_i
   }
 });
 
-/** 场景：吞错检查真实执行——生产目录空 catch 命中。 */
+/** 场景：吞错检查真实执行——生产目录空 catch 命中。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：生产目录空 catch 命中', async function test_invalid_生产目录空_catch_命中() {
   const eslint = f_eslint();
   const [result] = await eslint.lintText('function f_run() {}\n' + 'try {\n  f_run();\n} catch (error) {\n}\n', { filePath: 'src/app.js' });
@@ -629,14 +638,14 @@ test('invalid：生产目录空 catch 命中', async function test_invalid_生�
   assert.equal(result.messages[0].ruleId, 'atb/no-silent-catch', '命中规则应为 atb/no-silent-catch');
 });
 
-/** 场景：吞错检查为全域基线——测试目录的空 catch 同受管辖。 */
+/** 场景：吞错检查为全域基线——测试目录的空 catch 同受管辖。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：测试目录空 catch 同受管辖', async function test_invalid_测试目录空_catch_同受管辖() {
   const eslint = f_eslint();
   const [result] = await eslint.lintText('function f_run() {}\n' + 'try {\n  f_run();\n} catch {}\n', { filePath: 'scripts/tests/a.mjs' });
   assert.deepEqual(result.messages.map(message => message.ruleId), ['atb/no-silent-catch'], '测试目录空 catch 应只由统一吞错规则报告一次');
 });
 
-/** 场景：生产和测试代码的空 Promise 拒绝回调由全域规则报告一次。 */
+/** 场景：生产和测试代码的空 Promise 拒绝回调由全域规则报告一次。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：Promise 吞错在生产与测试代码中统一检查', async function testPromiseCatchAcrossRoles() {
   for (const filePath of ['src/promise.mjs', 'scripts/tests/lib/promise.mjs']) {
     const [result] = await f_eslint().lintText('const value = 1;\nPromise.resolve(value).catch(() => {});', { filePath });
@@ -646,18 +655,18 @@ test('invalid：Promise 吞错在生产与测试代码中统一检查', async fu
 
 // ---------- REQ-20261208-006：固定睡眠收紧的文件豁免清单与页面时钟统一入口规则接线 ----------
 
-/** 场景：fixedSleepAllowedFiles 缺省保持裸 error 形态；传清单时映射为规则选项，非字符串数组明确报错。 */
+/** 场景：fixedSleepAllowedFiles 缺省保持裸 error 形态；传清单时映射为规则选项，非字符串数组明确报错。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('fixedSleepAllowedFiles 按清单接线固定睡眠规则', function test_fixedSleepAllowedFiles_按清单接线固定睡眠规则() {
   const config = createConfig();
-  assert.equal(f_ruleBlock(config, 'atb/no-fixed-sleep-in-test').rules['atb/no-fixed-sleep-in-test'], 'error', '缺省清单应保持裸 error 形态');
+  assert.deepEqual(f_ruleBlock(config, 'atb/no-fixed-sleep-in-test').rules['atb/no-fixed-sleep-in-test'], ['error', { referencesDir: f_DEFAULT_REFERENCES_DIR }], '缺省清单应保持 referencesDir 缺省接线');
   const listed = createConfig({ fixedSleepAllowedFiles: ['scripts/tests/export/native-reference.test.mjs'] });
   assert.deepEqual(f_ruleBlock(listed, 'atb/no-fixed-sleep-in-test').rules['atb/no-fixed-sleep-in-test'],
-    ['error', { fixedSleepAllowedFiles: ['scripts/tests/export/native-reference.test.mjs'] }], '清单应原样映射为规则选项');
+    ['error', { fixedSleepAllowedFiles: ['scripts/tests/export/native-reference.test.mjs'], referencesDir: f_DEFAULT_REFERENCES_DIR }], '清单应原样映射为规则选项并保留出处目录接线');
   assert.equal(f_ruleBlock(listed, 'atb/no-direct-page-clock-in-test').rules['atb/no-direct-page-clock-in-test'], 'error', '页面时钟统一入口规则应默认以 error 接线');
   assert.throws(() => createConfig({ fixedSleepAllowedFiles: 'scripts/tests/x.test.mjs' }), /fixedSleepAllowedFiles/, '非数组取值应明确报错');
 });
 
-/** 场景：豁免清单内文件不检查真实定时器调用，清单外文件照报；helper 文件（无用例注册）不检查页面时钟直接安装。 */
+/** 场景：豁免清单内文件不检查真实定时器调用，清单外文件照报；helper 文件（无用例注册）不检查页面时钟直接安装。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('fixedSleepAllowedFiles 只豁免清单内文件', function test_fixedSleepAllowedFiles_只豁免清单内文件() {
   // 单规则检查：全量工厂配置会把 helper 夹具的其他规则（入口/无用导出等）一并报出，与本用例无关
   const f_messages = (code, overrides, filePath) => new Linter({ cwd: repoRoot }).verify(code,

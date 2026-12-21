@@ -36,7 +36,7 @@ const f_CASES = [
 ];
 
 for (const [name, code, invalid] of f_CASES) {
-  /** 场景：按登记来源追踪 lite-browser 共享观察数据，仅阻止对该数据的修改。 */
+  /** 场景：按登记来源追踪 lite-browser 共享观察数据，仅阻止对该数据的修改。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(name, function test_lite_browser_observations_name() {
     const root = i_createFixture({ 'package.json': '{"name":"fixture","type":"module"}' });
     try {

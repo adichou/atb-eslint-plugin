@@ -23,7 +23,8 @@ const f_envBlocks = (config, probe) => config.filter(block => Array.isArray(bloc
   && block.rules && Object.keys(block.rules).length === 1 && block.rules['no-undef'] === 'error');
 
 /** 场景：缺省产出启用 no-undef（error），JS 受管基线块为全部 js/mjs/cjs 声明 Node + 语言内置全局。
- * REQ-20261215-003 SPEC-04 修订：TS 文件的全局声明由 TS 解析面块按同一约定生效，本用例锚定 JS 块。 */
+ * REQ-20261215-003 SPEC-04 修订：TS 文件的全局声明由 TS 解析面块按同一约定生效，本用例锚定 JS 块。
+ 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：默认启用 no-undef 并声明 Node 全局', function test_valid_默认启用_no_undef_并声明_Node_全局() {
   const block = f_jsRuleBlock(createConfig(), 'no-undef');
   assert.ok(block, 'no-undef 应在缺省配置中启用，使用方无须另行打开');
@@ -32,7 +33,7 @@ test('valid：默认启用 no-undef 并声明 Node 全局', function test_valid_
   assert.deepEqual(block.languageOptions.globals, f_NODE_GLOBALS, '缺省全局为 Node 内置 + 语言内置');
 });
 
-/** 场景：browserDir 目录改声明浏览器全局，基线与其余文件不受影响。 */
+/** 场景：browserDir 目录改声明浏览器全局，基线与其余文件不受影响。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：browserDir 目录声明浏览器全局', function test_valid_browserDir_目录声明浏览器全局() {
   const config = createConfig({ browserDir: 'scripts/web' });
   const blocks = f_envBlocks(config, 'scripts/web/**/*.mjs');
@@ -42,7 +43,7 @@ test('valid：browserDir 目录声明浏览器全局', function test_valid_brows
   assert.deepEqual(f_jsRuleBlock(config, 'no-undef').languageOptions.globals, f_NODE_GLOBALS, '其余文件保持 Node 全局');
 });
 
-/** 场景：browserDir 非字符串明确报错，不静默生效。 */
+/** 场景：browserDir 非字符串明确报错，不静默生效。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：拒绝非字符串 browserDir', function test_invalid_拒绝非字符串_browserDir() {
   assert.throws(() => createConfig({ browserDir: 3 }), /browserDir/, '非字符串应抛 TypeError');
 });
@@ -57,27 +58,27 @@ const f_undefMessages = async (overrides, code, filePath, localConfig = []) => {
   } finally { fs.t_unmock(); }
 };
 
-/** 场景：Node 脚本可用 process 等内置全局，未知名字报 no-undef。 */
+/** 场景：Node 脚本可用 process 等内置全局，未知名字报 no-undef。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：Node 全局放行且未知名字报告', async function test_valid_Node_全局放行且未知名字报告() {
   const actual = await f_undefMessages({}, 'process.stdout.write("x");\nunknownHelper();\n', 'scripts/cli.mjs');
   assert.deepEqual(actual, ['undef'], 'process 放行，未知名字应报 no-undef');
 });
 
-/** 场景：browserDir 文件可用 document 等浏览器全局，Node 专属全局照报。 */
+/** 场景：browserDir 文件可用 document 等浏览器全局，Node 专属全局照报。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：浏览器目录放行浏览器全局', async function test_valid_浏览器目录放行浏览器全局() {
   const actual = await f_undefMessages({ browserDir: 'web' },
     'document.title = location.pathname;\ngetComputedStyle(document.body);\nprocess.exit(1);\n', 'web/app.js');
   assert.deepEqual(actual, ['undef'], '浏览器目录应放行 document/location/getComputedStyle，Node 专属 process 照报');
 });
 
-/** 场景：UI 入口配置不改变测试文件的 Node 全局。 */
+/** 场景：UI 入口配置不改变测试文件的 Node 全局。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：UI 测试默认仍检查浏览器全局', async function test_valid_UI_测试默认仍检查浏览器全局() {
   const actual = await f_undefMessages({ uiTest: { startup: 'atb serve' } },
     'process.stdout.write(String(document.title));', 'scripts/tests/ui/sample.test.mjs');
   assert.deepEqual(actual, ['undef'], '未显式声明的 document 应报错');
 });
 
-/** 场景：业务配置只给匹配的文件补充指定全局。 */
+/** 场景：业务配置只给匹配的文件补充指定全局。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：业务方可按文件声明浏览器全局', async function test_valid_按文件声明浏览器全局() {
   const file = 'scripts/tests/ui/sample.test.mjs';
   const localConfig = [{ files: [file], languageOptions: { globals: { document: 'readonly' } } }];

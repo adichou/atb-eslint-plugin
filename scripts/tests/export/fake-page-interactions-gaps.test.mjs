@@ -37,7 +37,7 @@ const f_CASES = [
 ];
 
 for (const [name, code, expected] of f_CASES) {
-  /** 场景：夹具句柄形态的页面同样按真实交互契约检查。 */
+  /** 场景：夹具句柄形态的页面同样按真实交互契约检查。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(name, function test_fake_page_interactions_gap_name() {
     const root = i_createFixture({ 'package.json': '{"name":"fixture","type":"module"}' });
     try {

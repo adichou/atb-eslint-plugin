@@ -12,7 +12,7 @@ export const i_BOUNDARY_RULES = [
 export const i_MESSAGE_RULES = Object.fromEntries([
   ['no-skip-test-exectution', ['reducedExecution', 'testContextSkip']],
   ['no-invalid-test-definition', ['missingTestName', 'missingTestCallbackName', 'duplicateTestCallbackName', 'callbackAndPromise', 'unknownTestOption', 'unresolvableTestOptions']],
-  ['no-missing-test-comment', ['missingScenario', 'missingItemNumber']],
+  ['no-missing-test-comment', ['missingElements', 'missingItemNumber']],
   ['no-invalid-test-assertions', ['missingAssertion', 'missingAssertMessage', 'constantAssertion', 'throwsAsync', 'throwsExpectation']],
   ['no-unawaited-test-operations', ['unawaitedRejects', 'unawaitedSubtest', 'unawaitedOperation', 'unawaitedExpect']],
   ['no-fixed-sleep-in-test', ['fixedSleep', 'realTimer']], ['no-uncleanup-injection-in-test', ['unregisteredInject', 'unregisteredAssembly']],

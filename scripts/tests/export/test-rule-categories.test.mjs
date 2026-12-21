@@ -10,10 +10,10 @@ import { i_createFixture } from '../lint-fixture.mjs';
 import { i_QUALITY_RULES, i_BOUNDARY_RULES, i_MESSAGE_RULES, i_qualitySettings } from '../rule-groups.mjs';
 
 const f_CASES = [
-  ['reducedExecution', "/** 场景：核对结果 */\nimport { test } from 'node:test';\n/** 场景：核对结果 */\ntest.only('用例', function testResult() { assert.ok(value, '应有结果'); });"],
-  ['missingTestCallbackName', "import { test } from 'node:test';\n/** 场景：核对结果 */\ntest('用例', () => { assert.ok(value, '应有结果'); });"],
-  ['missingScenario', "import { test } from 'node:test'; test('用例', function testResult() { assert.ok(value, '应有结果'); });"],
-  ['missingAssertion', "import { test } from 'node:test';\n/** 场景：核对结果 */\ntest('用例', function testResult() { operate(); });"],
+  ['reducedExecution', "/** 场景：核对结果 */\nimport { test } from 'node:test';\n/** 场景：only 注册的缩减执行按绑定命中。\n * 输入：test.only 注册的示例用例。\n * 预期：报告 reducedExecution 一条。\n */\ntest.only('用例', function testResult() { assert.ok(value, '应有结果'); });"],
+  ['missingTestCallbackName', "import { test } from 'node:test';\n/** 场景：匿名回调缺具名函数。\n * 输入：箭头函数回调的示例用例。\n * 预期：报告 missingTestCallbackName 一条。\n */\ntest('用例', () => { assert.ok(value, '应有结果'); });"],
+  ['missingElements', "import { test } from 'node:test'; test('用例', function testResult() { assert.ok(value, '应有结果'); });"],
+  ['missingAssertion', "import { test } from 'node:test';\n/** 场景：用例缺可诊断断言。\n * 输入：只调用未断言函数的示例用例。\n * 预期：报告 missingAssertion 一条。\n */\ntest('用例', function testResult() { operate(); });"],
   ['unawaitedOperation', 'async function operate() { return value; } operate();'],
   ['fixedSleep', 'new Promise(resolve => setTimeout(resolve, 50));'],
   ['unregisteredInject', "import lite from 'litenvi-node/lite-fs.mjs'; lite.t_inject({ code: 'EACCES' });"],
@@ -25,7 +25,7 @@ const f_CASES = [
   ['globalStateLeak', "process.env.ATB_CATEGORY = 'changed';"],
 ];
 for (const [messageId, code] of f_CASES) {
-  /** 场景：每类违规只由对应的独立规则报告，其他同时启用的类别不串扰。 */
+  /** 场景：每类违规只由对应的独立规则报告，其他同时启用的类别不串扰。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(messageId, function testCategoryDiagnosticOwner() {
     const root = i_createFixture({ 'package.json': '{"name":"fixture","type":"module"}', 'src/api.mjs': 'export default { save() {} };', 'scripts/tests/other.test.mjs': '' });
     try {
@@ -38,7 +38,7 @@ for (const [messageId, code] of f_CASES) {
   });
 }
 
-/** 场景：默认工厂完整启用拆分规则，旧综合规则不保留入口或命名导出。 */
+/** 场景：默认工厂完整启用拆分规则，旧综合规则不保留入口或命名导出。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('默认配置只注册独立类别', function testCategoryDefaults() {
   const config = createConfig();
   for (const name of [...i_QUALITY_RULES, ...i_BOUNDARY_RULES]) {
@@ -52,7 +52,7 @@ test('默认配置只注册独立类别', function testCategoryDefaults() {
   }
 });
 
-/** 场景：自定义测试目录经工厂传到全部隔离规则，默认旧目录不会继续受检。 */
+/** 场景：自定义测试目录经工厂传到全部隔离规则，默认旧目录不会继续受检。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('自定义测试目录保持分类边界', function testCustomCategoryDirectory() {
   const root = i_createFixture({
     'package.json': '{"name":"fixture","type":"module"}', 'src/api.mjs': 'export default { save() {} };',
@@ -70,7 +70,7 @@ test('自定义测试目录保持分类边界', function testCustomCategoryDirec
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：拆分后的选项只属于对应职责，无关类别和旧页面包装不能接受。 */
+/** 场景：拆分后的选项只属于对应职责，无关类别和旧页面包装不能接受。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('分类选项只属于相应规则', function testCategoryOptionOwnership() {
   const cases = [
     ['no-invalid-test-definition', { allowedTestOptions: ['timeout'] }, { requireItemNumber: true }],

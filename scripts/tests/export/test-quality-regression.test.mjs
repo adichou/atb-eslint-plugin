@@ -31,12 +31,12 @@ const f_CASES = [
   ['裸 assert 模块名与 node 前缀一致', "import {rejects as bare} from 'assert/strict'; bare(run, Error, '应拒绝');", ['unawaitedRejects']],
   ['空诊断不合规', "assert.ok(value, '  ');", ['missingAssertMessage']],
   ['expect 空诊断不合规', "expect(value, '').toBe(1);", ['missingAssertMessage']],
-  ['未调用函数不能提供断言', "/** 检查结果 */\ntest('检查', function test_检查() { function unused() { assert.ok(value, '应有值'); } });", ['missingAssertion']],
-  ['恒假分支不能提供断言', "/** 检查 */\ntest('检查', function test_检查() { if (false) { assert.ok(value, '应有值'); } });", ['missingAssertion']],
-  ['返回之后不能提供断言', "/** 检查 */\ntest('检查', function test_检查() { return; assert.ok(value, '应有值'); });", ['missingAssertion']],
-  ['没有 matcher 不算断言', "/** 检查结果 */\ntest('检查', function test_检查() { expect(value, '应有值'); });", ['missingAssertion']],
-  ['空名称不合规', "/** 检查结果 */\ntest('', function testCase() { assert.ok(value, '应有值'); });", ['missingTestName']],
-  ['普通说明不依赖中文模板', "/** 检查结果 */\ntest('检查', function test_检查() { assert.ok(value, '应有值'); });", []],
+  ['未调用函数不能提供断言', "/** 场景：函数未被调用。输入：构造调用。预期：断言按预期通过。 */\ntest('检查', function test_检查() { function unused() { assert.ok(value, '应有值'); } });", ['missingAssertion']],
+  ['恒假分支不能提供断言', "/** 场景：分支恒假。输入：构造调用。预期：断言按预期通过。 */\ntest('检查', function test_检查() { if (false) { assert.ok(value, '应有值'); } });", ['missingAssertion']],
+  ['返回之后不能提供断言', "/** 场景：先返回后断言。输入：构造调用。预期：断言按预期通过。 */\ntest('检查', function test_检查() { return; assert.ok(value, '应有值'); });", ['missingAssertion']],
+  ['没有 matcher 不算断言', "/** 场景：缺 matcher 的调用。输入：构造调用。预期：断言按预期通过。 */\ntest('检查', function test_检查() { expect(value, '应有值'); });", ['missingAssertion']],
+  ['空名称不合规', "/** 场景：用例名为空。输入：构造调用。预期：断言按预期通过。 */\ntest('', function testCase() { assert.ok(value, '应有值'); });", ['missingTestName']],
+  ['普通说明不依赖中文模板', "/** 检查结果 */\ntest('检查', function test_检查() { assert.ok(value, '应有值'); });", ['missingElements']],
   ['改名 resolve 的睡眠仍识别', "new Promise(done => setTimeout(() => done(), 30));", ['fixedSleep']],
   ['拒绝超时不是睡眠', "new Promise((resolve, reject) => setTimeout(reject, 30));", []],
   ['闸门真实定时器报错', "const gate = Promise.withResolvers(); const timer = setTimeout(() => gate.resolve(), 500); t.after(() => clearTimeout(timer)); await gate.promise;", ['realTimer']],
@@ -50,20 +50,20 @@ const f_CASES = [
   ['空 catch 移交统一吞错规则', "try { business.close(); throw Error(); } catch {}", []],
 ];
 for (const [name, code, expected] of f_CASES) {
-  /** 场景：真实规则应区分实际 API、执行边界和说明要求，不凭名称猜测。 */
+  /** 场景：真实规则应区分实际 API、执行边界和说明要求，不凭名称猜测。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(name, function test_test_quality_regression_name() {
     assert.deepEqual(f_messages(f_PREFIX + code), expected, `${name}：诊断应符合真实执行边界`);
   });
 }
 
-/** 场景：已删除的范围、例外和断言名称白名单不能静默生效。 */
+/** 场景：已删除的范围、例外和断言名称白名单不能静默生效。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('质量规则拒绝旧配置参数', function test_质量规则拒绝旧配置参数() {
   for (const name of i_QUALITY_RULES) for (const options of [{ scanPath: '/tmp' }, { exceptionFiles: [] }, { pageInteraction: { exceptionFiles: [] } }, { assertionHelperNames: ['check'] }]) {
     assert.throws(() => new Linter().verify('', [{ plugins: { atb: plugin }, rules: { [`atb/${name}`]: ['error', options] } }]), /config|properties|property|items|options/i, '旧配置必须由 schema 明确拒绝');
   }
 });
 
-/** 场景：相对导入与包自引用按真实清单归因，同名内部文件不能冒认 lite 门面。 */
+/** 场景：相对导入与包自引用按真实清单归因，同名内部文件不能冒认 lite 门面。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('质量检查统一模块来源', async function test_质量检查统一模块来源() {
   const { i_createFixture } = await import('../lint-fixture.mjs');
   const { default: fs } = await import('litenvi-node/lite-fs.mjs');

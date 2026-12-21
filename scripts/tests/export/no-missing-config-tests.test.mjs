@@ -34,7 +34,7 @@ const f_NO_READ_GUARD = "import assert from 'node:assert/strict';\nconst m = { n
 const f_NO_ASSERT_GUARD = "import fs from 'node:fs';\nconst m = JSON.parse(fs.readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));\n";
 const f_WRONG_FIELD_GUARD = "import assert from 'node:assert/strict';\nimport fs from 'node:fs';\nconst m = JSON.parse(fs.readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));\nassert.equal(1, 1);\n";
 
-/** 场景：固定双配置守护齐——URL 构造与 import 说明符两种读取形态，字段断言齐备。 */
+/** 场景：固定双配置守护齐——URL 构造与 import 说明符两种读取形态，字段断言齐备。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：双配置守护齐放行', async function test_valid_双配置守护齐放行() {
   const dir = i_createFixture({
     'package.json': f_MANIFEST,
@@ -48,7 +48,7 @@ test('valid：双配置守护齐放行', async function test_valid_双配置守�
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：约定名在 config 分区内深层递归定位（深层守护文件相对路径按自身深度书写）。 */
+/** 场景：约定名在 config 分区内深层递归定位（深层守护文件相对路径按自身深度书写）。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：约定名在 config 分区内深层递归定位', async function test_valid_约定名在_config_分区内深层递归定位() {
   const dir = i_createFixture({
     'package.json': f_MANIFEST,
@@ -62,7 +62,7 @@ test('valid：约定名在 config 分区内深层递归定位', async function t
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：packageJsonPath 定制——清单条目路径与约定守护名随之变化（manifest.json → manifest.test.mjs）。 */
+/** 场景：packageJsonPath 定制——清单条目路径与约定守护名随之变化（manifest.json → manifest.test.mjs）。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：packageJsonPath 定制守护名', async function test_valid_packageJsonPath_定制守护名() {
   const dir = i_createFixture({
     'manifest.json': f_MANIFEST,
@@ -76,7 +76,7 @@ test('valid：packageJsonPath 定制守护名', async function test_valid_packag
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：config 分区之外的同名文件不算守护——守护内容齐全但放在 bin 分区，仍按缺守护测试文件报告。 */
+/** 场景：config 分区之外的同名文件不算守护——守护内容齐全但放在 bin 分区，仍按缺守护测试文件报告。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：config 目录之外的同名守护文件不算', async function test_invalid_config_目录之外的同名守护文件不算() {
   const dir = i_createFixture({
     'package.json': f_MANIFEST,
@@ -92,7 +92,7 @@ test('invalid：config 目录之外的同名守护文件不算', async function 
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：锚点外文件不受检（规则只挂在包根 eslint.config.mjs 上）。 */
+/** 场景：锚点外文件不受检（规则只挂在包根 eslint.config.mjs 上）。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：锚点外文件不受检', async function test_valid_锚点外文件不受检() {
   const dir = i_createFixture({
     'package.json': f_MANIFEST,
@@ -105,7 +105,7 @@ test('valid：锚点外文件不受检', async function test_valid_锚点外文�
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：守护测试文件不存在——按约定名报告缺守护（根配置守护在位，只缺清单守护）。 */
+/** 场景：守护测试文件不存在——按约定名报告缺守护（根配置守护在位，只缺清单守护）。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：缺守护测试文件报告', async function test_invalid_缺守护测试文件报告() {
   const dir = i_createFixture({
     'package.json': f_MANIFEST,
@@ -120,7 +120,7 @@ test('invalid：缺守护测试文件报告', async function test_invalid_缺守
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：守护文件在但没有真实读取——纯提及/字面量对象不算读取证据。 */
+/** 场景：守护文件在但没有真实读取——纯提及/字面量对象不算读取证据。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：无真实读取报告', async function test_invalid_无真实读取报告() {
   const dir = i_createFixture({
     'package.json': f_MANIFEST,
@@ -136,7 +136,7 @@ test('invalid：无真实读取报告', async function test_invalid_无真实读
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：有真实读取但没有任何断言——读取不配断言不算守护。 */
+/** 场景：有真实读取但没有任何断言——读取不配断言不算守护。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：有读取无断言报告', async function test_invalid_有读取无断言报告() {
   const dir = i_createFixture({
     'package.json': f_MANIFEST,
@@ -152,7 +152,7 @@ test('invalid：有读取无断言报告', async function test_invalid_有读取
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：有断言但不含关键字段（读取了清单，断言只写无关等式）。 */
+/** 场景：有断言但不含关键字段（读取了清单，断言只写无关等式）。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：断言不含关键字段报告', async function test_invalid_断言不含关键字段报告() {
   const dir = i_createFixture({
     'package.json': f_MANIFEST,
@@ -168,7 +168,7 @@ test('invalid：断言不含关键字段报告', async function test_invalid_断
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：packageJsonPath 为绝对路径传入即抛（fail-loud，防配置错误静默失效）。 */
+/** 场景：packageJsonPath 为绝对路径传入即抛（fail-loud，防配置错误静默失效）。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：绝对路径 packageJsonPath 抛错', async function test_invalid_绝对路径_packageJsonPath_抛错() {
   const dir = i_createFixture({
     'package.json': f_MANIFEST,
@@ -183,7 +183,7 @@ test('invalid：绝对路径 packageJsonPath 抛错', async function test_invali
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：绝对路径 testDir 传入即抛（家族 fail-loud 口径）。 */
+/** 场景：绝对路径 testDir 传入即抛（家族 fail-loud 口径）。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：绝对路径 testDir 抛错', async function test_invalid_绝对路径_testDir_抛错() {
   const dir = i_createFixture({
     'package.json': f_MANIFEST,

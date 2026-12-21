@@ -72,7 +72,7 @@ const f_CASES = [
 ];
 
 for (const [name, code, expected, filename = 'scripts/main.mjs', options = {}, identity = 'ordinary'] of f_CASES) {
-  /** 场景：统一原生环境入口约束覆盖所有自研代码，精确登记不扩权。 */
+  /** 场景：统一原生环境入口约束覆盖所有自研代码，精确登记不扩权。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(name, function testBlacklistModuleImports() {
     const root = i_createFixture({
       'package.json': JSON.stringify(identity === 'null' ? null : identity === 'ordinary' ? { name: 'fixture' } : identity === 'name-only' ? { name: 'litenvi-node', type: 'module' } : { name: identity === 'other-package' ? 'unrelated' : 'litenvi-node', type: 'module', exports: { './lite-*.mjs': './scripts/lite-*.mjs' } }),
@@ -86,7 +86,7 @@ for (const [name, code, expected, filename = 'scripts/main.mjs', options = {}, i
   });
 }
 
-/** 场景：公共工厂统一接线，生产代码与测试代码使用同一规则。 */
+/** 场景：公共工厂统一接线，生产代码与测试代码使用同一规则。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('工厂接线覆盖全部 JS 并传递边界登记', function testBlacklistModuleFactory() {
   const config = createConfig();
   const block = config.find(item => item.rules?.['atb/no-blacklist-module-imports']);
@@ -95,7 +95,7 @@ test('工厂接线覆盖全部 JS 并传递边界登记', function testBlacklist
   assert.ok(!config.some(item => item.rules?.['atb/no-native-environment-imports'] || item.rules?.['atb/no-blacklist-modules-in-test']), '旧规则名不能在默认配置中重复接线');
 });
 
-/** 场景：统一规则只保留项目根例外，不接受测试目录或分离的生产授权配置。 */
+/** 场景：统一规则只保留项目根例外，不接受测试目录或分离的生产授权配置。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('统一规则拒绝已移除参数', function testRemovedBlacklistOptions() {
   const root = i_createFixture({ 'package.json': '{"name":"fixture"}' });
   try {
@@ -108,7 +108,7 @@ test('统一规则拒绝已移除参数', function testRemovedBlacklistOptions()
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：litenvi 同名文件的软链接指向包外时，不可继承真实底层的权限。 */
+/** 场景：litenvi 同名文件的软链接指向包外时，不可继承真实底层的权限。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('越界软链接不能借用内置权限', function testBuiltinSymlinkBoundary() {
   const root = i_createFixture({ 'package.json': JSON.stringify({ name: 'litenvi-node', type: 'module', exports: { './lite-*.mjs': './scripts/lite-*.mjs' } }) });
   const outside = `${root}-outside`;

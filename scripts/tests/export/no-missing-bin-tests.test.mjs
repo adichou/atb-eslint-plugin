@@ -53,7 +53,7 @@ function f_fixture(files) {
 
 const f_DIRECT_DRIVE = "import { test } from 'node:test';\nimport { spawnSync } from 'node:child_process';\ntest('cli help', function testCliHelpDirect() {\n  spawnSync('node', ['scripts/cli.mjs', '--help']);\n});\n";
 
-/** 场景：每个 bin 命令都有命名匹配且实际调用其入口的用例——放行。 */
+/** 场景：每个 bin 命令都有命名匹配且实际调用其入口的用例——放行。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：每个 bin 命令都有实际调用用例放行', async function test_valid_每个_bin_命令都有实际调用用例放行() {
   const dir = f_fixture({
     'package.json': JSON.stringify({ name: 'fixture', bin: { cli: 'scripts/cli.mjs', deploy: 'scripts/deploy.mjs' } }),
@@ -67,7 +67,7 @@ test('valid：每个 bin 命令都有实际调用用例放行', async function t
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：用例经实际调用的 helper 驱动入口——与直接调用等价，放行。 */
+/** 场景：用例经实际调用的 helper 驱动入口——与直接调用等价，放行。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：经实际调用的_helper_驱动入口放行', async function test_valid_经实际调用的_helper_驱动入口放行() {
   const dir = f_fixture({
     'scripts/tests/bin/helpers/run-entry.mjs': "import { spawnSync } from 'node:child_process';\nexport function runEntry(entry, args) {\n  spawnSync('node', [entry, ...args]);\n}\n",
@@ -79,7 +79,7 @@ test('valid：经实际调用的_helper_驱动入口放行', async function test
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：多个命令共用同一入口文件——同一批命名匹配且实际驱动该入口的用例同时覆盖全部命令。 */
+/** 场景：多个命令共用同一入口文件——同一批命名匹配且实际驱动该入口的用例同时覆盖全部命令。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：多个命令共用同一入口由同一批用例覆盖', async function test_valid_多个命令共用同一入口由同一批用例覆盖() {
   const dir = f_fixture({
     'package.json': JSON.stringify({ name: 'fixture', bin: { atb: 'scripts/atb.mjs', 'atb-dev': 'scripts/atb.mjs' } }),
@@ -92,7 +92,7 @@ test('valid：多个命令共用同一入口由同一批用例覆盖', async fun
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：bin 为字符串形态——命令名按包名短名认定，覆盖仍按入口文件命名匹配（scripts/cli.mjs → cli-<后缀>-tests.mjs）。 */
+/** 场景：bin 为字符串形态——命令名按包名短名认定，覆盖仍按入口文件命名匹配（scripts/cli.mjs → cli-<后缀>-tests.mjs）。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：string_bin_形态按包名认定命令', async function test_valid_string_bin_形态按包名认定命令() {
   const dir = f_fixture({
     'package.json': JSON.stringify({ name: 'fixture-pkg', bin: 'scripts/cli.mjs' }),
@@ -104,7 +104,7 @@ test('valid：string_bin_形态按包名认定命令', async function test_valid
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：清单未声明 bin——没有命令要求，不报。 */
+/** 场景：清单未声明 bin——没有命令要求，不报。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：未声明_bin_的清单不报', async function test_valid_未声明_bin_的清单不报() {
   const dir = f_fixture({
     'package.json': JSON.stringify({ name: 'fixture', type: 'module' }),
@@ -115,7 +115,7 @@ test('valid：未声明_bin_的清单不报', async function test_valid_未声�
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：bin 指向的入口文件在仓库中不存在——存在才要求，不报（入口缺失属清单错误）。 */
+/** 场景：bin 指向的入口文件在仓库中不存在——存在才要求，不报（入口缺失属清单错误）。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：入口文件缺失的命令不设要求', async function test_valid_入口文件缺失的命令不设要求() {
   const dir = f_fixture({
     'package.json': JSON.stringify({ name: 'fixture', bin: { cli: 'scripts/gone.mjs' } }),
@@ -126,7 +126,7 @@ test('valid：入口文件缺失的命令不设要求', async function test_vali
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：锚点外文件不受检——规则只挂在包根 eslint.config.mjs 上。 */
+/** 场景：锚点外文件不受检——规则只挂在包根 eslint.config.mjs 上。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：锚点外文件不受检', async function test_valid_锚点外文件不受检() {
   const dir = f_fixture({ 'src/flow.mjs': 'export const f_flow = 1;\n' });
   try {
@@ -135,7 +135,7 @@ test('valid：锚点外文件不受检', async function test_valid_锚点外文�
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：testDir 定制——候选用例按定制目录的 bin 分区定位，默认目录找不到时照常报告。 */
+/** 场景：testDir 定制——候选用例按定制目录的 bin 分区定位，默认目录找不到时照常报告。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：testDir_定制候选目录', async function test_valid_testDir_定制候选目录() {
   const dir = f_fixture({
     'tests/bin/cli-help-tests.mjs': f_DIRECT_DRIVE,
@@ -149,7 +149,7 @@ test('valid：testDir_定制候选目录', async function test_valid_testDir_定
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：多个 bin 命令仅部分有用例——诊断指出缺少用例的命令名及其入口文件。 */
+/** 场景：多个 bin 命令仅部分有用例——诊断指出缺少用例的命令名及其入口文件。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：缺少用例的命令被点名', async function test_invalid_缺少用例的命令被点名() {
   const dir = f_fixture({
     'package.json': JSON.stringify({ name: 'fixture', bin: { cli: 'scripts/cli.mjs', deploy: 'scripts/deploy.mjs' } }),
@@ -165,7 +165,7 @@ test('invalid：缺少用例的命令被点名', async function test_invalid_缺
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：命名匹配的用例只读取清单、提到命令名——没有实际驱动入口，报告。 */
+/** 场景：命名匹配的用例只读取清单、提到命令名——没有实际驱动入口，报告。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：只读清单或提到命令名不算覆盖', async function test_invalid_只读清单或提到命令名不算覆盖() {
   const dir = f_fixture({
     'scripts/tests/bin/cli-check-tests.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport fs from 'node:fs';\ntest('cli 已声明', function testCliMentionOnly() {\n  const manifest = JSON.parse(fs.readFileSync('package.json', 'utf8'));\n  assert.ok(manifest.bin.cli, 'cli 已声明');\n});\n",
@@ -179,7 +179,7 @@ test('invalid：只读清单或提到命令名不算覆盖', async function test
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：命名匹配的用例驱动其他命令的入口——对被命名命令不算覆盖，另一命令缺命名文件也报。 */
+/** 场景：命名匹配的用例驱动其他命令的入口——对被命名命令不算覆盖，另一命令缺命名文件也报。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：调用其他命令不算覆盖', async function test_invalid_调用其他命令不算覆盖() {
   const dir = f_fixture({
     'package.json': JSON.stringify({ name: 'fixture', bin: { cli: 'scripts/cli.mjs', deploy: 'scripts/deploy.mjs' } }),
@@ -194,7 +194,7 @@ test('invalid：调用其他命令不算覆盖', async function test_invalid_调
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：用例实际驱动入口但文件名不匹配入口——不计入覆盖，报告并给出约定命名。 */
+/** 场景：用例实际驱动入口但文件名不匹配入口——不计入覆盖，报告并给出约定命名。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：文件名不匹配入口不计入覆盖', async function test_invalid_文件名不匹配入口不计入覆盖() {
   const dir = f_fixture({
     'scripts/tests/bin/entry-checks-tests.mjs': f_DIRECT_DRIVE,
@@ -207,7 +207,7 @@ test('invalid：文件名不匹配入口不计入覆盖', async function test_in
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：文件名缺后缀段（<入口名>-tests.mjs）——不符合统一命名格式，不计入覆盖。 */
+/** 场景：文件名缺后缀段（<入口名>-tests.mjs）——不符合统一命名格式，不计入覆盖。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：命名缺后缀段不计入覆盖', async function test_invalid_命名缺后缀段不计入覆盖() {
   const dir = f_fixture({
     'scripts/tests/bin/cli-tests.mjs': f_DIRECT_DRIVE,
@@ -219,7 +219,7 @@ test('invalid：命名缺后缀段不计入覆盖', async function test_invalid_
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：命名匹配的用例静态分析失败（解析失败）——明确报错且不计入覆盖。 */
+/** 场景：命名匹配的用例静态分析失败（解析失败）——明确报错且不计入覆盖。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：候选静态分析失败明确报错', async function test_invalid_候选静态分析失败明确报错() {
   const dir = f_fixture({
     'scripts/tests/bin/cli-broken-tests.mjs': "import { test } from 'node:test';\ntest('broken', function testCliBroken() {\n  const = 1;\n});\n",
@@ -232,7 +232,7 @@ test('invalid：候选静态分析失败明确报错', async function test_inval
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：绝对路径 testDir 传入即抛（fail-loud，家族口径）。 */
+/** 场景：绝对路径 testDir 传入即抛（fail-loud，家族口径）。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：绝对路径_testDir_抛错', async function test_invalid_绝对路径_testDir_抛错() {
   const dir = f_fixture({});
   try {
@@ -244,7 +244,7 @@ test('invalid：绝对路径_testDir_抛错', async function test_invalid_绝对
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：ESLint 识别新命名——bin 分区的 <入口名>-<后缀>-tests.mjs 无入口驱动时被逐例检出。 */
+/** 场景：ESLint 识别新命名——bin 分区的 <入口名>-<后缀>-tests.mjs 无入口驱动时被逐例检出。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：新命名_bin_测试无入口被逐例检出', async function test_invalid_新命名_bin_测试无入口被逐例检出() {
   const dir = f_fixture({
     'scripts/tests/bin/cli-help-tests.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\ntest('cli help 文案', function testCliHelpMention() {\n  assert.ok('cli help'.length > 0, '提到命令名但没有调用入口');\n});\n",
@@ -256,7 +256,7 @@ test('invalid：新命名_bin_测试无入口被逐例检出', async function te
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：非约定命名的文件不是测试文件——同内容不触发逐例入口检查（识别依赖命名约定）。 */
+/** 场景：非约定命名的文件不是测试文件——同内容不触发逐例入口检查（识别依赖命名约定）。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：非约定命名文件不受逐例检查', async function test_valid_非约定命名文件不受逐例检查() {
   const dir = f_fixture({
     'scripts/tests/bin/cli-help.spec.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\ntest('cli help 文案', function testCliHelpMention() {\n  assert.ok('cli help'.length > 0, '提到命令名但没有调用入口');\n});\n",
@@ -267,7 +267,7 @@ test('valid：非约定命名文件不受逐例检查', async function test_vali
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：测试之间互导新命名的测试文件被禁——-tests.mjs 与 .test.* 同属测试文件。 */
+/** 场景：测试之间互导新命名的测试文件被禁——-tests.mjs 与 .test.* 同属测试文件。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：测试互导新命名测试文件被禁', async function test_invalid_测试互导新命名测试文件被禁() {
   const dir = f_fixture({
     'package.json': JSON.stringify({ name: 'fixture', type: 'module' }),

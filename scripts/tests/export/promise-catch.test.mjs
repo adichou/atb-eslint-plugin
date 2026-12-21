@@ -50,7 +50,7 @@ const f_CASES = [
 ];
 
 for (const [name, code, invalid] of f_CASES) {
-  /** 场景：按 Promise 与回调的真实可确认来源识别空拒绝处理。 */
+  /** 场景：按 Promise 与回调的真实可确认来源识别空拒绝处理。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(name, function testPromiseCatchCase() {
     const actual = new Linter().verify(code, [{ plugins: { atb: { rules: { silent } } }, rules: { 'atb/silent': 'error' } }]);
     assert.deepEqual(actual.map(item => item.messageId), invalid ? ['swallowedPromiseError'] : [], `${name}：应准确判断是否为空拒绝处理`);
@@ -58,7 +58,7 @@ for (const [name, code, invalid] of f_CASES) {
   });
 }
 
-/** 场景：两条规则同时启用时，两种吞错都由统一规则各报告一次。 */
+/** 场景：两条规则同时启用时，两种吞错都由统一规则各报告一次。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('吞错诊断统一归属且不重复', function testSingleErrorOwner() {
   const actual = new Linter().verify('try { run(); } catch {} Promise.resolve(value).catch(() => {});', [{
     plugins: { atb: plugin, extra: { rules: { silent } } }, rules: { ...i_qualitySettings(), 'extra/silent': 'error' },

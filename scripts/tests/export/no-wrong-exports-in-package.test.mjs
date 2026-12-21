@@ -25,7 +25,7 @@ async function f_lint(dir, options = {}) {
   return messages;
 }
 
-/** 场景：main/bin/exports 全部指向生产文件——放行。 */
+/** 场景：main/bin/exports 全部指向生产文件——放行。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：入口面指向生产文件放行', async function test_valid_入口面指向生产文件放行() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({
@@ -43,7 +43,7 @@ test('valid：入口面指向生产文件放行', async function test_valid_入�
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：manifest 无入口声明（纯库/应用无面）——放行。 */
+/** 场景：manifest 无入口声明（纯库/应用无面）——放行。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：无入口声明放行', async function test_valid_无入口声明放行() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture' }),
@@ -54,7 +54,7 @@ test('valid：无入口声明放行', async function test_valid_无入口声明�
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：main 与 bin 指向测试文件（缺省 testDir='scripts/tests'）——各报一条。 */
+/** 场景：main 与 bin 指向测试文件（缺省 testDir='scripts/tests'）——各报一条。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：main 与 bin 指向测试文件报告', async function test_invalid_main_与_bin_指向测试文件报告() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({
@@ -77,7 +77,7 @@ test('invalid：main 与 bin 指向测试文件报告', async function test_inva
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：exports 目标指向测试文件与 buildToolDir 文件——各报一条。 */
+/** 场景：exports 目标指向测试文件与 buildToolDir 文件——各报一条。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：exports 指向测试与构建工具文件报告', async function test_invalid_exports_指向测试与构建工具文件报告() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({
@@ -95,7 +95,7 @@ test('invalid：exports 指向测试与构建工具文件报告', async function
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：exports 通配模式可命中测试目录（探测文件匹配）——按模式报告。 */
+/** 场景：exports 通配模式可命中测试目录（探测文件匹配）——按模式报告。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：exports 通配模式命中测试目录报告', async function test_invalid_exports_通配模式命中测试目录报告() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', exports: { './*': './scripts/*' } }),
@@ -109,7 +109,7 @@ test('invalid：exports 通配模式命中测试目录报告', async function te
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：自定义 testDir 后缺省目录不再命中——测试身份随 testDir 覆盖。 */
+/** 场景：自定义 testDir 后缺省目录不再命中——测试身份随 testDir 覆盖。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：testDir 覆盖后缺省目录放行', async function test_valid_testDir_覆盖后缺省目录放行() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', main: 'scripts/tests/legacy.mjs' }),
@@ -120,7 +120,7 @@ test('valid：testDir 覆盖后缺省目录放行', async function test_valid_te
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：前提约束 fail-loud——绝对路径 testDir 在 create 阶段抛错。 */
+/** 场景：前提约束 fail-loud——绝对路径 testDir 在 create 阶段抛错。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：绝对路径 testDir 抛错', async function test_invalid_绝对路径_testDir_抛错() {
   const dir = i_createFixture({ 'package.json': JSON.stringify({ name: 'fixture' }) });
   try {

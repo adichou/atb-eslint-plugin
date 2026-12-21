@@ -43,7 +43,7 @@ const f_CASES = [
   ['函数内的业务写盘允许', "import fs from 'litenvi-node/lite-fs.mjs'; export function save() { fs.writeFileSync('/x', 'x'); }", [], 'scripts/lib/store.mjs'],
 ];
 for (const [name, code, expected, relative = 'scripts/tests/export/sample.test.mjs'] of f_CASES) {
-  /** 场景：按真实模块与可确认的清理位置检查边界，不凭对象变量名判断。 */
+  /** 场景：按真实模块与可确认的清理位置检查边界，不凭对象变量名判断。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(name, function test_test_boundaries_name() {
     const root = i_createFixture({
       'package.json': JSON.stringify({ name: 'fixture', exports: { '.': './src/api.mjs' }, bin: { cli: './src/cli.mjs' } }),
@@ -57,7 +57,7 @@ for (const [name, code, expected, relative = 'scripts/tests/export/sample.test.m
   });
 }
 
-/** 场景：入口依赖归入库目录规则，测试边界不重复报告，库内已声明入口也不另加禁令。 */
+/** 场景：入口依赖归入库目录规则，测试边界不重复报告，库内已声明入口也不另加禁令。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('内部库入口依赖仅由库目录边界判断', function test_内部库入口依赖仅由库目录边界判断() {
   const root = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', bin: { cli: './src/cli.mjs', internal: './scripts/lib/cli.mjs' } }),

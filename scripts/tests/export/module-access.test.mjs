@@ -74,7 +74,7 @@ const f_CASES = [
 ];
 
 for (const entry of f_CASES) {
-  /** 场景：同包路径允许，跨包只走包名，模块违规先于接口级别报告。 */
+  /** 场景：同包路径允许，跨包只走包名，模块违规先于接口级别报告。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(entry.name, function test_module_access_entry_name() {
     const root = i_createFixture({
       'package.json': JSON.stringify({ name: 'fixture', type: 'module', exports: { './work': './src/work.mjs', './testing': './scripts/tests/helper.mjs' }, imports: { '#work': './src/work.mjs', '#test': './scripts/tests/helper.mjs', '#other': 'other' } }),
@@ -108,7 +108,7 @@ for (const entry of f_CASES) {
   });
 }
 
-/** 场景：生产依赖测试由访问规则负责，测试互相依赖仍由原边界规则负责，不重复报告。 */
+/** 场景：生产依赖测试由访问规则负责，测试互相依赖仍由原边界规则负责，不重复报告。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('两条规则按调用方身份分工且不重复报告', function test_两条规则按调用方身份分工且不重复报告() {
   const root = i_createFixture({ 'package.json': '{"name":"fixture"}', 'scripts/tests/other.test.mjs': '' });
   try {

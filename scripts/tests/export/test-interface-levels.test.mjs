@@ -30,7 +30,7 @@ const f_CASES = [
   ['f_ 依然不可跨文件', 'scripts/tests/a.test.mjs', "import { f_build } from './helper.mjs';", ['filePrivateAccess']],
 ];
 for (const [name, relative, code, expected] of f_CASES) {
-  /** 场景：i_ 仅在同包同侧协作，命名别名和模块成员不改变原始来源。 */
+  /** 场景：i_ 仅在同包同侧协作，命名别名和模块成员不改变原始来源。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(name, function test_test_interface_levels_name() {
     const root = i_createFixture({ 'package.json': JSON.stringify({ name: 'fixture', exports: { './internal': './scripts/tests/helper.mjs' } }), 'scripts/tests/helper.mjs': '', 'src/work.mjs': '', 'nested/package.json': '{"name":"nested"}', 'nested/work.mjs': '' });
     try {
@@ -51,7 +51,7 @@ const f_EXPORTS = [
   ['对外测试句柄不能泄露 i_', 'scripts/tests/public.mjs', 'export function t_build() { return { i_secret() {} }; }', ['returnLevelExceed']],
 ];
 for (const [name, relative, code, expected] of f_EXPORTS) {
-  /** 场景：测试内部接口无需对外登记；对外 t_ 必须匹配真实的包导入入口。 */
+  /** 场景：测试内部接口无需对外登记；对外 t_ 必须匹配真实的包导入入口。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(name, function test_test_interface_levels_name_2() {
     const root = i_createFixture({ 'package.json': JSON.stringify({ name: 'fixture', exports: { './test': './scripts/tests/public.mjs' } }) });
     try {
@@ -61,7 +61,7 @@ for (const [name, relative, code, expected] of f_EXPORTS) {
   });
 }
 
-/** 场景：显式发布的测试辅助模块可供包外测试使用，内部 i_ 仍须有本包消费者。 */
+/** 场景：显式发布的测试辅助模块可供包外测试使用，内部 i_ 仍须有本包消费者。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('测试对外入口、清单守护和死导出分类保持一致', function test_测试对外入口_清单守护和死导出分类保持一致() {
   const root = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', exports: './scripts/tests/public.mjs' }),

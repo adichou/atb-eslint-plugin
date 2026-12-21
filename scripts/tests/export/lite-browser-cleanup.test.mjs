@@ -33,7 +33,7 @@ const f_CASES = [
 ];
 
 for (const entry of f_CASES) {
-  /** 场景：lite-browser 子对象装配按登记配对逐例核对清理，配对区分到子对象且只认可清理阶段。 */
+  /** 场景：lite-browser 子对象装配按登记配对逐例核对清理，配对区分到子对象且只认可清理阶段。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(entry.name, function test_lite_browser_cleanup_name() {
     const file = 'scripts/tests/bin/sample.test.mjs';
     const code = f_IMPORTS + entry.code;

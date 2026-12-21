@@ -91,7 +91,7 @@ const f_CASES = [
 ];
 
 for (const [name, code, count, relative = 'scripts/tests/export/sample.test.mjs'] of f_CASES) {
-  /** 场景：区分实际时钟模拟与同名业务对象，模拟时间统一使用 lite 来源。 */
+  /** 场景：区分实际时钟模拟与同名业务对象，模拟时间统一使用 lite 来源。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(name, function testTimerSource() {
     const root = i_createFixture({'package.json': JSON.stringify({name: 'fixture'})});
     try {
@@ -104,7 +104,7 @@ for (const [name, code, count, relative = 'scripts/tests/export/sample.test.mjs'
   });
 }
 
-/** 场景：公共配置默认以 error 启用时钟来源检查，消费项目无需单独配置。 */
+/** 场景：公共配置默认以 error 启用时钟来源检查，消费项目无需单独配置。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
 test('默认工厂启用通用时钟来源检查', function testTimerDefaultConfig() {
   const config = createConfig();
   assert.ok(config.some(block => block.rules?.[f_RULE]?.[0] === 'error'), '默认测试规则块必须阻断自制时钟');

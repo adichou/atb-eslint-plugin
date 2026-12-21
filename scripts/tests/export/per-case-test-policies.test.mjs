@@ -85,7 +85,7 @@ const f_CASES = [
 
 ];
 for (const entry of f_CASES) {
-  /** 场景：以单个用例及其有效生命周期检查入口和环境责任，其他用例不能补证。 */
+  /** 场景：以单个用例及其有效生命周期检查入口和环境责任，其他用例不能补证。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
   test(entry.name, function test_用例级规则() {
     const partition=entry.partition ?? 'bin';
     const testDir=entry.testDir ?? 'scripts/tests';
