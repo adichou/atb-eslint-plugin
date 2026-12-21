@@ -12,7 +12,10 @@
 //   temp/tmp 目录、coverage/output 产物目录、*.min.js 压缩文件、image 资产目录、
 //   agent-team-board 看板数据目录（生态约定），不接受调用方追加；
 // 默认启用基础质量、依赖与访问级别、入口、测试装配、测试质量、黑盒边界及清单规则。
-// JSON parser 由本包的运行时依赖 eslint-plugin-package-json 提供，只取 parser，不继承其规则。
+// 清单块的 JSON parser 与版本范围政策均来自本包的运行时依赖 eslint-plugin-package-json：
+// parser 取其 recommended 配置的解析面，范围政策以 ['error', { rangeType: 'pin' }] 接线其
+// restrict-dependency-ranges 规则（REQ-20261215-001）——插件注册局限在清单块，不进全局注册块，
+// 也不继承第三方 recommended 的其余规则。
 // TS 解析器由本包的运行时依赖 typescript-eslint 提供（REQ-20261215-003）：ts/tsx 家族以独立
 // 解析面块覆盖与 JS 家族同一批规则，.tsx 的 JSX 由解析器按文件名自动启用；typescript 编译器
 // 作为其伴生运行时依赖随清单声明（peer 伴生认定见 no-unused-runtime-dependencies-in-package）。
@@ -232,18 +235,26 @@ export function createConfig({
   // ---------- TS 受管家族：ts/tsx，typescript-eslint 解析面覆盖同一批规则 ----------
   ...f_familyBlocks(tsGlobs, f_tsFilesUnder, tsLanguage),
 
-  // ---------- 禁止 package.json 中的无用依赖、错误导出与宽松版本标签----
-  // parser 固定由本包提供；三规则自锚定 package.json 所在目录，依赖扫描收集裸导入包名；
+  // ---------- 禁止 package.json 中的无用依赖、错误导出与宽松版本写法 ----
+  // parser 与范围政策规则由第三方 eslint-plugin-package-json 提供，插件注册局限在本清单块
+  //（只取 parser 与 restrict-dependency-ranges 一条规则，不继承其 recommended 其余规则）；
+  // atb 三规则自锚定 package.json 所在目录，依赖扫描收集裸导入包名；
   // 入口面核验禁止 bin/main/exports 指向 testDir 测试文件与 buildToolDir 构建工具文件；
-  // 版本政策禁全部 dist-tag 浮动标签（本地 file:/link: 来源不检——开发分支联调形态，
-  // main 分支守护归交付流程，见看板 REQ-20261116-003）。
+  // 版本政策分工（REQ-20261215-001）：atb/no-loose-dependency-specs 禁全部 dist-tag 浮动标签，
+  // 精确范围（^/~）由 package-json/restrict-dependency-ranges 以 pin 语义拦下（registry 来源
+  // 依赖同受管辖，本地 file:/link: 来源不检——开发分支联调形态，main 分支守护归交付流程，
+  // 见看板 REQ-20261116-003）。
   {
     files: [packageJsonPath],
+    plugins: {
+      'package-json': { rules: { 'restrict-dependency-ranges': packageJsonPlugin.rules['restrict-dependency-ranges'] } },
+    },
     languageOptions: { parser: packageJsonPlugin.configs.recommended.languageOptions.parser },
     rules: {
       'atb/no-unused-runtime-dependencies-in-package': 'error',
       'atb/no-wrong-exports-in-package': ['error', { testDir, buildToolDir }],
       'atb/no-loose-dependency-specs': 'error',
+      'package-json/restrict-dependency-ranges': ['error', { rangeType: 'pin' }],
     },
   },
   // ---- 禁止配置文件无测试：关键配置文件必须有「真实读取 + 关键字段断言」的守护测试 ----
