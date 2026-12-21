@@ -7,6 +7,11 @@ import { i_projectRootOf } from '../lib/attributions.mjs';
 import { i_testPathInside } from '../lib/test-rule-context.mjs';
 
 const f_ENVIRONMENT = ['fs', 'http', 'https', 'net', 'tls', 'dgram', 'dns', 'child_process', 'worker_threads', 'os', 'process', 'timers', 'cluster', 'readline', 'inspector', 'sqlite', 'tty'];
+// 浏览器直接驱动（页面加载、真实点击）没有 lite 门面可绕，禁用口径与原生模块一致、不可协商：
+// playwright 以裸包名进入固定禁令集合，与原生环境组同级构造，任何 deniedModules 配置都关不掉；
+// 唯一例外是内置 litenvi 浏览器门面 scripts/lite-browser.mjs 的既有登记（REQ-20261216-002）。
+// 它不是 Node 内置模块，不能加 node: 前缀；子路径（playwright/chromium 等）按前缀连带命中。
+const f_FIXED_DENIED = ['playwright'];
 // 全局定时器函数名与宿主全局对象名（成员口径与 no-fixed-sleep-in-test 一致）。
 const f_TIMERS = new Set(['setTimeout', 'setInterval', 'setImmediate', 'clearTimeout', 'clearInterval', 'clearImmediate']);
 const f_HOST_GLOBALS = new Set(['globalThis', 'global']);
@@ -129,7 +134,7 @@ export default {
   create(context) {
     const options = context.options[0] || {};
     const filename = path.resolve(context.filename);
-    const denied = [...f_ENVIRONMENT.map(name => `node:${name}`), ...(options.deniedModules || []).map(i_normalizeTestModule)];
+    const denied = [...f_ENVIRONMENT.map(name => `node:${name}`), ...f_FIXED_DENIED, ...(options.deniedModules || []).map(i_normalizeTestModule)];
     const source = context.sourceCode;
     const symbol = f_analysis(source, filename);
     // 浏览器代码目录豁免定时器检查：页面定时器由测试用页面假时钟（page.clock）控制，不改走 lite-timer；

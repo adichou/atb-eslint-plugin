@@ -38,7 +38,9 @@
 // - uiTest（缺省 null，关闭）：UI 分区接线——{ enabled（缺省 true）, startup, index（缺省 /） }
 //   启动命令为「入口文件 + 参数」词序列，入口文件须在 bin 中声明；UI 用例还须导航到
 //   http://127.0.0.1:{port}/{index}，端口可动态，首页 index 缺省 /。
-// - deniedModules（缺省环境组）：在统一原生环境禁令上追加的模块黑名单，不可清空原生环境组。
+// - deniedModules（缺省环境组）：在统一原生环境禁令上追加的模块黑名单，不可清空原生环境组；
+//   playwright 属规则内部的固定禁令集合（与原生环境模块同级，任何配置都关不掉，REQ-20261216-002），
+//   不进本参数缺省值——调用方传值（含空数组）只影响追加清单，固定组不受影响。
 // - requireItemNumberInTest（缺省 false）：是否要求测试用例紧邻注释包含 REQ-/BUG- 单号。
 // - referencesDir（缺省 'agent-team-board/runtime/skills/references'）：规则报错文案里引用参考
 //   文档的目录（相对项目根，REQ-20261215-005 SPEC-03/04）。七条由参考文档衍生的规则
@@ -89,7 +91,7 @@ export function createConfig({
   referencesDir,
   requireItemNumberInTest = false,
   fixedSleepAllowedFiles = [],
-  deniedModules = ['node:fs', 'node:http', 'node:https', 'node:child_process', 'node:process', 'playwright'],
+  deniedModules = ['node:fs', 'node:http', 'node:https', 'node:child_process', 'node:process'],
   ...unsupportedOptions
 } = {}) {
   const unsupported = Object.keys(unsupportedOptions).filter(key => key !== 'libDir');
@@ -214,6 +216,7 @@ export function createConfig({
   },
   // ---------- 禁止导入黑名单模块；browserDir 配置时透传，豁免该目录的全局定时器直接调用检查（REQ-20261211-001）
   // 缺省不带 browserDir 键（规则按未配置处理，不豁免任何目录），保持既有选项形态与调用方兼容。
+  // playwright 的拦截由规则内部固定禁令集合承担（不进 deniedModules 缺省值，REQ-20261216-002）。
   {
     files: globs,
     languageOptions: { ...languageOptions },
