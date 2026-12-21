@@ -4,6 +4,7 @@
 import outOfLevelAccess from './rules/no-out-of-level-access.mjs';
 import wrongAccessLevel from './rules/no-wrong-access-level.mjs';
 import unregisteredBrowserGlobalExport from './rules/no-unregistered-browser-global-export.mjs';
+import unregisteredEslintDisable from './rules/no-unregistered-eslint-disable.mjs';
 import undeclaredDependenciesImports from './rules/no-undeclared-dependencies-imports.mjs';
 import importCycles from './rules/no-import-cycles.mjs';
 import businessImportsInLib from './rules/no-business-imports-in-lib.mjs';
@@ -45,6 +46,7 @@ const plugin = {
  'no-out-of-level-access': outOfLevelAccess,
  'no-wrong-access-level': wrongAccessLevel,
  'no-unregistered-browser-global-export': unregisteredBrowserGlobalExport,
+ 'no-unregistered-eslint-disable': unregisteredEslintDisable,
  'no-undeclared-dependencies-imports': undeclaredDependenciesImports,
  'no-import-cycles': importCycles,
  'no-business-imports-in-lib': businessImportsInLib,
@@ -86,6 +88,7 @@ export {
  outOfLevelAccess,
  wrongAccessLevel,
  unregisteredBrowserGlobalExport,
+ unregisteredEslintDisable,
  undeclaredDependenciesImports,
  importCycles,
  businessImportsInLib,

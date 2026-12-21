@@ -51,6 +51,11 @@
 //   file（相对项目根的登记文件）、property（精确全局属性名）与 description（用途说明，必填）；
 //   配置 browserDir 时随规则选项透传给浏览器目录专属块（JS 与 TS 家族各一份），条目深校验由
 //   规则装配时完成（缺字段以明确错误拒绝）。
+// - eslintDisableEntries（缺省 []）：ESLint 行内禁用指令豁免登记清单（REQ-20261215-002），每项含
+//   file（相对项目根的登记文件 posix 路径）、ruleId（被禁用的单个规则 ID）、line（去除首尾空白后
+//   的完整目标源码行）与 description（用途说明，必填）；随规则选项透传给两个受管文件家族的
+//   atb/no-unregistered-eslint-disable 块，条目深校验由规则装配时完成（缺字段或绝对路径以明确
+//   错误拒绝，ruleId 为审查规则自身的登记拒绝）。
 // - no-undef 默认启用（error，使用方无须也不应另行开关）：工厂按目录角色声明运行环境全局，
 //   名字未在任何环境定义即报。
 import atbRules from './plugin.mjs';
@@ -69,6 +74,7 @@ export function createConfig({
   buildToolDir = '',
   browserDir = '',
   browserGlobalEntries = [],
+  eslintDisableEntries = [],
   uiTest = null,
   packageJsonPath = 'package.json',
   hooksDir = '',
@@ -83,6 +89,7 @@ export function createConfig({
   if (typeof requireItemNumberInTest !== 'boolean') throw new TypeError('requireItemNumberInTest 必须为布尔值');
   if (typeof browserDir !== 'string') throw new TypeError('browserDir 必须为字符串（相对项目根的目录，空字符串表示不启用）');
   if (!Array.isArray(browserGlobalEntries)) throw new TypeError('browserGlobalEntries 必须为数组（页面全局入口登记清单）；条目完整性由规则装配时校验');
+  if (!Array.isArray(eslintDisableEntries)) throw new TypeError('eslintDisableEntries 必须为数组（行内禁用指令豁免登记清单）；条目完整性由规则装配时校验');
   if (!Array.isArray(fixedSleepAllowedFiles) || fixedSleepAllowedFiles.some(item => typeof item !== 'string')) {
     throw new TypeError('fixedSleepAllowedFiles 必须为字符串数组（相对项目根的文件路径清单）');
   }
@@ -119,6 +126,17 @@ export function createConfig({
       'atb/no-unregistered-browser-global-export': ['error', { browserDir, entries: browserGlobalEntries }],
     },
   }] : []),
+
+  // ---------- 行内禁用指令登记审查（REQ-20261215-002）：检测面覆盖本家族全部受管源码（含根
+  // 配置 eslint.config.mjs 与测试目录），不设 ignores；豁免登记经 eslintDisableEntries 原样透传，
+  // 条目深校验由规则装配时完成。
+  {
+    files: globs,
+    languageOptions: { ...languageOptions },
+    rules: {
+      'atb/no-unregistered-eslint-disable': ['error', { entries: eslintDisableEntries }],
+    },
+  },
 
   // ---------- 导入约束：全局禁止通配符导入 ----------
   {
