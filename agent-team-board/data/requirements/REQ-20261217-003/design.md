@@ -4,6 +4,15 @@
 
 ## 背景
 
+## 实施记录（2026-12-21 复验轮）
+
+实现与用例均来自上一开发轮（worker-3）的工作区现场，本轮不重做、不回退：
+
+- 规则实现 `scripts/rules/no-unasserted-page-click-in-test.mjs`、测试 `scripts/tests/export/no-unasserted-page-click-in-test.test.mjs`（SC-01～SC-13）与 `scripts/plugin.mjs`、`scripts/config.mjs` 接线，均在系统停放提交（56bf2aa / beedbb6 / 6120001）里随工作分支保留。
+- 中文 README 规则行已随工作分支提交（beedbb6）；本轮发现英文 README_en.md 规则表漏配英文行，按仓库「使用方文档每种语言各一份、成对同步」惯例补齐，并持本单认领锁按根文档通道提交（47217ae，pathspec 仅 README_en.md）。
+- 认领时工作区无未终结合并（MERGE_HEAD 为空）、无合并冲突，dev（e4f42fe）已完整同步进工作分支。
+- 重跑验证：`npm run lint` 与本单关联用例（本规则测试文件 SC-01～SC-13，另覆盖受接线影响的护栏 config.test.mjs、config-typescript-tests.mjs、config/package.test.mjs），结果见 test-report.md。
+
 ## 方案
 
 （技术选型、接口设计、影响面）
