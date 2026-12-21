@@ -44,8 +44,26 @@ ok 1 - valid：最佳模板默认包含清单检查
 
 ## 合回后复验
 
-依赖安装尚未运行。
+依赖清单和锁文件无变更，无需安装。
 
-关联用例尚未运行。
+- 2026-12-21T01:07:10.850Z · /Users/adichou/Documents/src/atb-eslint-plugin · 8c5c802838afbd5283e1065cb7fe07c2fae04525 · `node --test --test-name-pattern ^(?:缺省选项拦截 playwright|空黑名单关不掉 playwright 与子路径|自定义黑名单不含 playwright 也关不掉|require 与 getBuiltinModule 加载 playwright 照拦|litenvi 其他文件不能加载 playwright|普通项目同名浏览器文件不能加载 playwright|工厂接线覆盖全部 JS 并传递边界登记|工厂把 browserDir 配置值透传给统一规则)$ scripts/tests/export/no-blacklist-module-imports.test.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - 工厂接线覆盖全部 JS 并传递边界登记
+ok 2 - 缺省选项拦截 playwright
+ok 3 - 空黑名单关不掉 playwright 与子路径
+ok 4 - 自定义黑名单不含 playwright 也关不掉
+ok 5 - require 与 getBuiltinModule 加载 playwright 照拦
+ok 6 - litenvi 其他文件不能加载 playwright
+ok 7 - 普通项目同名浏览器文件不能加载 playwright
+ok 8 - 工厂把 browserDir 配置值透传给统一规则
+````
+
+- 2026-12-21T01:07:11.316Z · /Users/adichou/Documents/src/atb-eslint-plugin · 8c5c802838afbd5283e1065cb7fe07c2fae04525 · `node --test --test-name-pattern ^(?:valid：最佳模板默认包含清单检查)$ scripts/tests/export/config.test.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - valid：最佳模板默认包含清单检查
+````
+
 
 完整命令和日志保存在 `/Users/adichou/Documents/src/atb-eslint-plugin/agent-team-board/runtime/commits/verification/REQ-20261216-002/1797815224183-e5871d8f`。
