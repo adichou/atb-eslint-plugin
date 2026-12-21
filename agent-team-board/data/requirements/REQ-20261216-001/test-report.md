@@ -263,8 +263,245 @@ ok 1 - no-unasserted-page-click-in-test 的 create 装配返回访客对象
 
 ## 合回后复验
 
-依赖安装尚未运行。
+依赖清单和锁文件无变更，无需安装。
 
-关联用例尚未运行。
+- 2026-12-21T01:35:11.141Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:invalid：缺省接线真实报告无覆盖的公开方法|invalid：缺省接线结构形态|invalid：工厂入参透传结构形态|invalid：自定义清单与分区生效且缺省分区不算|invalid：exports 接线与既有 bin 接线共存)$ scripts/tests/export/config.test.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - invalid：缺省接线真实报告无覆盖的公开方法
+ok 2 - invalid：缺省接线结构形态
+ok 3 - invalid：工厂入参透传结构形态
+ok 4 - invalid：自定义清单与分区生效且缺省分区不算
+ok 5 - invalid：exports 接线与既有 bin 接线共存
+````
+
+- 2026-12-21T01:35:12.479Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-blacklist-module-imports 的 create 装配返回访客对象)$ scripts/tests/export/no-blacklist-module-imports-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-blacklist-module-imports 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:12.683Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-business-imports-in-lib 的 create 装配返回访客对象)$ scripts/tests/export/no-business-imports-in-lib-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-business-imports-in-lib 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:12.874Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-business-replacement-in-test 的 create 装配返回访客对象)$ scripts/tests/export/no-business-replacement-in-test-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-business-replacement-in-test 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:13.053Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-custom-timers-in-test 的 create 装配返回访客对象)$ scripts/tests/export/no-custom-timers-in-test-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-custom-timers-in-test 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:13.232Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-direct-page-clock-in-test 的 create 装配返回访客对象)$ scripts/tests/export/no-direct-page-clock-in-test-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-direct-page-clock-in-test 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:13.417Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-external-reference-in-page-evaluate 的 create 装配返回访客对象)$ scripts/tests/export/no-external-reference-in-page-evaluate-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-external-reference-in-page-evaluate 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:13.673Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-fake-page-interactions-in-test 的 create 装配返回访客对象)$ scripts/tests/export/no-fake-page-interactions-in-test-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-fake-page-interactions-in-test 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:13.851Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-fixed-sleep-in-test 的 create 装配返回访客对象)$ scripts/tests/export/no-fixed-sleep-in-test-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-fixed-sleep-in-test 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:14.053Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-import-cycles 的 create 装配返回访客对象)$ scripts/tests/export/no-import-cycles-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-import-cycles 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:14.258Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-invalid-test-assertions 的 create 装配返回访客对象)$ scripts/tests/export/no-invalid-test-assertions-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-invalid-test-assertions 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:14.457Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-invalid-test-definition 的 create 装配返回访客对象)$ scripts/tests/export/no-invalid-test-definition-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-invalid-test-definition 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:14.655Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-loose-dependency-specs 的 create 装配返回访客对象)$ scripts/tests/export/no-loose-dependency-specs-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-loose-dependency-specs 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:14.855Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-missing-bin-tests 的 create 装配返回访客对象)$ scripts/tests/export/no-missing-bin-tests-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-missing-bin-tests 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:15.091Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-missing-config-tests 的 create 装配返回访客对象)$ scripts/tests/export/no-missing-config-tests-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-missing-config-tests 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:15.271Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-missing-exports-tests 的 create 装配返回访客对象)$ scripts/tests/export/no-missing-exports-tests-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-missing-exports-tests 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:15.475Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-missing-test-comment 的 create 装配返回访客对象)$ scripts/tests/export/no-missing-test-comment-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-missing-test-comment 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:15.671Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-observation-data-write-in-test 的 create 装配返回访客对象)$ scripts/tests/export/no-observation-data-write-in-test-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-observation-data-write-in-test 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:15.874Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-out-of-level-access 的 create 装配返回访客对象)$ scripts/tests/export/no-out-of-level-access-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-out-of-level-access 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:16.109Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-silent-catch 的 create 装配返回访客对象)$ scripts/tests/export/no-silent-catch-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-silent-catch 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:16.302Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-skip-test-exectution 的 create 装配返回访客对象)$ scripts/tests/export/no-skip-test-exectution-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-skip-test-exectution 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:16.497Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-test-case-imports-in-test 的 create 装配返回访客对象)$ scripts/tests/export/no-test-case-imports-in-test-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-test-case-imports-in-test 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:16.688Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-unawaited-test-operations 的 create 装配返回访客对象)$ scripts/tests/export/no-unawaited-test-operations-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-unawaited-test-operations 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:16.912Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-uncleanup-injection-in-test 的 create 装配返回访客对象)$ scripts/tests/export/no-uncleanup-injection-in-test-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-uncleanup-injection-in-test 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:17.123Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-undeclared-dependencies-imports 的 create 装配返回访客对象)$ scripts/tests/export/no-undeclared-dependencies-imports-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-undeclared-dependencies-imports 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:17.340Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-undeclared-entry-in-test 的 create 装配返回访客对象)$ scripts/tests/export/no-undeclared-entry-in-test-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-undeclared-entry-in-test 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:17.545Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-unmocked-litenvi-in-test 的 create 装配返回访客对象)$ scripts/tests/export/no-unmocked-litenvi-in-test-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-unmocked-litenvi-in-test 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:17.780Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-unregistered-browser-global-export 的 create 装配返回访客对象)$ scripts/tests/export/no-unregistered-browser-global-export-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-unregistered-browser-global-export 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:18.005Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-unreset-onRun-hooks-in-test 的 create 装配返回访客对象)$ scripts/tests/export/no-unreset-onRun-hooks-in-test-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-unreset-onRun-hooks-in-test 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:18.206Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-unrestored-process-state-in-test 的 create 装配返回访客对象)$ scripts/tests/export/no-unrestored-process-state-in-test-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-unrestored-process-state-in-test 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:18.377Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-unused-exports 的 create 装配返回访客对象)$ scripts/tests/export/no-unused-exports-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-unused-exports 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:18.614Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-unused-file-private-codes 的 create 装配返回访客对象)$ scripts/tests/export/no-unused-file-private-codes-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-unused-file-private-codes 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:18.804Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-unused-imports 的 create 装配返回访客对象)$ scripts/tests/export/no-unused-imports-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-unused-imports 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:18.995Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-unused-runtime-dependencies-in-package 的 create 装配返回访客对象)$ scripts/tests/export/no-unused-runtime-dependencies-in-package-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-unused-runtime-dependencies-in-package 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:19.175Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-wrong-access-level 的 create 装配返回访客对象)$ scripts/tests/export/no-wrong-access-level-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-wrong-access-level 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:19.386Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-wrong-exports-in-package 的 create 装配返回访客对象)$ scripts/tests/export/no-wrong-exports-in-package-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-wrong-exports-in-package 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:19.587Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-undeclared-env-vars 的 create 装配返回访客对象)$ scripts/tests/export/no-undeclared-env-vars-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-undeclared-env-vars 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:19.787Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-unregistered-eslint-disable 的 create 装配返回访客对象)$ scripts/tests/export/no-unregistered-eslint-disable-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-unregistered-eslint-disable 的 create 装配返回访客对象
+````
+
+- 2026-12-21T01:35:19.977Z · /Users/adichou/Documents/src/atb-eslint-plugin · 235b6849396a34b1e5fa50777ada3800c84353e2 · `node --test --test-name-pattern ^(?:no-unasserted-page-click-in-test 的 create 装配返回访客对象)$ scripts/tests/export/no-unasserted-page-click-in-test-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-unasserted-page-click-in-test 的 create 装配返回访客对象
+````
+
 
 完整命令和日志保存在 `/Users/adichou/Documents/src/atb-eslint-plugin/agent-team-board/runtime/commits/verification/REQ-20261216-001/1797816887296-6732cb07`。
