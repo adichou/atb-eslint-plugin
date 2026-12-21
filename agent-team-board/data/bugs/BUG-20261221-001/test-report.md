@@ -31,8 +31,13 @@ ok 1 - 仓库根仅保留无扩展名 MIT 许可
 
 ## 合回后复验
 
-依赖安装尚未运行。
+- 2026-12-21T00:43:16.795Z · /Users/adichou/Documents/src/atb-eslint-plugin · 9195fff1bc63b7e61c781359df0d8a6936c90095 · `npm install` · 通过（退出码 0）
 
-关联用例尚未运行。
+- 2026-12-21T00:43:17.425Z · /Users/adichou/Documents/src/atb-eslint-plugin · 9195fff1bc63b7e61c781359df0d8a6936c90095 · `node --test --test-name-pattern ^(?:仓库根仅保留无扩展名 MIT 许可)$ scripts/tests/config/package.test.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - 仓库根仅保留无扩展名 MIT 许可
+````
+
 
 完整命令和日志保存在 `/Users/adichou/Documents/src/atb-eslint-plugin/agent-team-board/runtime/commits/verification/BUG-20261221-001/1797813791915-75e06b45`。
