@@ -59,6 +59,11 @@
 //   file（相对项目根的登记文件）、property（精确全局属性名）与 description（用途说明，必填）；
 //   配置 browserDir 时随规则选项透传给浏览器目录专属块（JS 与 TS 家族各一份），条目深校验由
 //   规则装配时完成（缺字段以明确错误拒绝）。
+// - envEntries（缺省 null，不接线）：环境变量登记清单（REQ-20261217-002），每项含变量名（name，
+//   必填非空字符串）与用途说明（description，必填非空字符串）；传数组即在 JS 与 TS 两个受管家族
+//   各以 error 接线 atb/no-unregistered-env-values 并透传 { entries }（生产与测试统一，不设排除
+//   配置），空数组同样接线（语义为「本项目不使用环境变量」）；条目深校验由规则装配时完成
+//  （缺字段或重复登记以明确错误拒绝装配）。
 // - eslintDisableEntries（缺省 []）：ESLint 行内禁用指令豁免登记清单（REQ-20261215-002），每项含
 //   file（相对项目根的登记文件 posix 路径）、ruleId（被禁用的单个规则 ID）、line（去除首尾空白后
 //   的完整目标源码行）与 description（用途说明，必填）；随规则选项透传给两个受管文件家族的
@@ -83,6 +88,7 @@ export function createConfig({
   buildToolDir = '',
   browserDir = '',
   browserGlobalEntries = [],
+  envEntries = null,
   eslintDisableEntries = [],
   uiTest = null,
   packageJsonPath = 'package.json',
@@ -104,6 +110,7 @@ export function createConfig({
   if (typeof requireItemNumberInTest !== 'boolean') throw new TypeError('requireItemNumberInTest 必须为布尔值');
   if (typeof browserDir !== 'string') throw new TypeError('browserDir 必须为字符串（相对项目根的目录，空字符串表示不启用）');
   if (!Array.isArray(browserGlobalEntries)) throw new TypeError('browserGlobalEntries 必须为数组（页面全局入口登记清单）；条目完整性由规则装配时校验');
+  if (envEntries !== null && !Array.isArray(envEntries)) throw new TypeError('envEntries 必须为数组（环境变量登记清单）或 null（不接线）；条目完整性由规则装配时校验');
   if (!Array.isArray(eslintDisableEntries)) throw new TypeError('eslintDisableEntries 必须为数组（行内禁用指令豁免登记清单）；条目完整性由规则装配时校验');
   if (!Array.isArray(fixedSleepAllowedFiles) || fixedSleepAllowedFiles.some(item => typeof item !== 'string')) {
     throw new TypeError('fixedSleepAllowedFiles 必须为字符串数组（相对项目根的文件路径清单）');
@@ -139,6 +146,19 @@ export function createConfig({
     languageOptions: { ...languageOptions },
     rules: {
       'atb/no-unregistered-browser-global-export': ['error', { browserDir, entries: browserGlobalEntries }],
+    },
+  }] : []),
+  // ---------- 环境变量登记面：读取 process.env 须按「变量名 + 用途说明」先登记
+  // （REQ-20261217-002）：envEntries 传数组即在整个受管家族以 error 接线本规则并透传
+  // { entries }（生产与测试统一，规则不设排除配置；根配置 eslint.config.mjs / eslint.config.ts
+  // 由规则内置识别不受检）；空数组同样接线（语义为「本项目不使用环境变量」，任何读取都报）；
+  // 缺省 null 不接线，下游项目升级不受影响。登记项深校验（name / description 必填、拒绝重复）
+  // 由规则装配时完成。
+  ...(Array.isArray(envEntries) ? [{
+    files: globs,
+    languageOptions: { ...languageOptions },
+    rules: {
+      'atb/no-unregistered-env-values': ['error', { entries: envEntries }],
     },
   }] : []),
 
