@@ -52,8 +52,34 @@ ok 6 - 断言规则引用测试写作文档
 
 ## 合回后复验
 
-依赖安装尚未运行。
+依赖清单和锁文件无变更，无需安装。
 
-关联用例尚未运行。
+- 2026-12-21T01:06:58.771Z · /Users/adichou/Documents/src/atb-eslint-plugin · ba2aae1b9482f595bfa732ee6fe713dacd0f8222 · `node --test --test-name-pattern ^(?:缺单项点名只缺输入|缺多项点名两项|无注释点名全部三项|缺要素文案自带四要素写法|缺单号文案自带单号写法|缺省引用默认文档路径|自定义文档路径跟随|自定义文档路径透传衍生规则|非法文档路径明确报错|缺省与显式默认值等价|独立注册规则缺省引用默认路径)$ scripts/tests/export/test-comment-elements.test.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - 缺单项点名只缺输入
+ok 2 - 缺多项点名两项
+ok 3 - 无注释点名全部三项
+ok 4 - 缺要素文案自带四要素写法
+ok 5 - 缺单号文案自带单号写法
+ok 6 - 缺省引用默认文档路径
+ok 7 - 自定义文档路径跟随
+ok 8 - 自定义文档路径透传衍生规则
+ok 9 - 非法文档路径明确报错
+ok 10 - 缺省与显式默认值等价
+ok 11 - 独立注册规则缺省引用默认路径
+````
+
+- 2026-12-21T01:06:59.384Z · /Users/adichou/Documents/src/atb-eslint-plugin · ba2aae1b9482f595bfa732ee6fe713dacd0f8222 · `node --test --test-name-pattern ^(?:访问级别规则引用访问级别文档|越级访问规则引用访问级别文档|入口规则引用测试入口文档|清单命令守护规则引用测试入口文档|固定睡眠规则引用测试写作文档|断言规则引用测试写作文档)$ scripts/tests/export/rule-doc-citation.test.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - 访问级别规则引用访问级别文档
+ok 2 - 越级访问规则引用访问级别文档
+ok 3 - 入口规则引用测试入口文档
+ok 4 - 清单命令守护规则引用测试入口文档
+ok 5 - 固定睡眠规则引用测试写作文档
+ok 6 - 断言规则引用测试写作文档
+````
+
 
 完整命令和日志保存在 `/Users/adichou/Documents/src/atb-eslint-plugin/agent-team-board/runtime/commits/verification/REQ-20261215-005/1797815212614-ace4ef73`。
