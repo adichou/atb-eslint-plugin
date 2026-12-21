@@ -15,9 +15,11 @@ export default {
       if (typeof specifier !== 'string') return;
       const target = i_testSourceTarget(filename, specifier);
       // 测试文件识别与入口规则同口径（单一来源见 naming-conventions）：.test.[cm]?js 与
-      // .test.(ts|mts|cts) 全局禁导（TS 测试文件同口径，REQ-20261215-003）；统一命名的
-      // <入口名>-<后缀>-tests.(mjs|ts|mts|cts) 是 testDir 内的测试文件名，只对 testDir 内的
-      // 目标禁导——生产侧同名后缀文件（如本仓规则模块 no-missing-config-tests.mjs）不在禁令之列。
+      // .test.(ts|mts|cts) 全局禁导（TS 测试文件同口径，REQ-20261215-003）；连字符复数
+      // -tests.(mjs|ts|mts|cts) 是 testDir 内的测试文件名，只对 testDir 内的目标禁导——
+      // 生产侧同名后缀文件（如本仓规则模块 no-missing-config-tests.mjs）不在禁令之列。
+      // REQ-20261214-003 起覆盖测试统一命名收敛为 -test. 单数形态，但本规则的测试文件
+      // 身份口径维持 .test. 与 -tests. 两类不变（不因改名外溢检查面）。
       if (target && (i_isDotTestName(path.basename(target)) || i_testPathInside(testDir, target) && i_isSuffixTestsName(path.basename(target)))) report(node, 'testFileDependency');
     };
     return {

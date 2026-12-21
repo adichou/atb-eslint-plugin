@@ -5,10 +5,10 @@
 // ② 成员识别：入口目标文件的可调用成员——命名函数、默认导出函数、默认导出对象与公开类中
 //    字面键的静态可识别方法；包内重导出（export { x } from、export * as ns）追踪到真实实现；
 //    export *、对象未知展开与计算键等无法枚举的形态记入 unresolvable，供规则给出可定位提示。
-// ③ 证据核对：只采纳 testDir 的 export 分区内按 <入口文件名去扩展名>-<后缀>-tests.(mjs|ts|mts|cts)
-//    命名（约定单一来源见 naming-conventions.mjs）的覆盖文件；只进入注册的测试回调（node:test，
-//    skip/todo 不算）与其实际调用的本地及跨文件辅助函数（按调用实参绑定形参）；仅导入、只读
-//    成员、注释提及与清单断言不构成证据。
+// ③ 证据核对：只采纳 testDir 的 export 分区内按统一命名 <入口文件名去扩展名>-<非空后缀>
+//    -test.(mjs|ts|mts|cts)（约定单一来源见 naming-conventions.mjs，REQ-20261214-003）的覆盖
+//    文件；只进入注册的测试回调（node:test，skip/todo 不算）与其实际调用的本地及跨文件辅助
+//    函数（按调用实参绑定形参）；仅导入、只读成员、注释提及与清单断言不构成证据。
 import path from 'node:path';
 import fs from 'litenvi-node/lite-fs.mjs';
 import { i_resolveTestModule } from './test-entry-analysis.mjs';
@@ -373,15 +373,20 @@ export function i_entryMembers(root, targets, parser, info) {
   return { requirements: [...unique.values()], unresolvable: [...unresolvable] };
 }
 
-// 内部：按命名约定定位入口的覆盖文件——testDir 的 export 分区内 <base>-<后缀>-tests.(mjs|ts|mts|cts)
-//（后缀非空，约定见 naming-conventions），递归定位；其他分区的同名文件不算。
+// 内部：export 分区递归枚举（跳过 node_modules、点号目录与临时目录，家族枚举口径）——
+// 命名校验与覆盖定位共用同一枚举（REQ-20261214-003）。
+export function i_exportsPartitionFiles(partition) {
+  if (!fs.existsSync(partition)) return [];
+  return f_walkFiles(partition, partition).map(item => item.file);
+}
+
+// 内部：按命名约定定位入口的覆盖文件——testDir 的 export 分区内 <base>-<非空后缀>-test.(mjs|ts|mts|cts)
+//（统一命名，约定见 naming-conventions），递归定位；其他分区的同名文件不算。
 export function i_exportsTestFiles(testDir, base) {
   if (!base) return [];
   const partition = path.join(testDir, 'export');
-  if (!fs.existsSync(partition)) return [];
-  return f_walkFiles(partition, partition)
-    .filter(item => i_isCoverTestName(path.basename(item.file), base))
-    .map(item => item.file);
+  return i_exportsPartitionFiles(partition)
+    .filter(file => i_isCoverTestName(path.basename(file), base));
 }
 
 // 内部：核对覆盖文件内的实际调用证据。只进入注册的测试回调（node:test，skip/todo 不算）

@@ -33,7 +33,7 @@
 // - hooksDir（缺省 ''，不启用）：AI Agent 的 hook JSON 目录（相对项目根，递归扫描）。命令文件
 //   加入 bin 测试入口，JSON 配置加入 no-missing-config-tests 的读取与字段断言守护。
 // - skillsDir（缺省 ''，不启用）：交付给 Agent 的技能目录（相对项目根，只看一级子目录下的 SKILL.md）。
-//   技能文件登记为 config 分区可测的配置，守护用例按技能目录名命名（skills/<name>/SKILL.md → <name>.test.mjs），
+//   技能文件登记为 config 分区可测的配置，守护用例按技能目录名命名（skills/<name>/SKILL.md → <name>-<后缀>-test.mjs），
 //   须真实读取并对原文断言；不强制每个技能都有守护测试。
 // - uiTest（缺省 null，关闭）：UI 分区接线——{ enabled（缺省 true）, startup, index（缺省 /） }
 //   启动命令为「入口文件 + 参数」词序列，入口文件须在 bin 中声明；UI 用例还须导航到
@@ -51,8 +51,8 @@
 // - packageJsonPath 守护同名桥接：配置测试守护（no-missing-config-tests）的守护对象为固定
 //   双配置——根配置（eslint.config.mjs / eslint.config.ts 家族内置常量，按实际存在登记）与
 //   packageJsonPath 指向的清单（缺省 'package.json'），并追加 hooksDir 下的 JSON；不设自由守护
-//   清单入参。守护测试按约定命名（*.test.(mjs|ts|mts|cts)，如 package.test.mjs /
-//   eslint.config.test.ts）在 testDir 内定位，须真实读取并断言关键字段。
+//   清单入参。守护测试按统一命名（配置名去扩展名-后缀-test.(mjs|ts|mts|cts)，如
+//   package-fields-test.mjs / eslint.config-rules-test.ts）在 testDir 内定位，须真实读取并断言关键字段。
 // - browserDir（缺省 ''，不启用）：浏览器环境代码目录（相对项目根）——该目录下的受管 JS 与 TS
 //   声明浏览器内置全局 + 语言内置（es 预设），其余受管文件声明 Node 内置全局 + 语言内置。
 // - browserGlobalEntries（缺省 []）：页面全局合法入口登记清单（REQ-20261217-001），每项含
@@ -302,12 +302,12 @@ export function createConfig({
     },
   },
   // ---- 禁止配置文件无测试：关键配置文件必须有「真实读取 + 关键字段断言」的守护测试 ----
-  // 目前支持根配置双形态（eslint.config.mjs / eslint.config.ts，内置常量）和 package.json（缺省路径），hooksDir 下的 JSON 配置也会被守护；守护测试按约定命名（*.test.(mjs|ts|mts|cts)，如 package.test.mjs / eslint.config.test.ts）在 testDir 内定位，须真实读取并断言关键字段。
+  // 目前支持根配置双形态（eslint.config.mjs / eslint.config.ts，内置常量）和 package.json（缺省路径），hooksDir 下的 JSON 配置也会被守护；守护测试按统一命名（配置名去扩展名-后缀-test.(mjs|ts|mts|cts)，如 package-fields-test.mjs / eslint.config-rules-test.ts）在 testDir 内定位，须真实读取并断言关键字段。
   // 同块接线覆盖守护两件（REQ-20261216-001）：
   // - bin（no-missing-bin-tests）：清单 bin 逐命令核对 testDir 的 bin 分区内命名匹配
-  //   （<入口名>-<后缀>-tests.(mjs|ts|mts|cts)）且实际调用其入口的用例；
+  //   （<命令名>-<非空后缀>-test.(mjs|ts|mts|cts)）且实际调用其入口的用例；
   // - exports（no-missing-exports-tests）：清单 exports 逐入口核对公开方法在 testDir 的 export
-  //   分区约定命名用例中的实际调用证据，testDir 与 packageJsonPath 同名透传。
+  //   分区统一命名用例中的实际调用证据，testDir 与 packageJsonPath 同名透传。
   {
     files: ['eslint.config.mjs', 'eslint.config.ts'],
     languageOptions: { ...jsLanguage },

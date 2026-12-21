@@ -6,13 +6,19 @@
 //   name / exports。
 // - hooksDir 下每份 hook JSON：关键字段 hooks；目录由同名工厂入参指定，不执行 hook 命令。
 // 证据三级（不满足即报，messageId 分列）：
-// ① 守护测试文件存在：按约定命名定位——配置 basename 去扩展名 + '.test.(mjs|ts|mts|cts)'
-//   （package.json → package.test.mjs、eslint.config.mjs → eslint.config.test.mjs，任一变体
-//   即认定），只在 testDir 的 config 目录内递归查找；其他分区的同名文件不算守护载体。
+// ① 守护测试文件存在：按统一命名定位——配置 basename 去扩展名 + '-<非空后缀>-test.
+//   (mjs|ts|mts|cts)'（package.json → package-fields-test.mjs、eslint.config.mjs →
+//   eslint.config-rules-test.mjs，后缀任取，命名约定单一来源见 lib/naming-conventions.mjs，
+//   REQ-20261214-003），只在 testDir 的 config 目录内递归查找；其他分区的同名文件不算守护载体。
 // ② 真实读取：与 config 分区共用 AST 证据，识别实际配置 import 或绑定到 fs 的读取调用。
 //   路径须可静态确认，可追踪常量别名；仅提到路径、未调用函数与普通同名读取对象不算。
 // ③ 关键字段断言：node:assert 按词法绑定归因，实际比较值须来自配置读取结果，且验证
 //   关键字段；局部假对象、遮蔽绑定与断言说明里的字段文字不能代替证据。不执行源码。
+// 递归命名校验（REQ-20261214-003）：config 分区内（含任意深度子目录，跳过 node_modules 与
+// 点号目录）凡属测试文件形态（.test.、-tests.、-test. 三类）而命名不符合统一约定的文件，逐个
+// 独立报告命名诊断并附相对仓库根的 POSIX 相对路径；命名校验按文件名判定、不解析内容，与守护
+// 证据核对分别执行——错名文件不计入守护，即使已登记配置的守护齐备也不省略；前缀须对应当前
+// 已登记的配置名。非测试形态的文件（分区内共享 helper 等）不参与命名校验。
 // 锚点为包根的根配置（eslint.config.mjs / eslint.config.ts，无需 JSON parser——挂在可选 parser
 // 上的规则在未接线时静默失效，违背 fail-loud），自锚定包根，报告落在根配置的 Program 节点；
 // 无根配置文件的项目不接线本规则。存在才要求：packageJsonPath 指向的清单在仓库中不存在时
@@ -21,8 +27,8 @@
 import path from 'node:path';
 import fs from 'litenvi-node/lite-fs.mjs';
 import { i_projectRootOf } from '../lib/attributions.mjs';
-import { i_configEntries, i_configTestName, i_configTestEvidence } from '../lib/config-test-analysis.mjs';
-import { i_ROOT_CONFIGS, i_configTestNames } from '../lib/naming-conventions.mjs';
+import { i_configEntries, i_configTestEvidence } from '../lib/config-test-analysis.mjs';
+import { i_ROOT_CONFIGS, i_isConfigCoverTestName, i_configCoverTestName, i_isPartitionTestName } from '../lib/naming-conventions.mjs';
 
 const DEFAULT_TEST_DIR = 'scripts/tests';
 // 私有：目录树递归收集全部文件（跳过 node_modules 与点号目录，家族枚举口径）。
@@ -39,7 +45,7 @@ function f_walkFiles(dir, out = []) {
 export default {
  meta: {
   type: 'problem',
-  docs: { description: '关键配置文件必须有守护测试：根配置、packageJsonPath 清单与 hooksDir 中的 hook JSON 须有约定命名的测试，真实读取并断言关键字段（node:assert 绑定归因）' },
+  docs: { description: '关键配置文件必须有守护测试：根配置、packageJsonPath 清单与 hooksDir 中的 hook JSON 须有统一命名（配置名去扩展名-后缀-test.mjs）的测试，真实读取并断言关键字段（node:assert 绑定归因）；config 分区内的错名测试文件逐个报告相对路径' },
   schema: [{
    type: 'object',
    properties: {
@@ -50,9 +56,10 @@ export default {
    additionalProperties: false,
   }],
   messages: {
-   missingConfigTestFile: "配置 '{{config}}' 的守护测试文件 '{{test}}' 不存在：按约定命名（配置名去扩展名 + .test.mjs，如 package.json → package.test.mjs）放在 testDir 的 config 目录内提供守护测试，其他分区的同名文件不算",
+   missingConfigTestFile: "配置 '{{config}}' 的守护测试文件 '{{test}}' 不存在：按统一命名（配置名去扩展名-后缀-test.mjs，如 package.json → package-fields-test.mjs）放在 testDir 的 config 目录内提供守护测试，其他分区的文件不算",
    configTestNoRead: "守护测试 '{{test}}' 未真实读取配置 '{{config}}'：须实际导入该配置，或通过已绑定的 fs API 读取可静态确认的路径；只提到路径或未调用的函数不能作证",
    configTestNoFieldAssertion: "守护测试 '{{test}}' 未断言配置 '{{config}}' 的关键字段（{{fields}}）：node:assert 的实际比较值须来自配置读取结果，假对象与说明文本不能代替",
+   configTestNaming: "config 分区测试文件 '{{file}}' 不符合统一命名（<配置名去扩展名>-<非空后缀>-test.mjs）：前缀须对应已登记的配置名，空后缀段与旧命名（.test.、-tests.）判错名，错名文件不计入守护",
   },
  },
 
@@ -83,12 +90,11 @@ export default {
   //（testDir 缺失按无守护测试文件如实报告）。
   function guardOf(entry) {
    const configPath = path.join(root, entry.config);
-   const displayName = i_configTestName(entry.config);
-   // 守护测试只认 testDir 下 config 分区内的约定名文件（.test.(mjs|ts|mts|cts) 任一变体即认定，
-   // 主名 .mjs 用于报告指名）：其他分区的同名文件各有入口纪律，不能充当配置守护。
+   const displayName = i_configCoverTestName(entry.config);
+   // 守护测试只认 testDir 下 config 分区内的统一命名文件（<配置名去扩展名>-<非空后缀>-test.
+   // (mjs|ts|mts|cts)，后缀任取）：其他分区的同名文件各有入口纪律，不能充当配置守护。
    const configDir = path.join(testDir, 'config');
-   const variantNames = new Set(i_configTestNames(entry.config));
-   const candidates = fs.existsSync(configDir) ? f_walkFiles(configDir).filter((file) => variantNames.has(path.basename(file))) : [];
+   const candidates = fs.existsSync(configDir) ? f_walkFiles(configDir).filter((file) => i_isConfigCoverTestName(path.basename(file), entry.config)) : [];
    const existing = candidates.filter((file) => fs.existsSync(file));
    if (existing.length === 0) {
    return { ok: false, messageId: 'missingConfigTestFile', data: { config: entry.config, test: displayName } };
@@ -107,6 +113,18 @@ export default {
 
   return {
   Program(node) {
+   // 递归命名校验（与守护证据核对分别执行）：config 分区内测试文件形态而前缀不对应任何已登记
+   // 配置名的文件逐个报告，附相对仓库根的 POSIX 相对路径；非测试形态的文件（共享 helper 等）
+   // 不参与。
+   const configDir = path.join(testDir, 'config');
+   if (fs.existsSync(configDir)) {
+    for (const file of f_walkFiles(configDir)) {
+     const name = path.basename(file);
+     if (!i_isPartitionTestName(name)) continue;
+     if (entries.some((entry) => i_isConfigCoverTestName(name, entry.config))) continue;
+     context.report({ node, messageId: 'configTestNaming', data: { file: path.relative(root, file).split(path.sep).join('/') } });
+    }
+   }
    for (const entry of entries) {
     // 存在才要求：清单条目在仓库中不存在时不设该条要求（根配置条目由锚点判定保证存在）。
     if (!fs.existsSync(path.join(root, entry.config))) continue;

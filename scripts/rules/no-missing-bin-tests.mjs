@@ -4,23 +4,29 @@
 //（eslint.config.mjs / eslint.config.ts，双形态见 lib/naming-conventions.mjs）
 // （家族内置常量——挂在其上必然接线，无需 JSON parser），自锚定包根读真实清单 bin 字段
 // （字符串形态按包名短名认定单命令，对象形态逐键枚举），逐命令核对：
-// ① 候选用例存在：testDir 的 bin 分区（缺省 scripts/tests/bin）内递归收集，文件名匹配
-//   '<入口文件名去掉扩展名>-<后缀>-tests.(mjs|ts|mts|cts)'（后缀至少一个字符，如 cli-help-tests.mjs，
-//   命名约定单一来源见 lib/naming-conventions.mjs）；
+// ① 候选用例存在：testDir 的 bin 分区（缺省 scripts/tests/bin）内递归收集，文件名匹配统一命名
+//   '<命令名>-<非空后缀>-test.(mjs|ts|mts|cts)'（前缀取清单 bin 的命令名，不再是入口文件名；
+//   命名约定单一来源见 lib/naming-conventions.mjs，REQ-20261214-003）；
 // ② 实际调用入口：经 i_analyzeTestEntries 全文件静态调用图核对——进程驱动的目标路径等于清单
-//   解析出的入口绝对路径、且不在收尾（cleanup）阶段才算；直接调用与经实际调用的 helper 驱动
-//   等价。只读取清单、提到命令名、驱动其他命令的入口、npm pack/install 交付类调用与无法归因
-//   目标的宿主工具调用，都不能归因到具体入口，一律不算覆盖。多个命令共用同一入口文件时，这批
-//   用例同时覆盖共用它的全部命令（诊断仍逐命令给出命令名与其入口文件）。
+//   解析出的入口绝对路径、且不在收尾（cleanup）阶段才算；直接调用、经实际调用的 helper 驱动
+//   与按声明命令名启动等价。只读取清单、提到命令名、驱动其他命令的入口、npm pack/install 交付
+//   类调用与无法归因目标的宿主工具调用，都不能归因到具体入口，一律不算覆盖。多个命令共用同一
+//   入口文件时，这批用例同时覆盖共用它的全部命令（诊断仍逐命令给出命令名与其入口文件）。
 // ③ 存在才要求：bin 指向的入口文件在仓库中不存在时不设该条要求（入口缺失属清单错误，不由本
 //   规则报，与配置守护「清单条目不存在不设要求」同口径）。
+// ④ 递归命名校验（REQ-20261214-003）：bin 分区内（含任意深度子目录，跳过 node_modules 与点号
+//   目录）凡属测试文件形态（.test.、-tests.、-test. 三类）而命名不符合统一约定的文件，逐个独立
+//   报告命名诊断并附相对仓库根的 POSIX 相对路径；命名校验按文件名判定、不解析内容，与覆盖核对
+//   分别执行——错名文件不计入覆盖，即使分区里已有合规用例满足覆盖要求也不省略；分区当前没有
+//   目标（清单未声明 bin）时，分区内任何测试文件都判错名。非测试形态的文件（共享 helper 等）
+//   不参与命名校验。
 // 静态分析不执行受检命令、测试或 helper；候选用例分析失败（解析失败、超出预算）明确报错且不
 // 计入覆盖。testDir 为相对仓库根的相对路径，绝对传入即抛（fail-loud，家族口径）。
 import path from 'node:path';
 import fs from 'litenvi-node/lite-fs.mjs';
 import { i_projectRootOf } from '../lib/attributions.mjs';
 import { i_testEntryManifest, i_analyzeTestEntries } from '../lib/test-entry-analysis.mjs';
-import { i_ROOT_CONFIGS, i_isCoverTestName, i_parseOptionsOf, i_parserOf } from '../lib/naming-conventions.mjs';
+import { i_ROOT_CONFIGS, i_isCoverTestName, i_isPartitionTestName, i_parseOptionsOf, i_parserOf } from '../lib/naming-conventions.mjs';
 import { i_citedContext } from '../lib/references.mjs';
 
 const DEFAULT_TEST_DIR = 'scripts/tests';
@@ -70,7 +76,7 @@ function f_drivesEntry(analysis, entry) {
 export default {
   meta: {
     type: 'problem',
-    docs: { description: 'package.json bin 声明的每个命令必须有实际调用其入口的测试用例：testDir 的 bin 分区内按 <入口名>-<后缀>-tests.(mjs|ts 等约定变体) 命名，经静态调用图核对直接或经实际调用的 helper 驱动入口；只读清单、提到命令名与驱动其他命令不算' },
+    docs: { description: 'package.json bin 声明的每个命令必须有实际调用其入口的测试用例：testDir 的 bin 分区内按统一命名 <命令名>-<非空后缀>-test.(mjs|ts 等约定变体) 命名（前缀取清单命令名），经静态调用图核对直接、经实际调用的 helper 或按声明命令名启动驱动入口；只读清单、提到命令名与驱动其他命令不算；分区内的错名测试文件逐个报告相对路径' },
     schema: [{
       type: 'object',
       properties: {
@@ -81,9 +87,10 @@ export default {
     }],
     // 文案末尾 {{citation}} 引用参考文档出处（REQ-20261215-005 SPEC-04，lib/references.mjs 注入）。
     messages: {
-      missingBinTestFile: "bin 命令 '{{command}}' 的入口 '{{entry}}' 没有对应测试用例：请在 testDir 的 bin 分区提供 '{{test}}' 命名并实际调用该入口的用例（直接调用或经实际调用的 helper 驱动） {{citation}}",
+      missingBinTestFile: "bin 命令 '{{command}}' 的入口 '{{entry}}' 没有对应测试用例：请在 testDir 的 bin 分区提供 '{{test}}' 命名并实际调用该入口的用例（直接调用、经实际调用的 helper 驱动或按声明命令名启动） {{citation}}",
       binTestNoDrive: "bin 命令 '{{command}}' 的入口 '{{entry}}' 的命名匹配测试没有实际调用该入口：只读取清单、提到命令名或调用其他命令不算覆盖 {{citation}}",
       binTestAnalysisFailed: "无法分析 bin 测试 '{{file}}' 的入口调用链：{{message}} {{citation}}",
+      binTestNaming: "bin 分区测试文件 '{{file}}' 不符合统一命名（<命令名>-<非空后缀>-test.mjs）：前缀须对应清单 bin 的命令名，空后缀段与旧命名（-tests.、.test.）判错名，错名文件不计入覆盖 {{citation}}",
       binManifestUnreadable: '无法读取 package.json 的 bin 声明：{{message}} {{citation}}',
     },
   },
@@ -115,20 +122,35 @@ export default {
     }
     const display = (file) => path.relative(root, file).split(path.sep).join('/');
     const analyses = new Map();
+    // 命令名清单与按入口的命令分组：共用同一入口的命令共享同一批按各命令名命名的用例
+    //（REQ-20261214-003 前缀取命令名口径）。
+    const commandNames = [...info.commands.keys()];
+    const commandsByEntry = new Map();
+    for (const [command, entry] of info.commands) {
+      if (!commandsByEntry.has(entry)) commandsByEntry.set(entry, []);
+      commandsByEntry.get(entry).push(command);
+    }
 
     return {
       Program(node) {
-        if (!info.commands.size) return;
         const binDir = path.join(testDir, BIN_PARTITION);
         const candidates = fs.existsSync(binDir) ? f_walkBinPartition(binDir) : [];
-        for (const [command, entry] of info.commands) {
+        // 递归命名校验（与覆盖核对分别执行）：测试文件形态而前缀不对应任何清单命令（含分区无
+        // 目标，如清单未声明 bin）的文件逐个报告，附相对仓库根的 POSIX 相对路径；非测试形态的
+        // 文件（共享 helper 等）不参与。
+        for (const file of candidates) {
+          const name = path.basename(file);
+          if (!i_isPartitionTestName(name)) continue;
+          if (commandNames.some(command => i_isCoverTestName(name, command))) continue;
+          context.report({ node, messageId: 'binTestNaming', data: { file: display(file) } });
+        }
+        for (const [entry, commands] of commandsByEntry) {
           // 存在才要求：入口文件不在仓库中时不设该条要求（入口缺失属清单错误）。
           if (!fs.existsSync(entry)) continue;
-          const base = path.basename(entry, path.extname(entry));
-          const matching = candidates.filter(file => i_isCoverTestName(path.basename(file), base));
+          const matching = candidates.filter(file => commands.some(command => i_isCoverTestName(path.basename(file), command)));
           const entryDisplay = display(entry);
           if (matching.length === 0) {
-            context.report({ node, messageId: 'missingBinTestFile', data: { command, entry: entryDisplay, test: `${base}-<后缀>-tests.mjs` } });
+            context.report({ node, messageId: 'missingBinTestFile', data: { command: commands[0], entry: entryDisplay, test: `${commands[0]}-<后缀>-test.mjs` } });
             continue;
           }
           let analyzedOk = 0;
@@ -145,7 +167,9 @@ export default {
           }
           // 全部候选都分析失败时只报分析失败（覆盖结论未知），不叠加缺覆盖报告。
           if (!covered && analyzedOk > 0) {
-            context.report({ node, messageId: 'binTestNoDrive', data: { command, entry: entryDisplay } });
+            for (const command of commands) {
+              context.report({ node, messageId: 'binTestNoDrive', data: { command, entry: entryDisplay } });
+            }
           }
         }
       },
