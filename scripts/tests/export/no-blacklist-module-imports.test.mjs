@@ -47,9 +47,7 @@ const f_CASES = [
   ['字符串和注释不当作导入', "const text = \"import 'node:fs'\"; // require('http')", []],
   ['不能用空黑名单关闭环境约束', "import 'node:fs';", ['deniedModule'], 'scripts/main.mjs', { deniedModules: [] }],
   ['litenvi 底层 fs', "import 'node:fs';", [], 'scripts/lite-fs.mjs', {}, 'litenvi'],
-  ['litenvi 浏览器门面可加载 Playwright', "import 'playwright';", [], 'scripts/lite-browser.mjs', { deniedModules: ['playwright'] }, 'litenvi'],
-  ['litenvi 其他文件不能加载 Playwright', "import 'playwright';", ['deniedModule'], 'scripts/lite-fs.mjs', { deniedModules: ['playwright'] }, 'litenvi'],
-  ['普通项目同名浏览器文件不能加载 Playwright', "import 'playwright';", ['deniedModule'], 'scripts/lite-browser.mjs', { deniedModules: ['playwright'] }],
+  ['litenvi 浏览器门面可加载 Playwright', "import 'playwright';", [], 'scripts/lite-browser.mjs', {}, 'litenvi'],
   ['litenvi 子路径归一', "import 'fs/promises';", [], 'scripts/lite-fs.mjs', {}, 'litenvi'],
   ['HTTP 门面原生传输', "import 'node:http'; import 'node:https';", [], 'scripts/lite-http.mjs', {}, 'litenvi'],
   ['服务端门面原生监听', "import 'node:http';", [], 'scripts/lite-server.mjs', {}, 'litenvi'],
@@ -91,7 +89,7 @@ test('工厂接线覆盖全部 JS 并传递边界登记', function testBlacklist
   const config = createConfig();
   const block = config.find(item => item.rules?.['atb/no-blacklist-module-imports']);
   assert.deepEqual(block?.files, ['**/*.js', '**/*.mjs', '**/*.cjs'], '生产、测试和工具代码必须同域检查');
-  assert.deepEqual(block?.rules['atb/no-blacklist-module-imports'][1], { deniedModules: ['node:fs', 'node:http', 'node:https', 'node:child_process', 'node:process', 'playwright'] }, '工厂只传黑名单，不暴露模块例外');
+  assert.deepEqual(block?.rules['atb/no-blacklist-module-imports'][1], { deniedModules: ['node:fs', 'node:http', 'node:https', 'node:child_process', 'node:process'] }, '工厂缺省黑名单回归五个原生模块，playwright 由规则固定组承担');
   assert.ok(!config.some(item => item.rules?.['atb/no-native-environment-imports'] || item.rules?.['atb/no-blacklist-modules-in-test']), '旧规则名不能在默认配置中重复接线');
 });
 
@@ -121,6 +119,69 @@ test('越界软链接不能借用内置权限', function testBuiltinSymlinkBound
     const result = new Linter({ cwd: root }).verify("import 'node:fs';", config, { filename: `${root}/scripts/lite-fs.mjs` });
     assert.deepEqual(result.map(item => item.messageId), ['deniedModule'], '包外源码不能通过同名软链接获得原生权限');
   } finally { fs.t_unmock(); }
+});
+
+// ---- REQ-20261216-002：playwright 进入规则固定环境组，任何配置下不可关闭 ----
+
+// 私有：playwright 固定组用例的统一入口——夹具落内存卷，真实 Linter 按单一规则检查夹具源码；
+// identity 与 f_CASES 表同口径：'litenvi' 生成内置包清单，其余为普通项目清单。
+function f_moduleMessages(code, { filename = 'scripts/main.mjs', options = {}, identity = 'ordinary' } = {}) {
+  const root = i_createFixture({
+    'package.json': JSON.stringify(identity === 'litenvi' ? { name: 'litenvi-node', type: 'module', exports: { './lite-*.mjs': './scripts/lite-*.mjs' } } : { name: 'fixture' }),
+  });
+  try {
+    const config = [{ files: ['**/*.mjs'], plugins: { atb: plugin }, rules: { 'atb/no-blacklist-module-imports': ['error', options] } }];
+    return new Linter({ cwd: root }).verify(code, config, { filename: path.join(root, filename) });
+  } finally { fs.t_unmock(); }
+}
+
+/** 场景：playwright 与原生环境模块同级，缺省选项即拦截（REQ-20261216-002 SC-01）。
+ * 输入：普通项目生产文件直接静态导入 playwright，规则不传任何选项。
+ * 预期：恰好 1 条诊断——规则 ID 为 atb/no-blacklist-module-imports，严重级别 error（severity 2），messageId 为 deniedModule。 */
+test('缺省选项拦截 playwright', function testPlaywrightDeniedByDefault() {
+  const actual = f_moduleMessages("import 'playwright';");
+  assert.deepEqual(actual.map(item => [item.ruleId, item.severity, item.messageId]),
+    [['atb/no-blacklist-module-imports', 2, 'deniedModule']], '缺省选项下直接加载 playwright 应报 deniedModule');
+});
+
+/** 场景：调用方传空黑名单关不掉 playwright，裸名与子路径同样命中（REQ-20261216-002 SC-02）。
+ * 输入：deniedModules 为空数组，同一文件静态导入 playwright 与子路径 playwright/chromium。
+ * 预期：恰好 2 条 deniedModule——固定环境组不受 deniedModules 清空影响，子路径连带拦截。 */
+test('空黑名单关不掉 playwright 与子路径', function testPlaywrightNotDisablableByEmptyDeniedModules() {
+  const actual = f_moduleMessages("import 'playwright'; import 'playwright/chromium';", { options: { deniedModules: [] } });
+  assert.deepEqual(actual.map(item => item.messageId), ['deniedModule', 'deniedModule'], '空黑名单不能关闭 playwright 的固定拦截');
+});
+
+/** 场景：调用方传自定义黑名单（不含 playwright）也关不掉 playwright（REQ-20261216-002 SC-03）。
+ * 输入：deniedModules 为 ['blocked']，生产文件静态导入 playwright。
+ * 预期：恰好 1 条 deniedModule——固定环境组独立于调用方清单存在。 */
+test('自定义黑名单不含 playwright 也关不掉', function testPlaywrightNotDisablableByCustomDeniedModules() {
+  const actual = f_moduleMessages("import 'playwright';", { options: { deniedModules: ['blocked'] } });
+  assert.deepEqual(actual.map(item => item.messageId), ['deniedModule'], '自定义黑名单不能关闭 playwright 的固定拦截');
+});
+
+/** 场景：require 与 getBuiltinModule 加载通道同样拦 playwright（REQ-20261216-002 SC-04）。
+ * 输入：deniedModules 为空数组，require('playwright') 与 process.getBuiltinModule('playwright') 各一处。
+ * 预期：恰好 2 条 deniedModule——固定组对所有加载通道生效，目标静态明确时不降级为 unknownBuiltin。 */
+test('require 与 getBuiltinModule 加载 playwright 照拦', function testPlaywrightDeniedViaRequireAndBuiltinLoader() {
+  const actual = f_moduleMessages("require('playwright'); process.getBuiltinModule('playwright');", { options: { deniedModules: [] } });
+  assert.deepEqual(actual.map(item => item.messageId), ['deniedModule', 'deniedModule'], '加载器通道的 playwright 目标应被固定组拦截');
+});
+
+/** 场景：litenvi 内置浏览器门面是唯一例外，其余内置文件照拦（REQ-20261216-002 SC-05）。
+ * 输入：litenvi 身份的 scripts/lite-fs.mjs 导入 playwright，规则不传任何选项。
+ * 预期：恰好 1 条 deniedModule——例外只登记给 scripts/lite-browser.mjs。 */
+test('litenvi 其他文件不能加载 playwright', function testPlaywrightDeniedInOtherLitenviFiles() {
+  const actual = f_moduleMessages("import 'playwright';", { filename: 'scripts/lite-fs.mjs', identity: 'litenvi' });
+  assert.deepEqual(actual.map(item => item.messageId), ['deniedModule'], 'litenvi 除浏览器门面外的文件加载 playwright 应报告');
+});
+
+/** 场景：普通项目同名 scripts/lite-browser.mjs 不获例外（REQ-20261216-002 SC-06）。
+ * 输入：普通项目（非 litenvi-node 包）的同名文件导入 playwright，规则不传任何选项。
+ * 预期：恰好 1 条 deniedModule——例外按真实包身份认定，同名文件不能借用。 */
+test('普通项目同名浏览器文件不能加载 playwright', function testPlaywrightDeniedForSameNameFileInOrdinaryProject() {
+  const actual = f_moduleMessages("import 'playwright';", { filename: 'scripts/lite-browser.mjs' });
+  assert.deepEqual(actual.map(item => item.messageId), ['deniedModule'], '普通项目同名浏览器文件不能借用 litenvi 例外');
 });
 
 // ---- REQ-20261211-001：受管代码里对全局定时器的直接调用 ----
@@ -236,7 +297,7 @@ test('报错信息说明全局定时器与 lite-timer 指引', function testGlob
 test('工厂把 browserDir 配置值透传给统一规则', function testBlacklistFactoryBrowserDirPassthrough() {
   const withBrowser = createConfig({ browserDir: 'scripts/web' });
   assert.deepEqual(withBrowser.find(item => item.rules?.['atb/no-blacklist-module-imports'])?.rules['atb/no-blacklist-module-imports'][1],
-    { deniedModules: ['node:fs', 'node:http', 'node:https', 'node:child_process', 'node:process', 'playwright'], browserDir: 'scripts/web' }, '工厂应把 browserDir 配置值透传给统一规则');
+    { deniedModules: ['node:fs', 'node:http', 'node:https', 'node:child_process', 'node:process'], browserDir: 'scripts/web' }, '工厂应把 browserDir 配置值透传给统一规则');
   assert.deepEqual(Object.keys(createConfig().find(item => item.rules?.['atb/no-blacklist-module-imports'])?.rules['atb/no-blacklist-module-imports'][1]),
     ['deniedModules'], '缺省不传 browserDir 键，既有选项形态保持不变');
 });
