@@ -337,6 +337,8 @@ export function createConfig({
       'atb/no-test-case-imports-in-test': ['error', { testDir }],
       'atb/no-observation-data-write-in-test': ['error', { testDir }],
       'atb/no-fake-page-interactions-in-test': 'error',
+      // REQ-20261217-003：页面点击后必须有结果断言（无规则选项）
+      'atb/no-unasserted-page-click-in-test': 'error',
       'atb/no-external-reference-in-page-evaluate': 'error',
       'atb/no-unreset-onRun-hooks-in-test': ['error', { testDir }],
       'atb/no-unrestored-process-state-in-test': ['error', { testDir }],
@@ -370,6 +372,8 @@ export function createConfig({
       'atb/no-test-case-imports-in-test': ['error', { testDir }],
       'atb/no-observation-data-write-in-test': ['error', { testDir }],
       'atb/no-fake-page-interactions-in-test': 'error',
+      // REQ-20261217-003：页面点击后必须有结果断言（无规则选项）
+      'atb/no-unasserted-page-click-in-test': 'error',
       'atb/no-external-reference-in-page-evaluate': 'error',
       'atb/no-unreset-onRun-hooks-in-test': ['error', { testDir }],
       'atb/no-unrestored-process-state-in-test': ['error', { testDir }],
