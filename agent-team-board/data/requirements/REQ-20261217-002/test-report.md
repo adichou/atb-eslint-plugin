@@ -50,8 +50,32 @@ ok 1 - no-unregistered-env-values 的 create 装配返回访客对象
 
 ## 合回后复验
 
-依赖安装尚未运行。
+依赖清单和锁文件无变更，无需安装。
 
-关联用例尚未运行。
+- 2026-12-21T02:01:02.668Z · /Users/adichou/Documents/src/atb-eslint-plugin · fadf775f2d55fbace3edc89b14efe94481120d84 · `node --test --test-name-pattern ^(?:生产与测试代码统一受检且根配置不检|TypeScript 源码同口径受检|按名读取形态逐处报错|解构取值按变量名逐个核对|整体读取与展开按整体读取报错|动态键读取给出可操作诊断|未登记诊断点出变量名与读取位置|登记变量项目级放行且精确匹配|登记项校验缺一不可且拒绝重复|行内豁免按位置放行整体读取|遮蔽与普通对象成员访问放行|severity 可配置且不提供自动修复|工厂把登记清单透传给两个受管家族块|README 与 API 文档中英文同步)$ scripts/tests/export/no-unregistered-env-values.test.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - 生产与测试代码统一受检且根配置不检
+ok 2 - TypeScript 源码同口径受检
+ok 3 - 按名读取形态逐处报错
+ok 4 - 解构取值按变量名逐个核对
+ok 5 - 整体读取与展开按整体读取报错
+ok 6 - 动态键读取给出可操作诊断
+ok 7 - 未登记诊断点出变量名与读取位置
+ok 8 - 登记变量项目级放行且精确匹配
+ok 9 - 登记项校验缺一不可且拒绝重复
+ok 10 - 行内豁免按位置放行整体读取
+ok 11 - 遮蔽与普通对象成员访问放行
+ok 12 - severity 可配置且不提供自动修复
+ok 13 - 工厂把登记清单透传给两个受管家族块
+ok 14 - README 与 API 文档中英文同步
+````
+
+- 2026-12-21T02:01:03.469Z · /Users/adichou/Documents/src/atb-eslint-plugin · fadf775f2d55fbace3edc89b14efe94481120d84 · `node --test --test-name-pattern ^(?:no-unregistered-env-values 的 create 装配返回访客对象)$ scripts/tests/export/no-unregistered-env-values-create-tests.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-unregistered-env-values 的 create 装配返回访客对象
+````
+
 
 完整命令和日志保存在 `/Users/adichou/Documents/src/atb-eslint-plugin/agent-team-board/runtime/commits/verification/REQ-20261217-002/1797818455674-6e8e193a`。
