@@ -13,10 +13,10 @@
 // 不受检（与插件既有根配置内置识别 i_ROOT_CONFIGS 同一口径）；TS 家族的断言/非空/satisfies
 // 包装解包后识别；本文件的局部变量、参数与导入遮蔽 process 后的一切访问不检查（静态边界，
 // 不猜测绑定指向）；普通对象的 env 属性成员访问不是 process.env，不检查。测试代码与生产代码
-// 统一检查，规则不提供任何排除配置；写入与删除方向不核对（识别范围按读取口径）；只做静态
+// 统一检查，规则不提供任何排除配置；具名写入、更新与删除同样核对；只做静态
 // 分析，不执行受检代码，不提供自动修复。
 import path from 'node:path';
-import { i_projectRootOf } from '../lib/attributions.mjs';
+import { i_evaluateStaticString, i_projectRootOf } from '../lib/attributions.mjs';
 import { i_ROOT_CONFIGS } from '../lib/naming-conventions.mjs';
 
 // TS 家族的断言/非空/satisfies 包装：逐层解包后识别 process.env（与 config.mjs 同一 typescript-eslint 解析面）。
@@ -92,7 +92,8 @@ export default {
     // 无绑定都算未遮蔽；文件内 const/参数/导入遮蔽则必有绑定）。遮蔽后不猜测绑定指向。
     const f_unshadowed = (identifier) => {
       for (let scope = source.getScope(identifier); scope; scope = scope.upper) {
-        if (scope.set.has(identifier.name)) return false;
+        const binding = scope.set.get(identifier.name);
+        if (binding) return binding.defs.length === 0;
       }
       return true;
     };
@@ -135,6 +136,10 @@ export default {
         if (!property.computed && key.type === 'Identifier') name = key.name;
         else if (key.type === 'Literal' && typeof key.value === 'string') name = key.value;
         else if (key.type === 'TemplateLiteral' && key.expressions.length === 0) name = key.quasis[0].value.cooked;
+        if (name === null && property.computed) {
+          const evaluated = i_evaluateStaticString(key, source);
+          if (evaluated.resolved) name = evaluated.value;
+        }
         if (name === null) {
           context.report({ node: key, messageId: 'unstaticEnvRead' });
           continue;
@@ -146,15 +151,11 @@ export default {
     return {
       MemberExpression(node) {
         const parent = node.parent;
-        // 写入与删除方向不核对（识别范围按读取口径）：赋值左端、自增自减与 delete 不报告。
-        if (parent
-          && ((parent.type === 'AssignmentExpression' && parent.left === node)
-            || (parent.type === 'UpdateExpression' && parent.argument === node)
-            || (parent.type === 'UnaryExpression' && parent.operator === 'delete'))) return;
-        // 按名读取：对象是 process.env（解包 TS 包装后）——键名可静态确定则核对登记，
-        // 不可确定报动态键诊断（与未登记诊断不混淆）。
+        // 具名访问统一核对登记，覆盖读取、写入、更新和删除。
         if (f_isProcessEnv(f_unwrapTs(node.object))) {
-          const name = f_staticPropertyName(node);
+          const literalName = f_staticPropertyName(node);
+          const evaluated = literalName === null ? i_evaluateStaticString(node.property, source) : null;
+          const name = evaluated?.resolved ? evaluated.value : literalName;
           if (name === null) {
             context.report({ node, messageId: 'unstaticEnvRead' });
           } else {
@@ -165,6 +166,7 @@ export default {
         // 整体读取：节点本身就是未遮蔽的 process.env 引用——被外层成员当对象消费的读取已由
         // 外层负责；解构按对象模式核对（带剩余成员整条报整体读取）；其余位置按整体读取报一次。
         if (!f_isProcessEnv(node) || f_consumedByMemberObject(node)) return;
+        if (parent?.type === 'AssignmentExpression' && parent.left === node && parent.operator === '=') return;
         if (parent && parent.type === 'VariableDeclarator' && parent.init === node) {
           if (parent.id.type === 'ObjectPattern') {
             f_checkObjectPattern(parent.id, node);

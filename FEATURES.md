@@ -22,7 +22,6 @@ atb-eslint-plugin 是一套 ESLint 规则，管两件事：**代码里的接口�
 | 规则 | 管什么 |
 | --- | --- |
 | `atb/no-undeclared-dependencies-imports` | 导入的包必须在 package.json 里声明；开发路径（测试、构建工具、根配置）可以用 devDependencies |
-| `atb/no-undeclared-env-vars` | 代码读写的环境变量必须先登记进所属包 package.json 的 `atb.envVars` 清单；清单外的 `process.env` 变量名读写（含方括号、常量键、解构、delete）逐处报错 |
 | `atb/no-loose-dependency-specs` | 依赖版本不能用 `latest` 这类 dist-tag 浮动标签；`^`、`~` 等浮动范围由工厂接线的 `package-json/restrict-dependency-ranges` 报错（默认配置一并生效） |
 | `atb/no-blacklist-module-imports` | 原生文件、网络、进程、定时器等模块统一走 litenvi-node 的入口加载，不直接 `import 'node:fs'`；浏览器驱动包 `playwright` 属规则内部固定禁令，任何配置都关不掉（唯一例外是 litenvi-node 内置浏览器门面 `scripts/lite-browser.mjs`）；也不直接调用全局 `setTimeout` 等定时器，统一从 `litenvi-node/lite-timer.mjs` 导入（`browserDir` 浏览器目录除外） |
 | `atb/no-unregistered-browser-global-export` | 浏览器源码向页面全局（`window` 等）挂自定义接口必须登记入口：未登记写入、`f_` 私有实现上全局、双下划线形态、句柄成员越级与生产消费 `t_` 入口都报；入口经工厂 `browserGlobalEntries` 按「文件 + 属性名」登记（随 `browserDir` 启用） |
@@ -50,6 +49,7 @@ atb-eslint-plugin 是一套 ESLint 规则，管两件事：**代码里的接口�
 | 规则 | 管什么 |
 | --- | --- |
 | `atb/no-undeclared-entry-in-test` | bin 用例要调用声明的命令，export 用例要使用声明的导出，config 用例要真实读取配置并断言，UI 用例要启动并导航到首页 |
+| `atb/no-unregistered-env-values` | 在 ESLint 配置中登记环境变量的名称和用途，检查具名读写、删除、整体读取和动态键。 |
 | `atb/no-test-case-imports-in-test` | 测试文件之间不能互相导入 |
 
 ### 测试要像真实使用

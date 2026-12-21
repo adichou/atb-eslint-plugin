@@ -22,7 +22,6 @@ File name prefixes indicate interface levels: no prefix means a public interface
 | Rule | What it covers |
 | --- | --- |
 | `atb/no-undeclared-dependencies-imports` | Imported packages must be declared in package.json; development paths (tests, build tools, root config) may use devDependencies |
-| `atb/no-undeclared-env-vars` | Environment variables read or written by the code must first be registered in the owning package's package.json `atb.envVars` list; reads and writes of a `process.env` name outside the list (including brackets, constant keys, destructuring, and delete) are reported site by site |
 | `atb/no-loose-dependency-specs` | Dependency versions must not use dist-tag floating tags such as `latest`; floating ranges like `^` or `~` are reported by the factory-wired `package-json/restrict-dependency-ranges` (effective with the default config) |
 | `atb/no-blacklist-module-imports` | Modules for native file access, networking, processes, timers, and the like must be loaded through the litenvi-node entries instead of a direct `import 'node:fs'`; the browser-driving package `playwright` is one of the rule's internal fixed bans that no configuration can switch off (the only exception is the built-in litenvi-node browser facade `scripts/lite-browser.mjs`); global timers such as `setTimeout` must not be called directly either — import them from `litenvi-node/lite-timer.mjs` (the `browserDir` browser directory is exempt) |
 | `atb/no-unregistered-browser-global-export` | Browser source code attaching custom interfaces to the page global (`window` etc.) must register the entry: unregistered writes, `f_` private implementations hung on the global, double-underscore shapes, out-of-level handle members, and production consumption of `t_` entries are all reported; entries are registered via the factory's `browserGlobalEntries` by "file + property name" (active with `browserDir`) |
@@ -50,6 +49,7 @@ File name prefixes indicate interface levels: no prefix means a public interface
 | Rule | What it covers |
 | --- | --- |
 | `atb/no-undeclared-entry-in-test` | bin cases must invoke the declared command, export cases must use the declared export, config cases must actually read the configuration and assert on it, and UI cases must launch and navigate to the home page |
+| `atb/no-unregistered-env-values` | Registers environment variable names and purposes in ESLint config and checks named reads, writes, deletions, whole reads, and dynamic keys. |
 | `atb/no-test-case-imports-in-test` | Test files must not import one another |
 
 ### Tests must mirror real usage

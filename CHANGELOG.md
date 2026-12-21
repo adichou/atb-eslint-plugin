@@ -8,7 +8,7 @@
 
 ### 新增
 
-- **`atb/no-undeclared-env-vars` (REQ-20261213-001)**：环境变量「先声明再使用」——代码读写未登记的 `process.env` 变量名（点访问读取与写入含 `=`/`+=`/`??=` 赋值、方括号字面量读写、可解析常量键、解构读取、`delete`）逐处报 error，消息包含变量名。声明清单在所属包 package.json 的自定义字段 `atb.envVars`（字符串数组，逐名精确匹配）；规则自锚定所属包根，monorepo 各包按自身清单自查；清单缺失或没有 `atb` 字段视为空清单，形态非法（非数组或含非字符串项）在装配时明确报错。规则已注册在插件里并随配置工厂默认启用，JS 与 TS 家族各接线 `error`；动态键、整对象操作、别名链与遮蔽 `process` 的影子对象不报告（边界如实声明）。接入项目升级迁移（一次性）：先全仓搜索 `process.env` 把在用变量逐名登记进各自 package.json 的 `atb.envVars`，再升级插件。本包自身已在 package.json 登记 `ATB_DEBUG_CLEANUP`。
+- **统一环境变量登记（REQ-20261217-002）**：移除旧规则 `atb/no-undeclared-env-vars`。请把 `package.json` 的登记迁到 ESLint 配置的 `envEntries`，补充每个变量的用途。`atb/no-unregistered-env-values` 统一检查读写和删除。
 - **`playwright` 移入 `atb/no-blacklist-module-imports` 规则内部的固定环境组 (REQ-20261216-002)**：浏览器驱动包 `playwright` 与原生环境模块同级，成为规则内部固定禁令——任何项目、任何 `deniedModules` 配置（含空数组）下，直接加载该包或其子路径（如 `playwright/chromium`）都报错；静态 import、再导出、动态 import、require/createRequire 与 `process.getBuiltinModule` 各加载通道同样命中。唯一例外是 litenvi-node 内置浏览器门面 `scripts/lite-browser.mjs`（随 litenvi 例外登记放行）。同时配置工厂 `createConfig()` 的缺省 `deniedModules` 回归五个原生模块（`node:fs`、`node:http`、`node:https`、`node:child_process`、`node:process`），不再追加 `playwright`。升级指引：升级前传了自定义 `deniedModules`（不含 playwright）的项目，升级后会开始报 `playwright` 违规——请把浏览器驱动改走 `litenvi-node/lite-browser.mjs`；确需自管的项目没有配置豁免口。
 
 ## 1.3.0

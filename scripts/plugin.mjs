@@ -11,7 +11,6 @@ import importCycles from './rules/no-import-cycles.mjs';
 import businessImportsInLib from './rules/no-business-imports-in-lib.mjs';
 import unmockedLitenviInTest from './rules/no-unmocked-litenvi-in-test.mjs';
 import undeclaredEntryInTest from './rules/no-undeclared-entry-in-test.mjs';
-import undeclaredEnvVars from './rules/no-undeclared-env-vars.mjs';
 import missingConfigTests from './rules/no-missing-config-tests.mjs';
 import missingExportsTests from './rules/no-missing-exports-tests.mjs';
 import missingBinTests from './rules/no-missing-bin-tests.mjs';
@@ -55,7 +54,6 @@ const plugin = {
  'no-business-imports-in-lib': businessImportsInLib,
  'no-unmocked-litenvi-in-test': unmockedLitenviInTest,
  'no-undeclared-entry-in-test': undeclaredEntryInTest,
- 'no-undeclared-env-vars': undeclaredEnvVars,
  'no-missing-config-tests': missingConfigTests,
  'no-missing-exports-tests': missingExportsTests,
  'no-missing-bin-tests': missingBinTests,
@@ -99,7 +97,6 @@ export {
  businessImportsInLib,
  unmockedLitenviInTest,
  undeclaredEntryInTest,
- undeclaredEnvVars,
  missingConfigTests,
    missingExportsTests,
    missingBinTests,

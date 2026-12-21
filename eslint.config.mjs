@@ -2,7 +2,9 @@
 import { createConfig as createLayoutConfig } from './scripts/config.mjs';
 
 export function createConfig() {
-  return createLayoutConfig();
+  return createLayoutConfig({
+    envEntries: [{ name: 'ATB_DEBUG_CLEANUP', description: '输出测试生命周期清理检查的诊断日志' }],
+  });
 }
 
 export default createConfig();

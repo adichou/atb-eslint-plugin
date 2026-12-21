@@ -12,7 +12,6 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 
 ## 本版变化（未发布）
 
-本版新增第三条「先声明再使用」规则 **`atb/no-undeclared-env-vars`**：环境变量与依赖、测试入口一样，先在所属包 package.json 登记，再在代码里使用。代码读写清单外的 `process.env` 变量名（点访问与方括号读写、复合赋值、可解析常量键、解构、`delete`）逐处报 error，声明清单是所属包 package.json 的自定义字段 `atb.envVars`。规则已注册在插件里，并随配置工厂默认启用（JS 与 TS 家族各接线 `error`）。
 
 ```json
 {
@@ -23,7 +22,6 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 - **`atb/no-missing-bin-tests`**：package.json `bin` 里声明的每个命令，都要有用例实际调用它的入口文件。用例放在 `<testDir>/bin/`，文件名写成 `<入口文件名去掉扩展名>-<后缀>-tests.mjs`（如入口 `scripts/cli.mjs` 对应 `cli-help-tests.mjs`）。使用配置工厂时默认启用。
 - **`atb/no-missing-exports-tests`**：`exports` 声明的每个公开入口，其对外方法都要有用例实际调用。用例放在 `<testDir>/export/`，命名规则相同（如入口 `./config.mjs` 对应 `config-factory-tests.mjs`）。规则已注册在插件里；使用配置工厂时默认启用（1.3.0 起），不经工厂时手动注册，写法见[上手教程](./GUIDE.md)。
 
-**升级迁移步骤**（一次性）：接入方先全仓搜索 `process.env`，把在用的变量逐名登记进各自 package.json 的 `atb.envVars`，再升级插件——直接升级会让未登记变量在 lint 时逐处报 error。清单缺失或没有 `atb` 字段视为空清单（任何使用都未声明）；`atb.envVars` 形态非法（非数组或含非字符串项）时规则在装配时明确报错，不静默放行。多登一两个名字只是放宽白名单，误登记成本低。判定形态与静态边界见下文[环境变量清单](#环境变量清单no-undeclared-env-vars)。历史版本的变化见 [CHANGELOG](./CHANGELOG.md)。
 
 ## 级别体系
 
@@ -52,7 +50,6 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 | `atb/no-unregistered-env-values` | 环境变量按「变量名 + 用途说明」登记后才能读取：`process.env` 的按名读取（点访问、字面量方括号键、无插值模板键、可选链、解构取值含默认值与重命名）逐名核对登记清单，未登记读取报错并给出登记指引，同一变量多处读取逐处报告；整体赋值、实参传递、对象展开、in 检查与带剩余成员的解构按整体读取报一次并指引改写或行内豁免；动态键读取单列诊断；测试与生产统一受检，登记清单所在的根配置自身不检；登记清单在工厂 `envEntries`，项目级生效，精确匹配区分大小写 |
 | `atb/no-unregistered-eslint-disable` | ESLint 行内禁用指令集中登记审查：未登记的 `eslint-disable-line` / `eslint-disable-next-line` 按指令列出的每个规则 ID 逐条报告；整文件禁用与范围禁用对（`eslint-disable` / `eslint-enable`）、未指定规则 ID 的全禁与试图禁用本规则的指令一律报错；豁免按「文件 + 规则 ID + 目标行文本」在工厂 `eslintDisableEntries` 登记，一条登记只放行一次，过期登记（源码行或规则 ID 变动、指令已删除、重复残留）报错提醒更新 |
 | `atb/no-undeclared-dependencies-imports` | 未声明依赖三级判定链：dependencies(含 optional)→peerDependencies→开发路径文件（testDir、buildToolDir、根配置 eslint.config.mjs 三源并集）+devDependencies；本包自引用（specifier 包名 = 本包名）放行；不设 ignores，不支持忽略 |
-| `atb/no-undeclared-env-vars` | 未声明环境变量的读写检查：代码读写可静态确定变量名的 `process.env`——点访问读取与写入（含 `=`/`+=`/`??=` 等赋值）、方括号字面量（读写同口径）、可解析常量键、解构读取、`delete`——逐处报 error，消息包含变量名；声明清单在所属包 package.json 的 `atb.envVars` 字段（字符串数组，逐名精确匹配），自锚定所属包根，monorepo 各包按自身清单自查；清单缺失视为空清单，形态非法装配时明确报错；局部绑定遮蔽 `process` 时不检查；动态键、整对象操作与别名链不检查（静态边界如实声明） |
 | `atb/no-import-cycles` | 按真实 AST 构建本包依赖图：相对路径、包名自引用、再导出和静态动态导入统一解析；字符串、注释与影子 require 不当作依赖；内容变更后缓存失效，成环报告完整链 |
 | `atb/no-unmocked-litenvi-in-test` | 测试直接使用需开关的 litenvi 门面时，helper 链内必须有 t_mock/t_install 装配与 t_unmock 复位 |
 | `atb/no-skip-test-exectution` | 禁止 only/skip/todo、测试选项和 TestContext 跳过操作缩减执行 |
@@ -96,7 +93,6 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 静态边界：不推断任意跨文件 helper 返回值、运行时构造和动态对象；只有 now 字段的未知外部对象无法单凭名称认定为时钟。该规则不执行代码，也不验证推进时间的结果；装配与复位仍由 `no-unmocked-litenvi-in-test` 和行为测试检查。
 
 - **scanPath**（依赖类规则）— 管辖路径：路径内文件受检，路径外不受检（由其所属仓库自查）。`no-wrong-access-level`、`no-unmocked-litenvi-in-test` 与 `no-out-of-level-access` 不设 scanPath：前两者受检面由 ESLint files 决定；后者按受检文件向上查找最近 package.json 自锚定项目根（manifest、内外部判定与显示路径的基准），不落在任何包内的文件不受检。`no-undeclared-dependencies-imports` 同样不设 scanPath：自锚定所属包根读依赖清单与解析开发路径（testDir/buildToolDir 同名桥接、根配置内置识别），monorepo 各包按自身清单自查。
-- **atb.envVars**（package.json 自定义字段，缺省空清单）— 环境变量声明清单（no-undeclared-env-vars）：形如 `"atb": { "envVars": ["ATB_X"] }`，为字符串数组，逐名精确匹配，变量名在清单内即放行。清单不经规则选项传入——锚定方式与依赖规则一致：受检文件向上找最近 package.json 即所属包根，monorepo 各包按自身清单自查；清单缺失或没有 `atb` 字段视为空清单（任何使用都未声明），清单存在但形态非法（非数组或含非字符串项）时规则在装配时明确报错，不静默当作空清单。要加新变量，先把名字加进清单再改代码。
 - **testDir**（no-wrong-access-level、no-out-of-level-access）— 测试目录：测试代码唯一居所，目录内文件即测试身份——前者据此要求导出面 `t_`，后者据此放行 `t_`、禁 `i_` 触达。不设多目录与 fixture 名单，所有测试代码集中在 testDir 下管理。仅支持相对仓库根的相对路径（缺省 `scripts/tests`，工厂原样透传），按 ESLint 运行目录解析——**前提约束：ESLint 运行目录必须在仓库根**（工厂与手动注册同此要求）。不支持绝对路径，传入即抛（fail-loud）：运行目录漂移（monorepo 子包、IDE 的 `eslint.workingDirectories`）属配置错误，直接暴露而非静默失效。
 - **requireItemNumberInTest**（工厂参数，缺省 `false`）— 要求每个测试用例的紧邻注释包含格式有效的 REQ-/BUG- 单号。使用看板的项目可传 `createConfig({ requireItemNumberInTest: true })`；工厂自动映射到 `no-missing-test-comment` 的 `requireItemNumber` 选项，无需追加规则覆盖块。仅检查格式，不核验条目是否存在；非布尔值明确报错。单独启用该规则时，仍使用规则选项 `requireItemNumber`。
 - **referencesDir**（工厂参数，缺省 `'agent-team-board/runtime/skills/references'`，相对项目根）— 七条由参考文档衍生的规则（no-missing-test-comment、no-fixed-sleep-in-test、no-invalid-test-assertions、no-wrong-access-level、no-out-of-level-access、no-undeclared-entry-in-test、no-missing-bin-tests）报错文案末尾引用参考文档的目录：文案按「见 <referencesDir>/<文档名>.md › <章节名>」注明出处，Agent 读到报错即可按路径查阅写法依据。规则不做文件存在性检查，只按配置拼路径写进文案；非字符串或空字符串明确报错（fail-loud），规则脱离工厂独立注册、未传该选项时按同一默认值拼装。
@@ -132,7 +128,7 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 
 ## 接入示例
 
-本包提供全部规则与公共配置工厂 `createConfig`（经 `atb-eslint-plugin/config.mjs` 导入）：工厂按「仓库布局契约」组合规则——项目内全部 js/mjs/cjs 与 ts/tsx 受管，两个文件家族以独立解析面覆盖同一批规则（JS 家族保持 Espree，TS 家族接 typescript-eslint 解析器），角色目录划分身份（测试 `testDir`、依赖 `depsDir`，其余默认生产），全局忽略八层内置（依赖目录、点号隐藏目录、temp/tmp、coverage/output、\*.min.js、image、agent-team-board 数据目录）不接受调用方追加；布局事实全部有默认值，最佳模板形态无需传入 root。工厂通过运行时依赖 `eslint-plugin-package-json` 固定提供 JSON parser，通过运行时依赖 `typescript-eslint` 接线 TS 解析器（`typescript` 作为其伴生运行时依赖一并声明），并默认启用三条 atb 清单规则与 `atb/no-undeclared-env-vars`（环境变量先声明再使用，清单在所属包 package.json 的 `atb.envVars`，见[环境变量清单](#环境变量清单no-undeclared-env-vars)），另以 `['error', { rangeType: 'pin' }]` 接线第三方范围政策规则 `package-json/restrict-dependency-ranges`（`^`/`~` 等浮动范围照报）；第三方插件注册局限在清单块，不继承其 recommended 的其余规则，也不再接收 packageJson 入参。
+本包提供全部规则与公共配置工厂 `createConfig`（经 `atb-eslint-plugin/config.mjs` 导入）：工厂按「仓库布局契约」组合规则——项目内全部 js/mjs/cjs 与 ts/tsx 受管，两个文件家族以独立解析面覆盖同一批规则（JS 家族保持 Espree，TS 家族接 typescript-eslint 解析器），角色目录划分身份（测试 `testDir`、依赖 `depsDir`，其余默认生产），全局忽略八层内置（依赖目录、点号隐藏目录、temp/tmp、coverage/output、\*.min.js、image、agent-team-board 数据目录）不接受调用方追加；布局事实全部有默认值，最佳模板形态无需传入 root。工厂通过运行时依赖 `eslint-plugin-package-json` 固定提供 JSON parser，通过运行时依赖 `typescript-eslint` 接线 TS 解析器（`typescript` 作为其伴生运行时依赖一并声明），并默认启用三条 atb 清单规则，另以 `['error', { rangeType: 'pin' }]` 接线第三方范围政策规则 `package-json/restrict-dependency-ranges`（`^`/`~` 等浮动范围照报）；第三方插件注册局限在清单块，不继承其 recommended 的其余规则，也不再接收 packageJson 入参。
 
 ```js
 import { createConfig } from 'atb-eslint-plugin/config.mjs';
@@ -336,6 +332,8 @@ export default createConfig({
 
 ### 环境变量登记制（no-unregistered-env-values）
 
+升级时，把原 `package.json` 中的环境变量登记迁到 `eslint.config.mjs` 的 `envEntries`，逐项补上用途说明。
+
 **禁止什么**：读取未登记的环境变量。工厂传 `envEntries` 后，受管 JS 与 TS 源码里一切 `process.env` 的读取都必须先登记——测试代码与生产代码统一检查，不设排除配置；登记清单所在的根配置 `eslint.config.mjs` / `eslint.config.ts` 自身不受检。点访问 `process.env.X`、字符串字面量方括号键 `process.env['X']`、无插值模板键、可选链 `process.env?.X`、从 `process.env` 解构取值（含默认值与重命名）逐名核对，同一变量多处读取逐处报告；未登记读取报 `unregisteredEnvValue`，消息点名变量、给出「未登记，请先加入清单」话术与登记指引。**为什么**：环境变量是进程运行配置的统一入口（监听端口、功能开关、启动预算都经它进入代码），却不经任何函数签名或模块接口，静态上只是一处成员访问——任何代码（包括 AI 生成代码）都能随手新增一个环境变量，分析、评审、合回各环节都不会被拦截。**该怎么写**：新变量先在工厂 `envEntries` 清单按 `{ name, description }` 登记变量名与用途说明再使用；登记项目级生效（任一文件读已登记变量都放行，精确匹配区分大小写）；缺 `name` / 缺 `description` 或重复登记同一变量名，装配时以明确错误拒绝。
 
 ```js
@@ -350,7 +348,7 @@ export default createConfig({
 
 整体读取与展开——整体赋值（`const env = process.env`）、作为实参传递、对象展开（`{ ...process.env }`）、`in` 存在性检查、带剩余成员（`...rest`）的解构——拿不到具体变量名，整条报一次 `wholeEnvRead`，指引改写为按变量名逐个读取并登记；确需整体读取的位置（如把环境透传给子进程）用 ESLint 官方行内豁免：上一行写 `// eslint-disable-next-line atb/no-unregistered-env-values -- 确需整体读取的理由`，豁免逐位置生效，不波及未豁免位置。动态键读取（`let` 变量、函数形参等无法静态确定的方括号键）报 `unstaticEnvRead`，指引改为字面量键读取并登记，与未登记诊断不混淆。
 
-放行场景：本文件局部变量或函数形参遮蔽 `process` 后的一切访问（静态边界，不猜测绑定指向）、普通对象的 `env` 属性成员访问（如 `payload.env.X`）、不含环境变量读取的代码；TS 断言包裹（`(process.env as NodeJS.ProcessEnv).X`）解包后照常核对。写入与删除形态（`process.env.X = y`、`delete process.env.X`）按读取口径不核对。规则 severity 按标准 ESLint 配置可调（`warn` 时诊断级别为 1），不提供自动修复。对应行为用例位于 `scripts/tests/export/no-unregistered-env-values.test.mjs`。
+放行场景：本文件局部变量或函数形参遮蔽 `process` 后的一切访问（静态边界，不猜测绑定指向）、普通对象的 `env` 属性成员访问（如 `payload.env.X`）、不含环境变量读取的代码；TS 断言包裹（`(process.env as NodeJS.ProcessEnv).X`）解包后照常核对。具名写入、自增自减与删除也须登记。
 
 ### 行内禁用指令登记审查（no-unregistered-eslint-disable）
 
@@ -377,9 +375,7 @@ export default [
 
 同一指令同时命中多项禁令时按 selfDisable > wholeOrRangeDisable > allRulesDisable > unregisteredDisable 只报一条最具体诊断。自禁用诊断受 ESLint 官方指令过滤机制约束：文件首字符起的整文件禁用与第 1 行的 disable-line 禁用本规则两处角落，其报告进入 `suppressedMessages`（官方行为，报告仍存在、可经 `Linter.getSuppressedMessages` 核对），其余位置在常规诊断可见。只分析解析器产出的真实注释；字符串字面量、模板串中的示例文本，以及提及 `eslint-disable` 字样但不是指令开头的普通注释不触发。对应行为用例位于 `scripts/tests/export/no-unregistered-eslint-disable.test.mjs`。
 
-### 环境变量清单（no-undeclared-env-vars）
 
-**禁止什么**：代码读写未登记的环境变量——凡可静态确定变量名的 `process.env` 访问逐处检查：点访问读取与写入（`process.env.X`、`process.env.X = v`，含 `+=` 等复合赋值与 `??=` 等逻辑赋值）、方括号字面量（`process.env['X']`，读、写同口径）、可解析常量键（`process.env[KEY]`，`KEY` 为字符串字面量或可静态求值的常量绑定，与依赖规则解析动态导入说明符同一口径）、解构读取（`const { X } = process.env` 及对应的赋值解构形态）、`delete process.env.X`。每处未声明使用报一条 error，消息包含变量名。**为什么**：环境变量可以不经登记私自增加——代码直接读写一个新的 `process.env.X` 就能生效，评审和 lint 都拦不住，部署环境需要的变量清单容易悄悄漂移，上线才发现少了变量；机器可核对的声明清单也让「项目用到哪些环境变量」不再靠全仓搜索人工汇总。**该怎么写**：把变量名登记进所属包 package.json 的 `atb.envVars`（字符串数组，逐名精确匹配），再在代码里使用；要加新变量，先登记再改代码。规则类型为 problem，检查全部受管代码（生产、工具与测试），JS 与 TS 两个文件家族同参同判；随配置工厂默认启用，也可手动注册。
 
 ```json
 {
@@ -388,11 +384,8 @@ export default [
 }
 ```
 
-清单锚定方式与依赖规则一致：受检文件向上找最近的 package.json 即所属包根，monorepo 各包按自身清单自查，不落在任何包内的文件不受检；清单缺失或没有 `atb` 字段视为空清单（任何使用都未声明），清单存在但形态非法（非数组或含非字符串项）时规则在装配时明确报错（抛错并点名 `atb.envVars` 的形态要求），不静默当作空清单。局部同名绑定（参数、变量、导入）遮蔽 `process` 时不检查——影子对象不是真实进程环境，也不是豁免通道。
 
-**接入方升级迁移**（一次性）：先全仓搜索 `process.env` 把在用变量逐名登记进各自 package.json 的 `atb.envVars`，再升级插件；直接升级会让未登记变量在 lint 时逐处报 error。多登一两个名字只是放宽白名单，误登记成本低。
 
-静态边界（如实声明）：动态键且不可解析（`process.env[变量]`、`process.env[函数调用结果]`）、整对象操作（`Object.keys(process.env)` / `Object.entries(process.env)` / `Object.values(process.env)`、展开 `{ ...process.env }`、把 `process.env` 整体作为实参传递、`for-in` 遍历）、别名链（`globalThis.process.env.X`、`global.process.env.X`，以及先把 `process.env`（或 `process`）存进局部变量再按别名访问）、经 `node:process` 等导入产生的本地 `process` 绑定，本版均不报告。这些形态是静态分析的如实边界，不是放行许可：整对象遍历与别名链在评审中仍应按「新增环境变量」对待。检查只读受检源码与所属包清单，不执行受检代码。对应行为用例位于 `scripts/tests/export/no-undeclared-env-vars.test.mjs`。
 
 ### 禁止内部库导入业务代码
 

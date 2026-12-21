@@ -128,7 +128,7 @@ test('整体读取与展开按整体读取报错', function testWholeReadAndSpre
  * 点访问报 unregisteredEnvValue——两类诊断不混淆。 */
 test('动态键读取给出可操作诊断', function testDynamicKeyReadDiagnostic() {
   const code = [
-    "const key = 'ATB_SERVE_PORT';",
+    "let key = 'ATB_SERVE_PORT';",
     'const port = process.env[key];',
     'function f_read(name) { return process.env[name]; }',
     'const direct = process.env.ATB_SERVE_PORT;',
@@ -266,6 +266,8 @@ test('工厂把登记清单透传给两个受管家族块', function testFactory
   assert.deepEqual(tsBlock.rules[RULE_ID], ['error', { entries }], 'TS 家族块应以 error 透传登记清单');
   const emptyWired = createConfig({ envEntries: [] }).filter(item => item.rules && item.rules[RULE_ID]);
   assert.equal(emptyWired.length, 2, '空登记清单也应按「项目不使用环境变量」在两个家族各接线一块');
+  assert.ok(wired.every(item => item.rules?.['atb/no-undeclared-env-vars'] !== 'error'),
+    '使用 ESLint 登记清单时不应同时启用旧清单检查');
   const unwired = createConfig();
   assert.equal(unwired.some(item => item.rules && item.rules[RULE_ID]), false, '未配置 envEntries 时本规则不应接线');
 });
@@ -292,4 +294,14 @@ test('README 与 API 文档中英文同步', function testDocsSyncZhEn() {
     const apiEn = fs.readFileSync(new URL('../../../API-export_en.md', import.meta.url), 'utf8');
     assert.match(apiEn, /no-unregistered-env-values/, '英文 API 文档应同步收录本规则导出说明');
   } finally { fs.t_unmock(); }
+});
+
+/** 场景：使用 ESLint 清单时，具名写入、更新和删除仍须登记。
+ * 输入：通过规则入口检查赋值、自增和 delete。
+ * 预期：三处未登记的变量操作各报告一次。
+ * 单号：REQ-20261217-002。 */
+test('环境变量写入和删除也查登记', function testEnvMutationsRequireRegistration() {
+  const actual = f_verify("process.env.ATB_WRITE = '1'; process.env.ATB_COUNT++; delete process.env.ATB_CACHE;");
+  assert.deepEqual(actual.map(item => item.messageId), Array(3).fill('unregisteredEnvValue'),
+    '三处未登记的变量操作应各报告一次');
 });

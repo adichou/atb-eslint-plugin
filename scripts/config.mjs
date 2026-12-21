@@ -224,16 +224,6 @@ export function createConfig({
       'atb/no-undeclared-dependencies-imports': ['error', { testDir, buildToolDir }],
     },
   },
-  // ---------- 环境变量先声明再使用：读写未登记的 process.env 变量名即报（REQ-20261213-001）
-  // 声明清单在所属包 package.json 的 atb.envVars 字段；规则自锚定所属包根读清单，无选项。
-  // 与依赖、测试入口两条 undeclared 规则同为工厂默认启用（error），JS 与 TS 家族同参同判。
-  {
-    files: globs,
-    languageOptions: { ...languageOptions },
-    rules: {
-      'atb/no-undeclared-env-vars': 'error',
-    },
-  },
   // ---------- 禁止导入黑名单模块；browserDir 配置时透传，豁免该目录的全局定时器直接调用检查（REQ-20261211-001）
   // 缺省不带 browserDir 键（规则按未配置处理，不豁免任何目录），保持既有选项形态与调用方兼容。
   // playwright 的拦截由规则内部固定禁令集合承担（不进 deniedModules 缺省值，REQ-20261216-002）。
