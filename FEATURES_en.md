@@ -69,9 +69,9 @@ This group checks in reverse, starting from the manifest. The previous groups al
 
 | Rule | What it covers |
 | --- | --- |
-| `atb/no-missing-config-tests` | The root ESLint config, package.json, and hook configs must each have guard tests that read and assert on their key fields |
-| `atb/no-missing-bin-tests` (New in 1.2.0) | Every command declared in `bin` must have an entry file that a test case actually invokes |
-| `atb/no-missing-exports-tests` (New in 1.2.0) | For every public entry declared in `exports`, its externally visible methods must actually be invoked by a test case; enabled by default with the config factory (since 1.3.0) |
+| `atb/no-missing-config-tests` | The root ESLint config, package.json, and hook configs must each have guard tests that read and assert on their key fields; guard tests follow the unified naming `<config-name>-<suffix>-test.mjs`, and wrong-named test files in the partition are reported one by one with their relative paths |
+| `atb/no-missing-bin-tests` (New in 1.2.0) | Every command declared in `bin` must have an entry file that a test case actually invokes; cases follow the unified naming `<command-name>-<suffix>-test.mjs` (the prefix is the command name), and wrong-named test files in the partition are reported one by one with their relative paths |
+| `atb/no-missing-exports-tests` (New in 1.2.0) | For every public entry declared in `exports`, its externally visible methods must actually be invoked by a test case; cases follow the unified naming `<entry-name>-<suffix>-test.mjs`, and wrong-named test files in the partition are reported one by one with their relative paths; enabled by default with the config factory (since 1.3.0) |
 
 ## Unused code must be removed
 

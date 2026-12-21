@@ -19,8 +19,8 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 }
 ```
 
-- **`atb/no-missing-bin-tests`**：package.json `bin` 里声明的每个命令，都要有用例实际调用它的入口文件。用例放在 `<testDir>/bin/`，文件名写成 `<入口文件名去掉扩展名>-<后缀>-tests.mjs`（如入口 `scripts/cli.mjs` 对应 `cli-help-tests.mjs`）。使用配置工厂时默认启用。
-- **`atb/no-missing-exports-tests`**：`exports` 声明的每个公开入口，其对外方法都要有用例实际调用。用例放在 `<testDir>/export/`，命名规则相同（如入口 `./config.mjs` 对应 `config-factory-tests.mjs`）。规则已注册在插件里；使用配置工厂时默认启用（1.3.0 起），不经工厂时手动注册，写法见[上手教程](./GUIDE.md)。
+- **`atb/no-missing-bin-tests`**：package.json `bin` 里声明的每个命令，都要有用例实际调用它的入口文件。用例放在 `<testDir>/bin/`，文件名写成 `<命令名>-<非空后缀>-test.mjs`（前缀取清单 bin 的命令名，如命令 `atb` 对应 `atb-help-test.mjs`）；分区内命名不符的测试文件会按相对路径逐个点名。使用配置工厂时默认启用。
+- **`atb/no-missing-exports-tests`**：`exports` 声明的每个公开入口，其对外方法都要有用例实际调用。用例放在 `<testDir>/export/`，文件名写成 `<入口文件名去掉扩展名>-<非空后缀>-test.mjs`（如入口 `./config.mjs` 对应 `config-factory-test.mjs`）；分区内命名不符的测试文件会按相对路径逐个点名。规则已注册在插件里；使用配置工厂时默认启用（1.3.0 起），不经工厂时手动注册，写法见[上手教程](./GUIDE.md)。
 
 
 ## 级别体系
@@ -64,16 +64,16 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 | `atb/no-fake-page-interactions-in-test` | 禁止响应桩、写请求替代用户操作、force 强制操作和合成 click；按真实页面来源识别——页面句柄覆盖 playwright 构造链、lite-browser 的 `page()`、用例参数解构 `{ page }` 与夹具对象的 `page` 成员（如 lite-board 夹具的 `f.page`，成员名即契约、不依赖变量名）；`page.evaluate` 回调内的 DOM 合成点击（元素 `.click()`、`dispatchEvent('click')`）与页面对象上的同名操作同一口径 |
 | `atb/no-unasserted-page-click-in-test` | 页面用例点击后必须有结果断言：经真实页面句柄（与 no-fake-page-interactions-in-test 同口径）发出的 click、dblclick、tap、check、uncheck、setChecked、fill、selectOption 八种点击类操作，同一用例回调内点击之后必须有实际断言（node:assert 系方法或 expect 链）核对点击带来的结果——点击之前的断言不算覆盖，中间点击由其后的断言一并覆盖，诊断定位在点击调用处并带元素描述；helper 函数体内的点击沿本文件实际调用点归属用例（helper 被多个用例调用时逐个判定），未被调用的 helper 不检查；钩子里的点击、`page.evaluate` 回调内的 DOM 合成点击、非页面句柄上的同名方法与 hover 等清单外操作不检查。点击的真假归 no-fake-page-interactions-in-test，断言质量归 no-invalid-test-assertions，本规则只核对「点击之后有没有断言」这一事实 |
 | `atb/no-external-reference-in-page-evaluate` | 页面回调只判「名字来源」：`page.evaluate` / `locator.evaluate` / `$eval` / `evaluateHandle` 的回调里只允许浏览器内置全局、回调自己声明的参数与局部变量、已登记观察接口；页面内部名字（`state` 等）、测试文件导入的辅助模块与外层变量、借 `window` 访问页面属性、`navigator.clipboard`（读写都报）一律报告。字符串形式与无回调不检查；行为的性质（合成点击、回调内发请求）由 no-fake-page-interactions-in-test 负责 |
-| `atb/no-undeclared-entry-in-test` | 按每个测试用例检查必需入口（含实际调用的 helper 与适用祖先 hook）：bin 必须调用 package.json bin 或 hooksDir 的 hook JSON 声明的命令文件；export 必须在本例实际使用 exports/main 声明的入口，文件仅有 import 不算本例证据；config 仅允许实际读取已登记配置并对读取结果断言字段（逐例不限定字段，关键字段守护由约定守护用例按文件负责；登记范围含 packageJsonPath、eslint.config.mjs、hooksDir 配置，以及启用 skillsDir 后的一级技能目录下的 SKILL.md——技能守护用例按技能目录名命名，如 skills/litenvi-dev/SKILL.md → config/litenvi-dev.test.mjs，须对读到的原文断言，但不强制每个技能都有守护测试）；ui 必须执行 uiTest.startup 并通过浏览器导航到 http://127.0.0.1:{port}/{index}（index 默认 /，端口可动态）。追踪实际调用的本地 helper，统一相对路径与包自引用的模块来源。export 允许本包公开子进程 API 自测；原生对照仅允许 litenvi-node 内置的 native-reference.test.mjs；启动本包 bin 始终按命令分区处理。bin 还认可两类调用：一是交付类用例——经子进程执行 `npm pack`（打交付包）或 `npm install`（安装交付包，含 npm 官方别名 `i`、`in`、`ins`、`isntall`、`add`；只认这些子命令，`run`、`test`、`publish` 等不算）后检查产物或安装结果的用例，交付与安装由外部工具完成、本产品不提供对应入口，执行了这类命令就算走过入口，之后对结果的读取与断言由用例运行时保证；二是 Agent 经 lite-ai-agent 宿主实例发起的工具调用（见下文）：Bash / exec_command / Write / Read / Edit / apply_patch，只要同一用例的调用链里见过 initAdapter 就计入入口，不要求命令串是 bin 声明的命令，也不看 hooksDir 与 initAdapter 的 hooks 选项（命令有没有真的执行、钩子有没有真的拦住，由测试运行时的断言证明）。 |
+| `atb/no-undeclared-entry-in-test` | 按每个测试用例检查必需入口（含实际调用的 helper 与适用祖先 hook）：bin 必须调用 package.json bin 或 hooksDir 的 hook JSON 声明的命令文件；export 必须在本例实际使用 exports/main 声明的入口，文件仅有 import 不算本例证据；config 仅允许实际读取已登记配置并对读取结果断言字段（逐例不限定字段，关键字段守护由约定守护用例按文件负责；登记范围含 packageJsonPath、eslint.config.mjs、hooksDir 配置，以及启用 skillsDir 后的一级技能目录下的 SKILL.md——技能守护用例按技能目录名命名，如 skills/litenvi-dev/SKILL.md → config/litenvi-dev-<后缀>-test.mjs，须对读到的原文断言，但不强制每个技能都有守护测试）；ui 必须执行 uiTest.startup 并通过浏览器导航到 http://127.0.0.1:{port}/{index}（index 默认 /，端口可动态）。追踪实际调用的本地 helper，统一相对路径与包自引用的模块来源。export 允许本包公开子进程 API 自测；原生对照仅允许 litenvi-node 内置的 native-reference.test.mjs；启动本包 bin 始终按命令分区处理。bin 还认可两类调用：一是交付类用例——经子进程执行 `npm pack`（打交付包）或 `npm install`（安装交付包，含 npm 官方别名 `i`、`in`、`ins`、`isntall`、`add`；只认这些子命令，`run`、`test`、`publish` 等不算）后检查产物或安装结果的用例，交付与安装由外部工具完成、本产品不提供对应入口，执行了这类命令就算走过入口，之后对结果的读取与断言由用例运行时保证；二是 Agent 经 lite-ai-agent 宿主实例发起的工具调用（见下文）：Bash / exec_command / Write / Read / Edit / apply_patch，只要同一用例的调用链里见过 initAdapter 就计入入口，不要求命令串是 bin 声明的命令，也不看 hooksDir 与 initAdapter 的 hooks 选项（命令有没有真的执行、钩子有没有真的拦住，由测试运行时的断言证明）。 |
 | `atb/no-blacklist-module-imports` | 统一检查生产、测试与工具代码的原生文件、网络、进程、OS、定时器等模块加载，并把浏览器驱动包 `playwright` 列入规则内部固定禁令（与原生环境组同级，任何 `deniedModules` 配置都关不掉，唯一例外是 litenvi-node 内置浏览器门面 `scripts/lite-browser.mjs`）；裸名与 node 前缀、子路径、再导出、常量动态 import、require/createRequire 别名及 getBuiltinModule 共用来源检查。另检查对全局定时器的直接调用：裸名 `setTimeout` / `setInterval` / `setImmediate` / `clearTimeout` / `clearInterval` / `clearImmediate` 与 `globalThis` / `global` 成员（含方括号取属性）报错，从 `litenvi-node/lite-timer.mjs` 导入的同名函数（含本地别名）与本文件同名局部实现放行，`browserDir` 浏览器目录豁免该项检查。仅内置 litenvi-node 必需的精确文件和模块权限，不开放项目例外配置 |
 | `atb/no-business-replacement-in-test` | 禁止测试通过 mock、赋值或 Object 写入替换本项目业务方法；环境装配数据可写 |
 | `atb/no-test-case-imports-in-test` | 禁止测试导入或再导出其他 .test.js/.mjs/.cjs 文件；普通 helper 可复用 |
 | `atb/no-observation-data-write-in-test` | 禁止修改登记观察接口的返回数据，含副本、别名及共享引用；独立新数据可写 |
 | `atb/no-unreset-onRun-hooks-in-test` | 每例的命令 t_onRun 必须在本例或同生命周期清理中复位同一命令，追踪实际 helper 调用及返回的清理函数 |
 | `atb/no-unrestored-process-state-in-test` | 每例修改 process.env/argv/exitCode 后须在本例或适用 afterEach 恢复原值，兄弟用例或文件 after 不能代替本例恢复 |
-| `atb/no-missing-config-tests` | 关键配置文件必须有「真实读取 + 关键字段断言」的守护测试：锚定根配置 eslint.config.mjs（家族内置常量，无需 JSON parser），守护对象为根配置（关键字段 rules/plugins）、packageJsonPath 清单（缺省 package.json，关键字段 name/exports）及 hooksDir 下发现的 JSON（关键字段 hooks），不设自由守护清单入参；守护测试按约定命名（配置名去扩展名 + .test.mjs，如 package.json → package.test.mjs、manifest.json → manifest.test.mjs）只在 testDir 的 config 目录内递归定位，其他分区的同名文件不算；且须静态可解地真实读取仓库根该配置（import 说明符或 new URL(字面量, import.meta.url)、path.join(字面量…) 构造；支持常量绑定追踪）并有断言关键字段的 node:assert 调用（绑定归因，实际比较值来自对应配置，验证关键字段）；清单条目在仓库中不存在时不设该条要求 |
-| `atb/no-missing-exports-tests` | 每个公开入口的对外方法必须有对应测试用例：从 package.json 的 exports 枚举公开入口（显式子路径与通配符逐文件展开，条件导出取 node/node-addons/import/require/default 的可解析目标），识别每个入口的命名函数、默认导出函数以及默认导出对象与公开类中字面键的静态可识别公开方法，包内重导出追踪到真实实现，不执行受检模块；测试证据只采纳 testDir 的 export 分区内按 `<入口文件名去扩展名>-<后缀>-tests.mjs`（后缀非空，同一入口可按后缀拆分多文件）命名文件中「实际调用该方法」的用例——直接调用或经用例实际调用的本地/跨文件辅助函数（按调用实参绑定形参），仅导入、只读成员、注释提及与清单断言不算；一个方法有用例不能替代同入口其他方法，缺少用例按具体子路径和方法名报告；无法静态解析的入口（目标缺失、通配无法展开）或成员（export *、未知展开、计算键）给出可定位提示；锚定包根 eslint.config.mjs（家族内置常量），本规则注册于插件，使用配置工厂时默认启用（1.3.0 起，与 no-missing-config-tests、no-missing-bin-tests 同块，`testDir` 与 `packageJsonPath` 同名透传），不经工厂的项目按接入示例手动注册 |
-| `atb/no-missing-bin-tests` | package.json bin 声明的每个命令必须有实际调用其入口的测试用例：锚定根配置 eslint.config.mjs（与 no-missing-config-tests 同锚，无需 JSON parser），清单 bin 字段逐命令核对（字符串形态按包名短名认定单命令）；候选用例在 testDir 的 bin 分区（缺省 scripts/tests/bin）内递归定位，文件名须为 `<入口名去掉扩展名>-<后缀>-tests.mjs`（后缀至少一个字符，如 `cli-help-tests.mjs`），经静态调用图核对直接或经实际调用的 helper 驱动入口——只读取清单、提到命令名、驱动其他命令的入口、`npm pack`/`npm install` 交付类与无法归因目标的宿主工具调用不算覆盖；多个命令共用同一入口文件时由同一批命名匹配用例共同覆盖（覆盖按入口文件认定）；入口文件不存在时不设该条要求；候选用例分析失败明确报错且不计入覆盖 |
+| `atb/no-missing-config-tests` | 关键配置文件必须有「真实读取 + 关键字段断言」的守护测试：锚定根配置 eslint.config.mjs（家族内置常量，无需 JSON parser），守护对象为根配置（关键字段 rules/plugins）、packageJsonPath 清单（缺省 package.json，关键字段 name/exports）及 hooksDir 下发现的 JSON（关键字段 hooks），不设自由守护清单入参；守护测试按统一命名（配置名去扩展名-后缀-test.mjs，如 package.json → package-fields-test.mjs、manifest.json → manifest-fields-test.mjs）只在 testDir 的 config 目录内递归定位，其他分区的文件不算；config 分区内命名不符的测试文件（前缀不对应已登记配置、空后缀段、旧命名 .test. 与 -tests.）按相对仓库根的 POSIX 路径逐个报告、不计入守护；且须静态可解地真实读取仓库根该配置（import 说明符或 new URL(字面量, import.meta.url)、path.join(字面量…) 构造；支持常量绑定追踪）并有断言关键字段的 node:assert 调用（绑定归因，实际比较值来自对应配置，验证关键字段）；清单条目在仓库中不存在时不设该条要求 |
+| `atb/no-missing-exports-tests` | 每个公开入口的对外方法必须有对应测试用例：从 package.json 的 exports 枚举公开入口（显式子路径与通配符逐文件展开，条件导出取 node/node-addons/import/require/default 的可解析目标），识别每个入口的命名函数、默认导出函数以及默认导出对象与公开类中字面键的静态可识别公开方法，包内重导出追踪到真实实现，不执行受检模块；测试证据只采纳 testDir 的 export 分区内按 `<入口文件名去扩展名>-<非空后缀>-test.mjs`（同一入口可按后缀拆分多文件）命名文件中「实际调用该方法」的用例——直接调用或经用例实际调用的本地/跨文件辅助函数（按调用实参绑定形参），仅导入、只读成员、注释提及与清单断言不算；一个方法有用例不能替代同入口其他方法，缺少用例按具体子路径和方法名报告；export 分区内命名不符的测试文件（前缀不对应已识别入口、空后缀段、旧命名 -tests. 与 .test.）按相对仓库根的 POSIX 路径逐个报告、不计入覆盖；无法静态解析的入口（目标缺失、通配无法展开）或成员（export *、未知展开、计算键）给出可定位提示；锚定包根 eslint.config.mjs（家族内置常量），本规则注册于插件，使用配置工厂时默认启用（1.3.0 起，与 no-missing-config-tests、no-missing-bin-tests 同块，`testDir` 与 `packageJsonPath` 同名透传），不经工厂的项目按接入示例手动注册 |
+| `atb/no-missing-bin-tests` | package.json bin 声明的每个命令必须有实际调用其入口的测试用例：锚定根配置 eslint.config.mjs（与 no-missing-config-tests 同锚，无需 JSON parser），清单 bin 字段逐命令核对（字符串形态按包名短名认定单命令）；候选用例在 testDir 的 bin 分区（缺省 scripts/tests/bin）内递归定位，文件名须为统一命名 `<命令名>-<非空后缀>-test.mjs`（前缀取清单 bin 的命令名，如命令 `atb` 对应 `atb-help-test.mjs`），经静态调用图核对直接、经实际调用的 helper 驱动或按声明命令名启动驱动入口——只读取清单、提到命令名、驱动其他命令的入口、`npm pack`/`npm install` 交付类与无法归因目标的宿主工具调用不算覆盖；多个命令共用同一入口文件时由同一批按命令名命名的用例共同覆盖（覆盖按入口文件认定）；bin 分区内命名不符的测试文件（前缀不对应清单命令、空后缀段、旧命名 -tests. 与 .test.）按相对仓库根的 POSIX 路径逐个报告、不计入覆盖；入口文件不存在时不设该条要求；候选用例分析失败明确报错且不计入覆盖 |
 | `atb/no-loose-dependency-specs` | package.json 版本政策：禁全部 dist-tag 浮动标签（registry 依赖须精确版本）；`^`/`~` 等精确范围由工厂接线到同一清单块的 `package-json/restrict-dependency-ranges` 承接（pin 语义，诊断归属该第三方规则）；本地 file:/link: 来源不检——开发分支平级仓联调形态，main 分支合入前替换为正式版本属交付流程约束（看板需求承接） |
 | `atb/no-silent-catch` | 默认对生产、工具和测试启用：空或仅注释 catch 块，以及可确认 Promise 的空拒绝回调均报告；普通同名 catch 方法和未知返回值不猜测，无自动修复 |
 | `atb/no-unused-runtime-dependencies-in-package` | 清单声明但从未导入的运行时依赖（dependencies/optionalDependencies 检；dev/peer 如实留白）；与死导出/文件私有死绑定同属死代码块区——package.json 面由工厂内置 parser 并默认接入，包内全量 js 正则扫描收集裸导入包名 |
@@ -98,7 +98,7 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 - **referencesDir**（工厂参数，缺省 `'agent-team-board/runtime/skills/references'`，相对项目根）— 七条由参考文档衍生的规则（no-missing-test-comment、no-fixed-sleep-in-test、no-invalid-test-assertions、no-wrong-access-level、no-out-of-level-access、no-undeclared-entry-in-test、no-missing-bin-tests）报错文案末尾引用参考文档的目录：文案按「见 <referencesDir>/<文档名>.md › <章节名>」注明出处，Agent 读到报错即可按路径查阅写法依据。规则不做文件存在性检查，只按配置拼路径写进文案；非字符串或空字符串明确报错（fail-loud），规则脱离工厂独立注册、未传该选项时按同一默认值拼装。
 - **fixedSleepAllowedFiles**（缺省 `[]`，相对项目根的文件路径清单）— `no-fixed-sleep-in-test` 收紧后（测试目录出现真实定时器调用即报）的文件级豁免：清单内文件不检查真实定时器调用，固定等待与裸定时 Promise 照常检查。典型用途是必须演示原生定时器行为的参考用例；传空清单（缺省）时保持裸 `error` 形态。非字符串数组的取值明确报错。
 - **deniedModules** — 统一规则在固定环境组上追加的模块黑名单，支持普通包名和子路径。传空数组或自定义清单都不能关闭固定环境约束。固定环境组除原生模块外还包含 `playwright`：浏览器直接驱动没有 lite 门面可绕，属规则内部固定禁令、不可经配置关闭，唯一例外是 litenvi-node 内置浏览器门面 `scripts/lite-browser.mjs`（随 litenvi 例外登记放行）。工厂缺省清单只有五个原生模块（`node:fs`、`node:http`、`node:https`、`node:child_process`、`node:process`），不含 `playwright`——升级前传了自定义 `deniedModules`（不含 playwright）的项目，升级后会开始报 `playwright` 违规，请把浏览器驱动改走 `litenvi-node/lite-browser.mjs`。
-- **packageJsonPath**（缺省 `'package.json'`，相对包根）— 清单文件路径：package.json 面规则的文件目标，也是配置测试守护（no-missing-config-tests）的守护对象之一——基础守护对象为固定双配置（根配置 `eslint.config.mjs` 内置常量 + packageJsonPath 清单），另追加 hooksDir 下发现的 JSON，不设守护清单入参。守护测试按约定命名（配置名去扩展名 + `.test.mjs`）在 testDir 树内递归定位，须静态可解地真实读取该配置（import 说明符 / `new URL(字面量, import.meta.url)` / `path.join(字面量…)`，支持常量绑定追踪）并断言关键字段（node:assert 绑定归因，实际比较值来自对应配置，验证关键字段：清单 → name/exports、根配置 → rules/plugins）。
+- **packageJsonPath**（缺省 `'package.json'`，相对包根）— 清单文件路径：package.json 面规则的文件目标，也是配置测试守护（no-missing-config-tests）的守护对象之一——基础守护对象为固定双配置（根配置 `eslint.config.mjs` 内置常量 + packageJsonPath 清单），另追加 hooksDir 下发现的 JSON，不设守护清单入参。守护测试按统一命名（配置名去扩展名`-<非空后缀>-test.mjs`，如 `package-fields-test.mjs`）在 testDir 树内递归定位，须静态可解地真实读取该配置（import 说明符 / `new URL(字面量, import.meta.url)` / `path.join(字面量…)`，支持常量绑定追踪）并断言关键字段（node:assert 绑定归因，实际比较值来自对应配置，验证关键字段：清单 → name/exports、根配置 → rules/plugins）。
 - **hooksDir**（缺省 `''`，关闭；相对 root）— AI Agent hook JSON 目录，递归提取 process 型 `command/args` 与 command 型命令字符串中的本地脚本，作为 bin 分区入口；每份 JSON 自动加入配置守护。目录与脚本必须在项目内，无法解析的变量、损坏配置、缺失脚本与 shell 复合命令明确报错，不执行命令。
 - **uiTest**（缺省 `null`，关闭）— UI 测试启动与首页约定；启用时传入 `{ startup, index?, enabled? }`，`enabled: false` 也表示关闭。工厂将 `hooksDir`、`uiTest` 等参数直接传给相应规则，默认空值继续表示关闭。
 - **browserDir**（缺省 `''`，关闭；相对项目根）— 浏览器环境代码目录：该目录下的受管 JS 声明浏览器内置全局（`window`、`document`、`fetch` 等）+ 语言内置；其余受管 JS 声明 Node 内置全局（`process`、`Buffer` 等）+ 语言内置。浏览器目录文件不混入 Node 全局，`process` 照样报未定义。该目录同时豁免 `atb/no-blacklist-module-imports` 的全局定时器直接调用检查（页面定时器由 page.clock 控制）；未配置时该规则不豁免任何目录。
@@ -189,7 +189,7 @@ TS 项目接入 atb 与 JS 项目完全一致：装好依赖、调用工厂即�
 
 ## 测试
 
-`scripts/tests/` 中的规则行为测试通过真实 `RuleTester` 或 `Linter.verify()` 执行本包规则；需要项目文件时，使用 `lite-fs` 内存夹具，每例独立路径并在结束时复位。被测规则与 JSON parser 均保持真实实现。`config.test.mjs` 保留真实 ESLint 类，通过 `overrideConfigFile: true` 和 `overrideConfig` 注入实际工厂产物，验证忽略路径、规则接线与内存项目清单。本仓测试无需原生环境模块的导入黑名单例外。
+`scripts/tests/` 中的规则行为测试通过真实 `RuleTester` 或 `Linter.verify()` 执行本包规则；需要项目文件时，使用 `lite-fs` 内存夹具，每例独立路径并在结束时复位。被测规则与 JSON parser 均保持真实实现。`config-core-test.mjs` 保留真实 ESLint 类，通过 `overrideConfigFile: true` 和 `overrideConfig` 注入实际工厂产物，验证忽略路径、规则接线与内存项目清单。本仓测试无需原生环境模块的导入黑名单例外。
 
 用例覆盖项目范围、导出面分工、越级访问矩阵、依赖三级链、测试纪律、插件集成与装配纪律。`npm test` 的 pretest 先跑自检 lint，本包源码同样受规则管辖。
 
@@ -221,17 +221,17 @@ bin 分区里，同一用例的调用链见过 `initAdapter(...)`、并调用了
 
 ### config 分区
 
-纯配置守护放在 `scripts/tests/config/`，使用约定名称 `package.test.mjs`、`eslint.config.test.mjs` 等。配置范围来自 packageJsonPath、根 ESLint 配置和 hooksDir JSON；只有实际 import 或已绑定 fs API 读取配置，并用 node:assert 对其读取结果验证关键字段时才通过。无需添加无关命令或包导入。入口规则与配置守护共用同一证据分析，拒绝仅提及路径、同名假读取对象、局部假配置、未调用函数或只在说明文本中出现的字段。静态检查不执行测试，也不证明所有断言和业务分支的覆盖完整性。
+纯配置守护放在 `scripts/tests/config/`，使用统一命名 `<配置名去掉扩展名>-<非空后缀>-test.mjs`（如 `package-fields-test.mjs`、`eslint.config-rules-test.mjs`）。配置范围来自 packageJsonPath、根 ESLint 配置和 hooksDir JSON；只有实际 import 或已绑定 fs API 读取配置，并用 node:assert 对其读取结果验证关键字段时才通过。无需添加无关命令或包导入。入口规则与配置守护共用同一证据分析，拒绝仅提及路径、同名假读取对象、局部假配置、未调用函数或只在说明文本中出现的字段。静态检查不执行测试，也不证明所有断言和业务分支的覆盖完整性。config 分区内命名不符的测试文件（含旧点分 `.test.mjs` 与连字符复数 `-tests.mjs` 遗留文件）不计入守护，并按相对路径逐个点名。
 
 ### bin 命令的测试覆盖守护
 
-`atb/no-missing-bin-tests` 与入口规则互补：入口规则从用例出发核对驱动目标，本规则从 package.json 的 `bin` 字段出发逐命令核对有没有用例真正调用它（对象形态逐键枚举，字符串形态按包名短名认定单命令），新增命令后没有用例调用也会被点名。候选用例放在 testDir 的 `bin/` 分区内，文件名统一为 `<入口文件名去掉扩展名>-<后缀>-tests.mjs`，例如入口 `scripts/cli.mjs` 对应 `cli-help-tests.mjs`；后缀必填，`cli-tests.mjs` 不算，同一入口可按不同后缀拆多个文件。覆盖按入口文件认定：命名匹配的用例经静态调用图实际驱动该入口（直接调用，或经用例实际调用的 helper 驱动）即算；多个命令共用同一入口文件时，这批用例同时覆盖共用它的全部命令。只读取清单、在字符串或注释里提到命令名、驱动其他命令的入口、`npm pack` / `npm install` 交付类调用与无法解析目标的宿主工具调用都不能归因到具体入口，不算覆盖。bin 指向的入口文件在仓库中不存在时不设要求；候选用例无法静态分析（解析失败、超出预算）明确报错且不计入覆盖。静态分析不执行受检命令、测试或 helper。
+`atb/no-missing-bin-tests` 与入口规则互补：入口规则从用例出发核对驱动目标，本规则从 package.json 的 `bin` 字段出发逐命令核对有没有用例真正调用它（对象形态逐键枚举，字符串形态按包名短名认定单命令），新增命令后没有用例调用也会被点名。候选用例放在 testDir 的 `bin/` 分区内，文件名统一为 `<命令名>-<非空后缀>-test.mjs`（前缀取清单 bin 的命令名，不再跟随入口文件名），例如清单写 `"atb": "scripts/cli.mjs"` 时用例命名 `atb-help-test.mjs`；后缀必填，`atb-test.mjs`（空后缀）不算，同一命令可按不同后缀拆多个文件。bin 分区内命名不符的测试文件（错误前缀、空后缀与旧命名 `-tests.mjs`）不计入覆盖，并按相对路径逐个点名；清单未声明 bin 时，分区内遗留的测试文件同样判错名。覆盖按命令认定：命名匹配的用例经静态调用图实际驱动该入口（直接调用、经用例实际调用的 helper 驱动或按声明命令名启动）即算；多个命令共用同一入口文件时，这批用例同时覆盖共用它的全部命令。只读取清单、在字符串或注释里提到命令名、驱动其他命令的入口、`npm pack` / `npm install` 交付类调用与无法解析目标的宿主工具调用都不能归因到具体入口，不算覆盖。bin 指向的入口文件在仓库中不存在时不设要求；候选用例无法静态分析（解析失败、超出预算）明确报错且不计入覆盖。静态分析不执行受检命令、测试或 helper。
 
-统一入口测试命名 `<入口名>-<后缀>-tests.mjs`（固定 `.mjs`）与既有 `<名>.test.mjs` 并行被识别：bin/export/config 分区里的 `-tests.mjs` 文件同样接受逐例入口检查，测试之间不能互导 testDir 内的 `-tests.mjs` 文件——生产侧的同名后缀文件不受限（如本仓规则模块 `no-missing-config-tests.mjs`）。接入方采用新命名时，需把 `-tests.mjs` 纳入自己的 npm 测试发现（例如 test 脚本 glob）；本仓自身没有 bin 命令，`npm test` 已同时匹配 `scripts/tests/**/*.test.mjs` 与 `scripts/tests/**/*-tests.mjs`。
+三个分区的覆盖/守护测试统一命名 `<前缀>-<非空后缀>-test.mjs`（bin 前缀取命令名、export 前缀取入口文件名去扩展名、config 前缀取配置名去扩展名；扩展名可用 `.mjs` 与 TS 系 `.ts/.mts/.cts` 变体）；旧的连字符复数 `-tests.mjs` 与点分 `.test.mjs` 形态在分区命名校验中判错名，不再作为覆盖/守护候选。入口纪律规则（`no-undeclared-entry-in-test`）与测试互导禁令的测试文件身份仍按 `.test.` 与 `-tests.` 两类认定，`-test.` 单数新形态暂不被逐例入口检查。接入方按统一命名放置测试时，需把 `*-test.mjs` 纳入自己的 npm 测试发现（例如 test 脚本 glob）；本仓自身没有 bin 命令，`npm test` 匹配 `scripts/tests/**/*-test.mjs`。
 
 ### Agent hook 的入口与配置守护
 
-在工厂或两条规则的选项中设置 `hooksDir: 'hooks'`。目录内的 `hooks.json`、`codex.json` 等 JSON 会分别要求 `hooks.test.mjs`、`codex.test.mjs`：真实读取对应配置，并在 `node:assert` 断言中验证 `hooks` 字段。它们声明的命令脚本归入 bin 测试入口，不需要额外发布成 npm bin。只读取配置或创建未调用的宿主 helper，不能代替实际命令调用。
+在工厂或两条规则的选项中设置 `hooksDir: 'hooks'`。目录内的 `hooks.json`、`codex.json` 等 JSON 会分别要求 `hooks-<后缀>-test.mjs`、`codex-<后缀>-test.mjs` 形式的守护测试：真实读取对应配置，并在 `node:assert` 断言中验证 `hooks` 字段。它们声明的命令脚本归入 bin 测试入口，不需要额外发布成 npm bin。只读取配置或创建未调用的宿主 helper，不能代替实际命令调用。
 
 支持引号、Node 常用启动选项、直接脚本以及简单的 bash/sh/zsh/python/python3 脚本命令。`$PLUGIN_ROOT`、`${PLUGIN_ROOT}` 及 ZCODE/CLAUDE/CODEX 前缀形式按项目根解析。只认可项目内的文件；第三方裸命令不成为本包入口，内联脚本与 shell 复合语句不作为 hook 文件声明。临时脚本副本须有可追踪的 `copyFileSync` 来源，不按同名文件猜测身份。
 
@@ -239,11 +239,11 @@ bin 分区里，同一用例的调用链见过 `initAdapter(...)`、并调用了
 
 **禁止什么**：包的公开入口新增导出路径或公开方法后，即使没有任何用例使用它，现有从用例出发的检查仍会通过。本规则反向核对——每个公开入口的对外方法都要有「实际调用过它」的测试。
 
-**该怎么写**：每个公开入口的测试用例放在 `<testDir>/export/`（默认 `scripts/tests/export/`）下，文件名采用 `<入口文件名去掉扩展名>-<后缀>-tests.mjs`，例如 `./config.mjs` 的工厂用例放在 `config-factory-tests.mjs`；同一入口可按不同后缀拆成多个文件，后缀不能省（`config-tests.mjs` 不符合约定）。检查只采纳目录和命名均符合该入口约定的用例：用例实际调用该方法（直接调用，或经用例实际调用的本地/跨文件辅助函数间接调用），只导入、只读取成员、只在注释提到方法、只断言 package.json 里有该路径都不算。同一实现的多个公开名（如具名导出与 default 指向同一函数）共享证据；不同入口即使实现相同，也各自按自己的约定文件核对。规则识别 node:test 的 `test/it/describe/suite` 与钩子注册（skip/todo 不算执行），按调用实参绑定被调 helper 的形参。
+**该怎么写**：每个公开入口的测试用例放在 `<testDir>/export/`（默认 `scripts/tests/export/`）下，文件名采用统一命名 `<入口文件名去掉扩展名>-<非空后缀>-test.mjs`，例如 `./config.mjs` 的工厂用例放在 `config-factory-test.mjs`；同一入口可按不同后缀拆成多个文件，后缀不能省（`config-test.mjs` 空后缀不符合约定，旧命名 `config-factory-tests.mjs` 判错名并按相对路径报告）。检查只采纳目录和命名均符合该入口约定的用例：用例实际调用该方法（直接调用，或经用例实际调用的本地/跨文件辅助函数间接调用），只导入、只读取成员、只在注释提到方法、只断言 package.json 里有该路径都不算。同一实现的多个公开名（如具名导出与 default 指向同一函数）共享证据；不同入口即使实现相同，也各自按自己的约定文件核对。规则识别 node:test 的 `test/it/describe/suite` 与钩子注册（skip/todo 不算执行），按调用实参绑定被调 helper 的形参。
 
 **静态边界**：从清单静态枚举，不执行受检模块。条件导出取 node/node-addons/import/require/default 各条件的可解析目标并集；通配入口按目标模板逐文件展开成具体子路径。命名函数、默认导出的函数、默认导出对象与公开类中字面键的方法可静态识别；`export *` 再导出、对象未知展开与计算键无法枚举成员，规则对这类入口给出可定位提示供维护者核对，不静默放过。无法解析的辅助函数、参数中转与运行时构造的成员不猜测，宁可漏证也不虚证。
 
-**接入**：规则已注册于插件（`atb/no-missing-exports-tests`），使用配置工厂时默认启用（1.3.0 起）——工厂把它与 no-missing-config-tests、no-missing-bin-tests 接在同一根配置块上（锚点为包根 eslint.config.mjs，选项 `{ testDir, packageJsonPath }` 与家族同义，绝对路径传入即抛），消费项目无须额外配置；不经工厂的项目仍在根配置上手动注册，同规则同参不产生重复诊断。采用该命名格式时，npm 测试发现须同步覆盖新文件名（如 `node --test "scripts/tests/**/*.test.mjs" "scripts/tests/**/*-tests.mjs"`），本仓已按此接入并经 `scripts/tests/export/config-factory-tests.mjs` 实际验证 ESLint 与 npm test 均识别新命名。
+**接入**：规则已注册于插件（`atb/no-missing-exports-tests`），使用配置工厂时默认启用（1.3.0 起）——工厂把它与 no-missing-config-tests、no-missing-bin-tests 接在同一根配置块上（锚点为包根 eslint.config.mjs，选项 `{ testDir, packageJsonPath }` 与家族同义，绝对路径传入即抛），消费项目无须额外配置；不经工厂的项目仍在根配置上手动注册，同规则同参不产生重复诊断。采用统一命名时，npm 测试发现须同步覆盖新文件名（如 `node --test "scripts/tests/**/*-test.mjs"`），本仓已按此接入并经 `scripts/tests/export/config-factory-test.mjs` 实际验证 ESLint 与 npm test 均识别统一命名。
 
 ## 依赖
 
@@ -255,7 +255,7 @@ TS 支持由运行时依赖 `typescript-eslint`（MIT）与 `typescript`（Apach
 
 归因按 AST 绑定，不执行函数或推断任意返回数据类型；包名自引用读取本项目清单的静态 exports 映射，不执行依赖包源码。不分析 eval 级混淆与任意跨模块运行时返回值；同文件直接传参可追踪接口来源，观察只读检查还分析可确认的本地 helper 返回和闭包，但不宣称完整控制流分析。`no-unmocked-litenvi-in-test` 不判调用顺序、只追两层 helper；字符串脚本按已知标记扫描，不宣称解析任意脚本语义。
 
-TS 受管面（TypeScript 项目接入）的静态边界如实声明：死导出消费图与清单依赖扫描已把 `.ts`/`.tsx` 源码计入扫描与相对说明符解析（免扩展名与显式扩展名均可）；依赖循环图对免扩展名的 TS 相对导入（`./game-types`）暂不建边——显式扩展名 `./x.ts` 完整参与循环检测，免扩展名形态由下一个版本补齐（现阶段不误报，只是漏检循环）。`import type` 的引用计数计入类型注解使用，未使用的类型导入照报死导入；TS 的类、枚举、interface、type alias 形态按既有级别口径判定，不构成误报源。解析器伴生依赖（如 `typescript-eslint` 运行时消费的 `typescript`）按安装清单的 peerDependencies 认定为已使用，伴生清单缺失时不猜测、照报死依赖。配置守护测试的约定命名（`package.test.mjs` / `eslint.config.test.mjs`）与 bin 覆盖守护的 `<入口名>-<后缀>-tests.mjs` 命名暂不随 TS 扩展名变体扩展，由后续版本统一处理。
+TS 受管面（TypeScript 项目接入）的静态边界如实声明：死导出消费图与清单依赖扫描已把 `.ts`/`.tsx` 源码计入扫描与相对说明符解析（免扩展名与显式扩展名均可）；依赖循环图对免扩展名的 TS 相对导入（`./game-types`）暂不建边——显式扩展名 `./x.ts` 完整参与循环检测，免扩展名形态由下一个版本补齐（现阶段不误报，只是漏检循环）。`import type` 的引用计数计入类型注解使用，未使用的类型导入照报死导入；TS 的类、枚举、interface、type alias 形态按既有级别口径判定，不构成误报源。解析器伴生依赖（如 `typescript-eslint` 运行时消费的 `typescript`）按安装清单的 peerDependencies 认定为已使用，伴生清单缺失时不猜测、照报死依赖。bin/export/config 三个分区的覆盖与守护测试统一命名 `<前缀>-<非空后缀>-test.mjs`，并同样接受 TS 系扩展变体（`.ts`/`.mts`/`.cts`）；分区命名校验会把不符合统一命名的测试文件（含旧 `-tests.` 与 `.test.` 形态）按相对路径逐个点名。
 
 
 ### 默认测试质量与黑盒边界
@@ -280,11 +280,11 @@ TS 受管面（TypeScript 项目接入）的静态边界如实声明：死导出
 
 规则追踪本文件内可确认的别名、解构、对象包装、辅助函数传参与返回、闭包、数组回调及 for-of 元素。赋值、自增、自减、删除、数组修改方法、Object/Reflect 写入及其可确认的别名、call/apply/bind 调用均受检。`map` 投影出的独立值可修改；展开、slice、filter 等产生的新容器可修改，其中共享的观察记录和嵌套引用仍只读。`structuredClone` 得到的独立数据可以修改。防御性复制测试通过引用不相同及内容断言验证隔离，无需改写观察结果。
 
-这是静态检查：不执行源码，不追踪任意跨模块辅助函数、运行时反射或动态生成的属性和调用关系；无法确认的数据来源不猜测。新增观察接口需要在规则中明确登记契约并补用例，不能仅凭变量名或 `t_` 前缀自动认定。对应行为用例位于 `scripts/tests/export/readonly-observations.test.mjs` 与 `scripts/tests/export/lite-browser-observations.test.mjs`。
+这是静态检查：不执行源码，不追踪任意跨模块辅助函数、运行时反射或动态生成的属性和调用关系；无法确认的数据来源不猜测。新增观察接口需要在规则中明确登记契约并补用例，不能仅凭变量名或 `t_` 前缀自动认定。对应行为用例位于 `scripts/tests/export/no-observation-data-write-in-test-readonly-test.mjs` 与 `scripts/tests/export/no-observation-data-write-in-test-litebrowser-test.mjs`。
 
-**观察接口的装配要在用例结束后清空**：`lite-browser` 的内存剪贴板（`t_clipboard.t_mock`）、事件观察（`t_events.t_watch`）和内存时钟（`t_timer.t_mock`）都会改变用例共享的页面环境，`no-uncleanup-injection-in-test` 按登记的配对逐例核对——每个子对象各自配对（`t_clipboard.t_mock → t_clipboard.t_unmock`、`t_events.t_watch → t_events.t_unwatch`、`t_timer.t_mock → t_timer.t_unmock`），只清理其中一个不等于清理了全部；清理必须发生在本例的 finally 或 `t.after`/`afterEach` 等同生命周期清理钩子里，兄弟用例和文件级 after 不能代替本例清理，经 helper 间接装配的沿既有调用链追踪；条件分支里的装配同样承担清理责任，登记了同生命周期清理即放行，漏清照报。行为用例位于 `scripts/tests/export/lite-browser-cleanup.test.mjs`。
+**观察接口的装配要在用例结束后清空**：`lite-browser` 的内存剪贴板（`t_clipboard.t_mock`）、事件观察（`t_events.t_watch`）和内存时钟（`t_timer.t_mock`）都会改变用例共享的页面环境，`no-uncleanup-injection-in-test` 按登记的配对逐例核对——每个子对象各自配对（`t_clipboard.t_mock → t_clipboard.t_unmock`、`t_events.t_watch → t_events.t_unwatch`、`t_timer.t_mock → t_timer.t_unmock`），只清理其中一个不等于清理了全部；清理必须发生在本例的 finally 或 `t.after`/`afterEach` 等同生命周期清理钩子里，兄弟用例和文件级 after 不能代替本例清理，经 helper 间接装配的沿既有调用链追踪；条件分支里的装配同样承担清理责任，登记了同生命周期清理即放行，漏清照报。行为用例位于 `scripts/tests/export/no-uncleanup-injection-in-test-litebrowser-test.mjs`。
 
-**页面公开的只读诊断出口**：页面有意留给测试的浏览器内存诊断全局（如 agent-team-board 页面的 `window.boardPerf`，页面注释承诺只记耗时、不上报服务端）登记在 `readonly-observations.mjs` 的页面只读诊断全局清单（内置生态约定，当前仅 `boardPerf`）：evaluate 回调里可以读取（含解构、赋给局部变量后读取），测试对其中数据只能读不能改（与观察数据同一口径报 `observationMutation`）。这条通道是给「页面对外承诺的只读诊断数据」用的，**不是给页面内部状态开口子**——登记前要确认该对象确实是页面承诺的只读出口；`state`、`ATBActions` 这类页面内部对象不登记，未登记的 `window.<名字>` 照常报告。对应行为用例位于 `scripts/tests/export/page-published-globals.test.mjs`。
+**页面公开的只读诊断出口**：页面有意留给测试的浏览器内存诊断全局（如 agent-team-board 页面的 `window.boardPerf`，页面注释承诺只记耗时、不上报服务端）登记在 `readonly-observations.mjs` 的页面只读诊断全局清单（内置生态约定，当前仅 `boardPerf`）：evaluate 回调里可以读取（含解构、赋给局部变量后读取），测试对其中数据只能读不能改（与观察数据同一口径报 `observationMutation`）。这条通道是给「页面对外承诺的只读诊断数据」用的，**不是给页面内部状态开口子**——登记前要确认该对象确实是页面承诺的只读出口；`state`、`ATBActions` 这类页面内部对象不登记，未登记的 `window.<名字>` 照常报告。对应行为用例位于 `scripts/tests/export/no-observation-data-write-in-test-globals-test.mjs`。
 
 ### 页面回调的名字来源（page.evaluate 不得越界）
 
@@ -292,7 +292,7 @@ TS 受管面（TypeScript 项目接入）的静态边界如实声明：死导出
 
 本规则只判「名字来源」，不判「行为的性质」：回调里用浏览器公开接口伪造交互（`el.click()`、合成事件）、发请求、改 DOM 内容由 `no-fake-page-interactions-in-test` 负责。两条规则互补后的合法写法只有三类：读浏览器自身状态、用浏览器公开接口准备前置状态、读取已登记的观察接口。字符串形式或无回调的 `evaluate` 不在本规则范围（不解析字符串里的代码）。`window.<名字>` 的判定基准是浏览器全局属性清单（内置浏览器预设 + 语言内置），登记的页面只读诊断出口（见上一节）同样放行读取；`window` 解构、`globalThis` 别名等形态不识别，属静态边界。
 
-页面句柄识别覆盖：playwright 构造链、lite-browser 的 `page` / `t_page` / `t_context()`、夹具对象的 `page` 成员（`f.page`）、`t_open()` 返回对象的 `page` 解构（含改名键），以及 **helper 的页面形参**——调用点实参是页面句柄时（如 `f_seed(t, f.page)`），helper 里同名形参同为页面句柄；只认具名函数声明的形参，匿名箭头 helper 留静态边界。`no-fake-page-interactions-in-test` 与 `no-fixed-sleep-in-test` 共用同一套识别。对应行为用例位于 `scripts/tests/export/page-evaluate-scope.test.mjs` 与 `scripts/tests/export/fake-page-interactions-gaps.test.mjs`。
+页面句柄识别覆盖：playwright 构造链、lite-browser 的 `page` / `t_page` / `t_context()`、夹具对象的 `page` 成员（`f.page`）、`t_open()` 返回对象的 `page` 解构（含改名键），以及 **helper 的页面形参**——调用点实参是页面句柄时（如 `f_seed(t, f.page)`），helper 里同名形参同为页面句柄；只认具名函数声明的形参，匿名箭头 helper 留静态边界。`no-fake-page-interactions-in-test` 与 `no-fixed-sleep-in-test` 共用同一套识别。对应行为用例位于 `scripts/tests/export/no-external-reference-in-page-evaluate-scope-test.mjs` 与 `scripts/tests/export/no-fake-page-interactions-in-test-gaps-test.mjs`。
 
 ### 原生环境能力统一入口
 
@@ -304,7 +304,7 @@ TS 受管面（TypeScript 项目接入）的静态边界如实声明：死导出
 
 检查包括静态 import、export-from、常量字符串及拼接/模板的动态 import、require 别名、createRequire、module.require、process.getBuiltinModule 及其简单别名，包含 call/apply/bind 调用。未知 getBuiltinModule 目标报错，因为目标必然是内置模块；未知普通动态加载目标不猜测。任意反射、跨函数值传播和动态生成源码仍属于静态边界。
 
-本规则限制模块加载，不等同于禁止全部全局 API：浏览器 fetch、process 的现有协议、Date/随机数不在本规则中全面封禁，测试隔离还需门面装配和行为验证。**全局定时器的直接调用例外**——自本版起单独检查，见下一段。测试位于 `scripts/tests/export/no-blacklist-module-imports.test.mjs`；旧的 no-native-environment-imports 和 no-blacklist-modules-in-test 已移除，不保留兼容别名。
+本规则限制模块加载，不等同于禁止全部全局 API：浏览器 fetch、process 的现有协议、Date/随机数不在本规则中全面封禁，测试隔离还需门面装配和行为验证。**全局定时器的直接调用例外**——自本版起单独检查，见下一段。测试位于 `scripts/tests/export/no-blacklist-module-imports-core-test.mjs`；旧的 no-native-environment-imports 和 no-blacklist-modules-in-test 已移除，不保留兼容别名。
 
 原生 timers 已在黑名单中，覆盖 timers、node:timers 与 node:timers/promises；litenvi-node/lite-timer.mjs 是应使用的门面，不加入黑名单。通用时钟规则另检查测试中的自制实现和时钟接口替换。
 
@@ -328,7 +328,7 @@ export default createConfig({
 
 放行场景：浏览器内置属性（`globals.browser` 清单，如 `name`、`onload`、`location`）的写入、页面全局只读访问（含经别名读取）、本文件局部变量/函数参数/import 遮蔽 `window`、`self`、`globalThis` 后的一切操作；`browserDir` 之外的 Node 宿主侧文件不受检。迁移示例：`window.__game = game;` 改为各消费方 `import { game } from './game.mjs'`（用模块导入替代业务全局）；确需留给测试的只读快照改名为 `t_` 前缀并按上面的登记示例在登记文件内写入。
 
-静态边界（如实声明）：`delete window.x`、`Reflect.set`、`Object.defineProperties` 不在检查清单；经函数参数、返回值或跨文件传播的别名、解构初始化的别名不追踪；对象字面量只核顶层成员键，更深层嵌套不递归核级。对应行为用例位于 `scripts/tests/export/no-unregistered-browser-global-export.test.mjs`。
+静态边界（如实声明）：`delete window.x`、`Reflect.set`、`Object.defineProperties` 不在检查清单；经函数参数、返回值或跨文件传播的别名、解构初始化的别名不追踪；对象字面量只核顶层成员键，更深层嵌套不递归核级。对应行为用例位于 `scripts/tests/export/no-unregistered-browser-global-export-core-test.mjs`。
 
 ### 环境变量登记制（no-unregistered-env-values）
 
@@ -373,7 +373,7 @@ export default [
 ];
 ```
 
-同一指令同时命中多项禁令时按 selfDisable > wholeOrRangeDisable > allRulesDisable > unregisteredDisable 只报一条最具体诊断。自禁用诊断受 ESLint 官方指令过滤机制约束：文件首字符起的整文件禁用与第 1 行的 disable-line 禁用本规则两处角落，其报告进入 `suppressedMessages`（官方行为，报告仍存在、可经 `Linter.getSuppressedMessages` 核对），其余位置在常规诊断可见。只分析解析器产出的真实注释；字符串字面量、模板串中的示例文本，以及提及 `eslint-disable` 字样但不是指令开头的普通注释不触发。对应行为用例位于 `scripts/tests/export/no-unregistered-eslint-disable.test.mjs`。
+同一指令同时命中多项禁令时按 selfDisable > wholeOrRangeDisable > allRulesDisable > unregisteredDisable 只报一条最具体诊断。自禁用诊断受 ESLint 官方指令过滤机制约束：文件首字符起的整文件禁用与第 1 行的 disable-line 禁用本规则两处角落，其报告进入 `suppressedMessages`（官方行为，报告仍存在、可经 `Linter.getSuppressedMessages` 核对），其余位置在常规诊断可见。只分析解析器产出的真实注释；字符串字面量、模板串中的示例文本，以及提及 `eslint-disable` 字样但不是指令开头的普通注释不触发。对应行为用例位于 `scripts/tests/export/no-unregistered-eslint-disable-core-test.mjs`。
 
 
 
@@ -409,7 +409,7 @@ export default [
 
 已识别的加载器包括未被遮蔽的 `require`、`module.require`、标准 `createRequire` 及稳定别名；`createRequire` 保留显式解析基准，不假定相对路径总是从当前文件出发。可解析值限稳定字符串常量、拼接/模板以及来源可确认的标准 path/URL 构造。全相对的 `path.resolve()` 依赖运行时工作目录，按目标未知报告；URL 被别名修改或交给未知函数后，不再沿用初值。任意工厂、跨函数参数传递、动态加载器包装和自定义条件不做完整推断；本规则不宣称能证明所有运行时依赖。
 
-对应测试位于 `scripts/tests/export/no-business-imports-in-lib.test.mjs`；`config.test.mjs` 另以真实 ESLint 验证默认关闭、显式启用后的合法动态加载、越界/未知目标及全局通配符禁令。
+对应测试位于 `scripts/tests/export/no-business-imports-in-lib-core-test.mjs`；`config.test.mjs` 另以真实 ESLint 验证默认关闭、显式启用后的合法动态加载、越界/未知目标及全局通配符禁令。
 
 ### 模块加载与接口级别的检查顺序
 
@@ -419,7 +419,7 @@ export default [
 
 检查覆盖静态 import、再导出、常量动态 import、require、module.require、标准 createRequire 及可确认的别名和 call/apply/bind 调用。支持稳定字符串、拼接/模板和来源明确的 path/URL 构造；createRequire 保留其实际解析基准。未知运行时目标仍沿既有静态边界停止归因，不宣称能够阻止所有动态加载，也不执行受检模块。包名入口的静态读取仅用于包/测试身份归因，不代替 Node 报告入口不存在、条件不匹配等加载错误。
 
-行为用例位于 scripts/tests/export/module-access.test.mjs，使用真实 Linter 与 lite-fs 内存包覆盖同包/跨包、软链接、条件入口、加载器、生产/测试边界及错误优先级。
+行为用例位于 scripts/tests/export/no-out-of-level-access-module-test.mjs，使用真实 Linter 与 lite-fs 内存包覆盖同包/跨包、软链接、条件入口、加载器、生产/测试边界及错误优先级。
 
 ### 公开方法的定义位置
 

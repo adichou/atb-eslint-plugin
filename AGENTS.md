@@ -14,7 +14,7 @@
 
 ## 编写和运行测试
 
-- 先为要改变的行为补用例并确认能检出问题，再调整实现。规则测试放在 `scripts/tests/export/`，配置文件守护测试放在 `scripts/tests/config/`。按入口的覆盖用例采用统一命名 `<入口文件名去扩展名>-<后缀>-tests.mjs`，放在 `testDir` 对应的分区目录（bin、export、config）内；后缀不能省，测试之间不能互相导入测试目录内的 `-tests.mjs` 文件。
+- 先为要改变的行为补用例并确认能检出问题，再调整实现。规则测试放在 `scripts/tests/export/`，配置文件守护测试放在 `scripts/tests/config/`。覆盖与守护测试统一命名 `<前缀>-<非空后缀>-test.mjs`（bin 前缀取清单命令名、export 前缀取入口文件名去扩展名、config 前缀取配置名去扩展名），放在 `testDir` 对应的分区目录（bin、export、config）内；后缀不能省，测试之间不能互相导入测试目录内的 `-tests.mjs` 文件。
 - 通过公开入口使用真实 ESLint 或 Linter，验证违规时的规则 ID、诊断及必要的位置或严重级别，并覆盖应该放行的相邻场景。涉及项目文件时优先复用 `scripts/tests/lint-fixture.mjs` 的内存夹具，并在用例生命周期内复位。
-- 修改配置工厂时，在 `scripts/tests/export/config.test.mjs` 验证规则启用范围、选项和严重级别。仅供手动注册的规则也应有行为测试。
-- 用 `node --test scripts/tests/export/<文件名>.test.mjs` 跑目标文件。交付前执行 `npm test`，它会先跑 lint，再执行全部测试（同时匹配 `*.test.mjs` 与 `*-tests.mjs`）。修复发现的问题，保留原有断言和 lint 检查范围。
+- 修改配置工厂时，在 `scripts/tests/export/config-core-test.mjs` 验证规则启用范围、选项和严重级别。仅供手动注册的规则也应有行为测试。
+- 用 `node --test scripts/tests/export/<文件名>-test.mjs` 跑目标文件。交付前执行 `npm test`，它会先跑 lint，再执行全部测试（匹配 `*-test.mjs`）。修复发现的问题，保留原有断言和 lint 检查范围。

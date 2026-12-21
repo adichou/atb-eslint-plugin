@@ -69,9 +69,9 @@ atb-eslint-plugin 是一套 ESLint 规则，管两件事：**代码里的接口�
 
 | 规则 | 管什么 |
 | --- | --- |
-| `atb/no-missing-config-tests` | 根 ESLint 配置、package.json 和 hook 配置，都要有读取并断言关键字段的守护测试 |
-| `atb/no-missing-bin-tests`（1.2.0 新增） | `bin` 声明的每个命令，都要有用例实际调用它的入口文件 |
-| `atb/no-missing-exports-tests`（1.2.0 新增） | `exports` 声明的每个公开入口，其对外方法都要有用例实际调用；使用配置工厂时默认启用（1.3.0 起） |
+| `atb/no-missing-config-tests` | 根 ESLint 配置、package.json 和 hook 配置，都要有读取并断言关键字段的守护测试；守护测试统一命名 `<配置名>-<后缀>-test.mjs`，分区内的错名测试文件按相对路径逐个点名 |
+| `atb/no-missing-bin-tests`（1.2.0 新增） | `bin` 声明的每个命令，都要有用例实际调用它的入口文件；用例统一命名 `<命令名>-<后缀>-test.mjs`（前缀取命令名），分区内的错名测试文件按相对路径逐个点名 |
+| `atb/no-missing-exports-tests`（1.2.0 新增） | `exports` 声明的每个公开入口，其对外方法都要有用例实际调用；用例统一命名 `<入口名>-<后缀>-test.mjs`，分区内的错名测试文件按相对路径逐个点名；使用配置工厂时默认启用（1.3.0 起） |
 
 ## 没用的代码要清掉
 

@@ -102,10 +102,10 @@ Two things to note:
 - Both rules run on the project root's `eslint.config.mjs`, which is what reads package.json.
 - `testDir` is the test directory and must be a path relative to the repository root (default `scripts/tests`); passing an absolute path fails immediately. So **run ESLint from the project root** — running it from a subdirectory gives wrong results.
 
-First add tests for what already exists, saved as `scripts/tests/bin/cli-help-tests.mjs` and `scripts/tests/export/greet-greet-tests.mjs`:
+First add tests for what already exists, saved as `scripts/tests/bin/guide-demo-help-test.mjs` and `scripts/tests/export/greet-core-test.mjs`:
 
 ```js
-// scripts/tests/bin/cli-help-tests.mjs
+// scripts/tests/bin/guide-demo-help-test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -118,7 +118,7 @@ test('guide-demo prints a greeting', function testCliGreets() {
 ```
 
 ```js
-// scripts/tests/export/greet-greet-tests.mjs
+// scripts/tests/export/greet-core-test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { greet } from 'guide-demo/greet.mjs';
@@ -139,8 +139,8 @@ You will see two errors, with exit code 1:
 
 ```
 guide-demo/eslint.config.mjs
-  1:1  error  bin command 'guide-shout' entry 'scripts/shout.mjs' has no matching test cases: in the bin section of testDir, provide tests named 'shout-<suffix>-tests.mjs' that actually invoke this entry (called directly or driven through an actually-invoked helper)      atb/no-missing-bin-tests
-  1:1  error  exported entry './greet.mjs' exported method 'shout' lacks test evidence: actually invoke the method inside a file in the export section of testDir named by the convention (entry file name minus extension-suffix-tests.mjs), called directly or through an actually-invoked helper; mere imports, read-only member access, comment mentions, or assertion lists do not count  atb/no-missing-exports-tests
+  1:1  error  bin command 'guide-shout' entry 'scripts/shout.mjs' has no matching test cases: in the bin section of testDir, provide tests named 'guide-shout-<suffix>-test.mjs' that actually invoke this entry (called directly, driven through an actually-invoked helper, or launched by the declared command name)      atb/no-missing-bin-tests
+  1:1  error  exported entry './greet.mjs' exported method 'shout' lacks test evidence: actually invoke the method inside a file in the export section of testDir named with the unified form (entry file name minus extension-suffix-test.mjs), called directly or through an actually-invoked helper; mere imports, read-only member access, comment mentions, or assertion lists do not count  atb/no-missing-exports-tests
 
 ✖ 2 problems (2 errors, 0 warnings)
 ```
@@ -151,7 +151,7 @@ Each error points at one thing missing a test: the `guide-shout` command has no 
 
 ### Add tests for a bin command
 
-The error already gives the file name format: `shout-<suffix>-tests.mjs`. The naming rule is "entry file name without extension + hyphen + any suffix + `-tests.mjs`", and the file must live under `scripts/tests/bin/`. Create `scripts/tests/bin/shout-help-tests.mjs`:
+The error already gives the file name format: `guide-shout-<suffix>-test.mjs`. The naming rule is "manifest command name + hyphen + any suffix + `-test.mjs`" (the prefix is the command name, not the entry file name), and the file must live under `scripts/tests/bin/`. Create `scripts/tests/bin/guide-shout-help-test.mjs`:
 
 ```js
 import { test } from 'node:test';
@@ -165,7 +165,7 @@ test('guide-shout prints the uppercase greeting', function testShoutGreets() {
 });
 ```
 
-The suffix cannot be omitted: `shout-tests.mjs` does not count. Run `npx eslint .` again — the error about `guide-shout` disappears, leaving only the one about the `shout` method:
+The suffix cannot be omitted: `guide-shout-test.mjs` (empty suffix) does not count, and the legacy hyphen-plural `guide-shout-help-tests.mjs` is judged wrong-named and reported with its relative path. Run `npx eslint .` again — the error about `guide-shout` disappears, leaving only the one about the `shout` method:
 
 ```
 guide-demo/eslint.config.mjs
@@ -178,7 +178,7 @@ The rule only does static analysis; it never actually runs the command. What it 
 
 ### Add tests for an exported method
 
-Tests for exported methods go under `scripts/tests/export/`, named after the entry file: the entry is `./greet.mjs`, so the file name is `greet-<suffix>-tests.mjs`. Tests for the same entry can be split into several files by suffix; here we create a separate `scripts/tests/export/greet-shout-tests.mjs` for `shout`:
+Tests for exported methods go under `scripts/tests/export/`, named after the entry file: the entry is `./greet.mjs`, so the file name is `greet-<suffix>-test.mjs`. Tests for the same entry can be split into several files by suffix; here we create a separate `scripts/tests/export/greet-shout-test.mjs` for `shout`:
 
 ```js
 import { test } from 'node:test';
@@ -197,13 +197,13 @@ Note again that only an actual call counts as evidence: a bare import, merely re
 
 ### Make npm test run the new files too
 
-`-tests.mjs` is the new naming format, used alongside the original `<name>.test.mjs`. The built-in Node test runner only matches the globs you give it, so with the new naming you must change the `test` script to match both:
+The built-in Node test runner only matches the globs you give it, so the `test` script must collect the test files under the unified naming:
 
 ```json
-"test": "node --test \"scripts/tests/**/*.test.mjs\" \"scripts/tests/**/*-tests.mjs\""
+"test": "node --test \"scripts/tests/**/*-test.mjs\""
 ```
 
-Verified against the example project: when only `*.test.mjs` is matched, `npm test` reports `tests 0`; when both patterns are matched, it reports `tests 4` and `pass 4`.
+Verified against the example project: without changing the `test` script, `npm test` reports `tests 0`; with the match above it reports `tests 4` and `pass 4`. Note that the legacy hyphen-plural `-tests.mjs` and dotted `.test.mjs` forms are judged wrong-named by the partition naming validation as of 1.4.0 — do not place them in the bin/export/config partitions; projects that previously adopted `-tests.mjs` should rename their test files and the `test` script glob to `-test.mjs` when upgrading.
 
 ### Switch to the full config factory
 
@@ -220,4 +220,4 @@ The factory enables both `atb/no-missing-bin-tests` and `atb/no-missing-exports-
 ## Upgrading from 1.1.0
 
 - **The `browserGlobalsInTest` option has been removed**. The factory no longer accepts it; passing it throws `createConfig does not support the config option: browserGlobalsInTest`. For test files that need browser globals, add per-file global declarations in `eslint.config.mjs`; see the example in the [README](./README_en.md#undefined-name-check-no-undef).
-- Old files are unaffected by the new naming; `<name>.test.mjs` keeps working as before. You only need to change the `test` script if you adopt `-tests.mjs`.
+- Legacy `-tests.mjs` and `.test.mjs` files in the bin/export/config partitions turn wrong-named as of 1.4.0: rename them to `<prefix>-<nonempty suffix>-test.mjs` and update the `test` script glob to `*-test.mjs`.

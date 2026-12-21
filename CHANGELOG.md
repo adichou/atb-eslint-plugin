@@ -8,6 +8,7 @@
 
 ### 新增
 
+- **三个分区统一测试文件命名并新增递归命名校验 (REQ-20261214-003)**：`no-missing-bin-tests`、`no-missing-config-tests`、`no-missing-exports-tests` 三条规则的覆盖/守护测试统一命名 `<前缀>-<非空后缀>-test.mjs`（TS 系 `.ts/.mts/.cts` 变体同样接受）——bin 前缀改取清单 bin 的命令名（如命令 `atb` 对应 `atb-help-test.mjs`，入口文件路径变化不再影响命名），export 前缀取入口文件名去扩展名，config 前缀取配置名去扩展名（如 `package-fields-test.mjs`）。**破坏性变化**：旧的连字符复数 `-tests.mjs` 与点分 `.test.mjs` 形态在这些分区里从「合规」变为「错名」——不再计入覆盖/守护，且三条规则会对分区内（含任意深度子目录）命名不符的测试文件逐个报告命名诊断（附相对仓库根的 POSIX 路径）；错名文件不影响覆盖报告的独立性（命中的命令/入口/配置仍按缺用例或缺证据报告），分区当前没有目标时遗留测试文件同样判错名。升级指引：把分区内旧命名测试文件改为统一命名（注意后缀段不能含连字符——命名按主干最后一个连字符切分前缀与后缀），`npm test` 一类测试发现的 glob 同步改为 `*-test.mjs`；本仓自身测试已随本版整体迁移。入口纪律规则 `no-undeclared-entry-in-test` 与测试互导禁令的测试文件身份维持 `.test.` 与 `-tests.` 两类不变，`-test.` 单数形态暂不被逐例入口检查。
 - **统一环境变量登记（REQ-20261217-002）**：移除旧规则 `atb/no-undeclared-env-vars`。请把 `package.json` 的登记迁到 ESLint 配置的 `envEntries`，补充每个变量的用途。`atb/no-unregistered-env-values` 统一检查读写和删除。
 - **`playwright` 移入 `atb/no-blacklist-module-imports` 规则内部的固定环境组 (REQ-20261216-002)**：浏览器驱动包 `playwright` 与原生环境模块同级，成为规则内部固定禁令——任何项目、任何 `deniedModules` 配置（含空数组）下，直接加载该包或其子路径（如 `playwright/chromium`）都报错；静态 import、再导出、动态 import、require/createRequire 与 `process.getBuiltinModule` 各加载通道同样命中。唯一例外是 litenvi-node 内置浏览器门面 `scripts/lite-browser.mjs`（随 litenvi 例外登记放行）。同时配置工厂 `createConfig()` 的缺省 `deniedModules` 回归五个原生模块（`node:fs`、`node:http`、`node:https`、`node:child_process`、`node:process`），不再追加 `playwright`。升级指引：升级前传了自定义 `deniedModules`（不含 playwright）的项目，升级后会开始报 `playwright` 违规——请把浏览器驱动改走 `litenvi-node/lite-browser.mjs`；确需自管的项目没有配置豁免口。
 
