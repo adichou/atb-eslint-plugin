@@ -63,7 +63,7 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 | `atb/no-fake-page-interactions-in-test` | 禁止响应桩、写请求替代用户操作、force 强制操作和合成 click；按真实页面来源识别——页面句柄覆盖 playwright 构造链、lite-browser 的 `page()`、用例参数解构 `{ page }` 与夹具对象的 `page` 成员（如 lite-board 夹具的 `f.page`，成员名即契约、不依赖变量名）；`page.evaluate` 回调内的 DOM 合成点击（元素 `.click()`、`dispatchEvent('click')`）与页面对象上的同名操作同一口径 |
 | `atb/no-external-reference-in-page-evaluate` | 页面回调只判「名字来源」：`page.evaluate` / `locator.evaluate` / `$eval` / `evaluateHandle` 的回调里只允许浏览器内置全局、回调自己声明的参数与局部变量、已登记观察接口；页面内部名字（`state` 等）、测试文件导入的辅助模块与外层变量、借 `window` 访问页面属性、`navigator.clipboard`（读写都报）一律报告。字符串形式与无回调不检查；行为的性质（合成点击、回调内发请求）由 no-fake-page-interactions-in-test 负责 |
 | `atb/no-undeclared-entry-in-test` | 按每个测试用例检查必需入口（含实际调用的 helper 与适用祖先 hook）：bin 必须调用 package.json bin 或 hooksDir 的 hook JSON 声明的命令文件；export 必须在本例实际使用 exports/main 声明的入口，文件仅有 import 不算本例证据；config 仅允许实际读取已登记配置并对读取结果断言字段（逐例不限定字段，关键字段守护由约定守护用例按文件负责；登记范围含 packageJsonPath、eslint.config.mjs、hooksDir 配置，以及启用 skillsDir 后的一级技能目录下的 SKILL.md——技能守护用例按技能目录名命名，如 skills/litenvi-dev/SKILL.md → config/litenvi-dev.test.mjs，须对读到的原文断言，但不强制每个技能都有守护测试）；ui 必须执行 uiTest.startup 并通过浏览器导航到 http://127.0.0.1:{port}/{index}（index 默认 /，端口可动态）。追踪实际调用的本地 helper，统一相对路径与包自引用的模块来源。export 允许本包公开子进程 API 自测；原生对照仅允许 litenvi-node 内置的 native-reference.test.mjs；启动本包 bin 始终按命令分区处理。bin 还认可两类调用：一是交付类用例——经子进程执行 `npm pack`（打交付包）或 `npm install`（安装交付包，含 npm 官方别名 `i`、`in`、`ins`、`isntall`、`add`；只认这些子命令，`run`、`test`、`publish` 等不算）后检查产物或安装结果的用例，交付与安装由外部工具完成、本产品不提供对应入口，执行了这类命令就算走过入口，之后对结果的读取与断言由用例运行时保证；二是 Agent 经 lite-ai-agent 宿主实例发起的工具调用（见下文）：Bash / exec_command / Write / Read / Edit / apply_patch，只要同一用例的调用链里见过 initAdapter 就计入入口，不要求命令串是 bin 声明的命令，也不看 hooksDir 与 initAdapter 的 hooks 选项（命令有没有真的执行、钩子有没有真的拦住，由测试运行时的断言证明）。 |
-| `atb/no-blacklist-module-imports` | 统一检查生产、测试与工具代码的原生文件、网络、进程、OS、定时器等模块加载；裸名与 node 前缀、子路径、再导出、常量动态 import、require/createRequire 别名及 getBuiltinModule 共用来源检查。另检查对全局定时器的直接调用：裸名 `setTimeout` / `setInterval` / `setImmediate` / `clearTimeout` / `clearInterval` / `clearImmediate` 与 `globalThis` / `global` 成员（含方括号取属性）报错，从 `litenvi-node/lite-timer.mjs` 导入的同名函数（含本地别名）与本文件同名局部实现放行，`browserDir` 浏览器目录豁免该项检查。仅内置 litenvi-node 必需的精确文件和模块权限，不开放项目例外配置 |
+| `atb/no-blacklist-module-imports` | 统一检查生产、测试与工具代码的原生文件、网络、进程、OS、定时器等模块加载，并把浏览器驱动包 `playwright` 列入规则内部固定禁令（与原生环境组同级，任何 `deniedModules` 配置都关不掉，唯一例外是 litenvi-node 内置浏览器门面 `scripts/lite-browser.mjs`）；裸名与 node 前缀、子路径、再导出、常量动态 import、require/createRequire 别名及 getBuiltinModule 共用来源检查。另检查对全局定时器的直接调用：裸名 `setTimeout` / `setInterval` / `setImmediate` / `clearTimeout` / `clearInterval` / `clearImmediate` 与 `globalThis` / `global` 成员（含方括号取属性）报错，从 `litenvi-node/lite-timer.mjs` 导入的同名函数（含本地别名）与本文件同名局部实现放行，`browserDir` 浏览器目录豁免该项检查。仅内置 litenvi-node 必需的精确文件和模块权限，不开放项目例外配置 |
 | `atb/no-business-replacement-in-test` | 禁止测试通过 mock、赋值或 Object 写入替换本项目业务方法；环境装配数据可写 |
 | `atb/no-test-case-imports-in-test` | 禁止测试导入或再导出其他 .test.js/.mjs/.cjs 文件；普通 helper 可复用 |
 | `atb/no-observation-data-write-in-test` | 禁止修改登记观察接口的返回数据，含副本、别名及共享引用；独立新数据可写 |
@@ -96,7 +96,7 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 - **requireItemNumberInTest**（工厂参数，缺省 `false`）— 要求每个测试用例的紧邻注释包含格式有效的 REQ-/BUG- 单号。使用看板的项目可传 `createConfig({ requireItemNumberInTest: true })`；工厂自动映射到 `no-missing-test-comment` 的 `requireItemNumber` 选项，无需追加规则覆盖块。仅检查格式，不核验条目是否存在；非布尔值明确报错。单独启用该规则时，仍使用规则选项 `requireItemNumber`。
 - **referencesDir**（工厂参数，缺省 `'agent-team-board/runtime/skills/references'`，相对项目根）— 七条由参考文档衍生的规则（no-missing-test-comment、no-fixed-sleep-in-test、no-invalid-test-assertions、no-wrong-access-level、no-out-of-level-access、no-undeclared-entry-in-test、no-missing-bin-tests）报错文案末尾引用参考文档的目录：文案按「见 <referencesDir>/<文档名>.md › <章节名>」注明出处，Agent 读到报错即可按路径查阅写法依据。规则不做文件存在性检查，只按配置拼路径写进文案；非字符串或空字符串明确报错（fail-loud），规则脱离工厂独立注册、未传该选项时按同一默认值拼装。
 - **fixedSleepAllowedFiles**（缺省 `[]`，相对项目根的文件路径清单）— `no-fixed-sleep-in-test` 收紧后（测试目录出现真实定时器调用即报）的文件级豁免：清单内文件不检查真实定时器调用，固定等待与裸定时 Promise 照常检查。典型用途是必须演示原生定时器行为的参考用例；传空清单（缺省）时保持裸 `error` 形态。非字符串数组的取值明确报错。
-- **deniedModules** — 统一规则在固定原生环境组上追加的模块黑名单，支持普通包名和子路径。传空数组不能关闭固定环境约束。 默认列表包含 `playwright`，直接加载该包或其子路径会报错。
+- **deniedModules** — 统一规则在固定环境组上追加的模块黑名单，支持普通包名和子路径。传空数组或自定义清单都不能关闭固定环境约束。固定环境组除原生模块外还包含 `playwright`：浏览器直接驱动没有 lite 门面可绕，属规则内部固定禁令、不可经配置关闭，唯一例外是 litenvi-node 内置浏览器门面 `scripts/lite-browser.mjs`（随 litenvi 例外登记放行）。工厂缺省清单只有五个原生模块（`node:fs`、`node:http`、`node:https`、`node:child_process`、`node:process`），不含 `playwright`——升级前传了自定义 `deniedModules`（不含 playwright）的项目，升级后会开始报 `playwright` 违规，请把浏览器驱动改走 `litenvi-node/lite-browser.mjs`。
 - **packageJsonPath**（缺省 `'package.json'`，相对包根）— 清单文件路径：package.json 面规则的文件目标，也是配置测试守护（no-missing-config-tests）的守护对象之一——基础守护对象为固定双配置（根配置 `eslint.config.mjs` 内置常量 + packageJsonPath 清单），另追加 hooksDir 下发现的 JSON，不设守护清单入参。守护测试按约定命名（配置名去扩展名 + `.test.mjs`）在 testDir 树内递归定位，须静态可解地真实读取该配置（import 说明符 / `new URL(字面量, import.meta.url)` / `path.join(字面量…)`，支持常量绑定追踪）并断言关键字段（node:assert 绑定归因，实际比较值来自对应配置，验证关键字段：清单 → name/exports、根配置 → rules/plugins）。
 - **hooksDir**（缺省 `''`，关闭；相对 root）— AI Agent hook JSON 目录，递归提取 process 型 `command/args` 与 command 型命令字符串中的本地脚本，作为 bin 分区入口；每份 JSON 自动加入配置守护。目录与脚本必须在项目内，无法解析的变量、损坏配置、缺失脚本与 shell 复合命令明确报错，不执行命令。
 - **uiTest**（缺省 `null`，关闭）— UI 测试启动与首页约定；启用时传入 `{ startup, index?, enabled? }`，`enabled: false` 也表示关闭。工厂将 `hooksDir`、`uiTest` 等参数直接传给相应规则，默认空值继续表示关闭。
@@ -141,7 +141,7 @@ export default createConfig({
   browserGlobalEntries: [],             // 页面全局入口登记（随 browserDir 生效）：[{ file, property, description }]
   eslintDisableEntries: [],             // 行内禁用豁免登记（默认生效）：[{ file, ruleId, line, description }]
   requireItemNumberInTest: false,       // 使用看板编号的项目设为 true，要求测试用例注释带单号
-  deniedModules: [],                    // 可追加禁止模块；固定原生环境组不受此数组清空影响
+  deniedModules: [],                    // 可追加禁止模块；固定环境组（原生模块与 playwright）不受此数组清空影响
 });
 ```
 
@@ -293,7 +293,7 @@ TS 受管面（TypeScript 项目接入）的静态边界如实声明：死导出
 
 ### 原生环境能力统一入口
 
-公共工厂默认启用 `atb/no-blacklist-module-imports`，覆盖全部受管 JS。固定环境组为 fs、http、https、net、tls、dgram、dns、child_process、worker_threads、os、process、timers、cluster、readline、inspector、sqlite、tty，并连带子路径；path、url、events、buffer 等计算工具与测试框架不因此被禁止。
+公共工厂默认启用 `atb/no-blacklist-module-imports`，覆盖全部受管 JS。固定环境组为 fs、http、https、net、tls、dgram、dns、child_process、worker_threads、os、process、timers、cluster、readline、inspector、sqlite、tty，并连带子路径；浏览器直接驱动包 `playwright` 同属固定环境组——以裸包名参与、子路径连带，任何 `deniedModules` 配置都关不掉，唯一例外是 litenvi-node 内置浏览器门面 `scripts/lite-browser.mjs`；path、url、events、buffer 等计算工具与测试框架不因此被禁止。
 
 业务及测试经 lite 门面访问环境。规则仅内置 litenvi-node 原有的七个原生底层文件、lite-os.test.mjs 和 native-reference.test.mjs；每个文件只允许其必要模块及子路径。判定同时核对包名、ESM 公开入口结构与真实文件归属，同名普通项目、嵌套普通包、其他模块及越界软链接不能继承权限。模块规则和测试入口共用此策略，不再接受 exceptionFilesAllowModules，也不提供替代例外参数。
 

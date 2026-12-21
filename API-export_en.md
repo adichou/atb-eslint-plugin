@@ -38,7 +38,7 @@ Location: Lines 83–117 (the `export { … }` block)　Level: Public
 
 | Named export | Rule ID | Options | Rejects absolute paths |
 | --- | --- | --- | --- |
-| `blacklistModuleImports` | `atb/no-blacklist-module-imports` | `deniedModules` (array of strings), `browserDir` (string; browser code directory whose files are exempt from the global timer call check) | — |
+| `blacklistModuleImports` | `atb/no-blacklist-module-imports` | `deniedModules` (array of strings, additional list only; `playwright` is one of the rule's internal fixed bans and is not governed by this option), `browserDir` (string; browser code directory whose files are exempt from the global timer call check) | — |
 | `businessImportsInLib` | `atb/no-business-imports-in-lib` | `libDir` (string) | Yes |
 | `businessReplacementInTest` | `atb/no-business-replacement-in-test` | `testDir` | — |
 | `customTimersInTest` | `atb/no-custom-timers-in-test` | `testDir` | — |
