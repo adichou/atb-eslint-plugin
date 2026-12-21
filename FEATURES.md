@@ -34,7 +34,7 @@ atb-eslint-plugin 是一套 ESLint 规则，管两件事：**代码里的接口�
 
 | 规则 | 管什么 |
 | --- | --- |
-| `atb/no-missing-test-comment` | 每个用例要有紧邻的注释；可选要求注释带 REQ-/BUG- 单号 |
+| `atb/no-missing-test-comment` | 用例紧邻注释须逐项标注场景、输入、预期，可选要求 REQ-/BUG- 单号；报错文案自带写法与文档出处 |
 | `atb/no-invalid-test-definition` | 用例标题非空，回调是内联的具名函数，完成机制要写对 |
 | `atb/no-skip-test-exectution` | 不能用 only、skip、todo 或运行时跳过（规则 ID 的拼写就是如此，沿用既有 ID） |
 | `atb/no-invalid-test-assertions` | 必须真的断言，断言要带说明，不能写恒真条件 |
@@ -114,5 +114,6 @@ export default createConfig();
 | `hooksDir` | Agent 插件的 hook 目录，自动发现 hook 命令和配置 |
 | `uiTest` | 页面测试的启动命令和首页路径 |
 | `requireItemNumberInTest` | 要求用例注释带 REQ-/BUG- 单号 |
+| `referencesDir` | 七条衍生规则的报错文案引用参考文档的目录（缺省 `agent-team-board/runtime/skills/references`） |
 
 不想用工厂也可以手动注册插件、逐条启用规则，写法见 [上手教程](./GUIDE.md#第一次使用)。

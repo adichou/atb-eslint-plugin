@@ -53,7 +53,7 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 | `atb/no-unmocked-litenvi-in-test` | 测试直接使用需开关的 litenvi 门面时，helper 链内必须有 t_mock/t_install 装配与 t_unmock 复位 |
 | `atb/no-skip-test-exectution` | 禁止 only/skip/todo、测试选项和 TestContext 跳过操作缩减执行 |
 | `atb/no-invalid-test-definition` | 检查非空标题、内联具名且可唯一引用的回调、测试选项和 done/async 完成机制 |
-| `atb/no-missing-test-comment` | 要求紧邻非空注释，可选要求 REQ-/BUG- 单号；详细内容和编号格式交由评审 |
+| `atb/no-missing-test-comment` | 紧邻注释须逐项标注「场景：」「输入：」「预期：」（缺任一项报错并点名缺项），可选要求 REQ-/BUG- 单号；报错文案自带四要素写法与参考文档出处 |
 | `atb/no-invalid-test-assertions` | 检查实际断言、非空诊断消息、明显恒真断言和异常匹配条件 |
 | `atb/no-unawaited-test-operations` | 检查异步异常断言、子测试、本地 async 操作及页面/轮询断言的 Promise 消费关系 |
 | `atb/no-fixed-sleep-in-test` | 禁止页面固定等待、裸定时 Promise 与测试目录的真实 `setTimeout` / `setInterval` / `setImmediate` 调用（含 `globalThis` 成员与 `node:timers` 导入，别名导入按原导入名判断）；`litenvi-node/lite-timer` 导入的同名函数与明确的超时竞赛不报。工厂选项 `fixedSleepAllowedFiles` 可按文件豁免（缺省空清单） |
@@ -93,7 +93,8 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 - **scanPath**（依赖类规则）— 管辖路径：路径内文件受检，路径外不受检（由其所属仓库自查）。`no-wrong-access-level`、`no-unmocked-litenvi-in-test` 与 `no-out-of-level-access` 不设 scanPath：前两者受检面由 ESLint files 决定；后者按受检文件向上查找最近 package.json 自锚定项目根（manifest、内外部判定与显示路径的基准），不落在任何包内的文件不受检。`no-undeclared-dependencies-imports` 同样不设 scanPath：自锚定所属包根读依赖清单与解析开发路径（testDir/buildToolDir 同名桥接、根配置内置识别），monorepo 各包按自身清单自查。
 - **atb.envVars**（package.json 自定义字段，缺省空清单）— 环境变量声明清单（no-undeclared-env-vars）：形如 `"atb": { "envVars": ["ATB_X"] }`，为字符串数组，逐名精确匹配，变量名在清单内即放行。清单不经规则选项传入——锚定方式与依赖规则一致：受检文件向上找最近 package.json 即所属包根，monorepo 各包按自身清单自查；清单缺失或没有 `atb` 字段视为空清单（任何使用都未声明），清单存在但形态非法（非数组或含非字符串项）时规则在装配时明确报错，不静默当作空清单。要加新变量，先把名字加进清单再改代码。
 - **testDir**（no-wrong-access-level、no-out-of-level-access）— 测试目录：测试代码唯一居所，目录内文件即测试身份——前者据此要求导出面 `t_`，后者据此放行 `t_`、禁 `i_` 触达。不设多目录与 fixture 名单，所有测试代码集中在 testDir 下管理。仅支持相对仓库根的相对路径（缺省 `scripts/tests`，工厂原样透传），按 ESLint 运行目录解析——**前提约束：ESLint 运行目录必须在仓库根**（工厂与手动注册同此要求）。不支持绝对路径，传入即抛（fail-loud）：运行目录漂移（monorepo 子包、IDE 的 `eslint.workingDirectories`）属配置错误，直接暴露而非静默失效。
-- **requireItemNumberInTest**（工厂参数，缺省 `false`）— 要求每个测试用例紧邻的非空注释包含格式有效的 REQ-/BUG- 单号。使用看板的项目可传 `createConfig({ requireItemNumberInTest: true })`；工厂自动映射到 `no-missing-test-comment` 的 `requireItemNumber` 选项，无需追加规则覆盖块。仅检查格式，不核验条目是否存在；非布尔值明确报错。单独启用该规则时，仍使用规则选项 `requireItemNumber`。
+- **requireItemNumberInTest**（工厂参数，缺省 `false`）— 要求每个测试用例的紧邻注释包含格式有效的 REQ-/BUG- 单号。使用看板的项目可传 `createConfig({ requireItemNumberInTest: true })`；工厂自动映射到 `no-missing-test-comment` 的 `requireItemNumber` 选项，无需追加规则覆盖块。仅检查格式，不核验条目是否存在；非布尔值明确报错。单独启用该规则时，仍使用规则选项 `requireItemNumber`。
+- **referencesDir**（工厂参数，缺省 `'agent-team-board/runtime/skills/references'`，相对项目根）— 七条由参考文档衍生的规则（no-missing-test-comment、no-fixed-sleep-in-test、no-invalid-test-assertions、no-wrong-access-level、no-out-of-level-access、no-undeclared-entry-in-test、no-missing-bin-tests）报错文案末尾引用参考文档的目录：文案按「见 <referencesDir>/<文档名>.md › <章节名>」注明出处，Agent 读到报错即可按路径查阅写法依据。规则不做文件存在性检查，只按配置拼路径写进文案；非字符串或空字符串明确报错（fail-loud），规则脱离工厂独立注册、未传该选项时按同一默认值拼装。
 - **fixedSleepAllowedFiles**（缺省 `[]`，相对项目根的文件路径清单）— `no-fixed-sleep-in-test` 收紧后（测试目录出现真实定时器调用即报）的文件级豁免：清单内文件不检查真实定时器调用，固定等待与裸定时 Promise 照常检查。典型用途是必须演示原生定时器行为的参考用例；传空清单（缺省）时保持裸 `error` 形态。非字符串数组的取值明确报错。
 - **deniedModules** — 统一规则在固定原生环境组上追加的模块黑名单，支持普通包名和子路径。传空数组不能关闭固定环境约束。 默认列表包含 `playwright`，直接加载该包或其子路径会报错。
 - **packageJsonPath**（缺省 `'package.json'`，相对包根）— 清单文件路径：package.json 面规则的文件目标，也是配置测试守护（no-missing-config-tests）的守护对象之一——基础守护对象为固定双配置（根配置 `eslint.config.mjs` 内置常量 + packageJsonPath 清单），另追加 hooksDir 下发现的 JSON，不设守护清单入参。守护测试按约定命名（配置名去扩展名 + `.test.mjs`）在 testDir 树内递归定位，须静态可解地真实读取该配置（import 说明符 / `new URL(字面量, import.meta.url)` / `path.join(字面量…)`，支持常量绑定追踪）并断言关键字段（node:assert 绑定归因，实际比较值来自对应配置，验证关键字段：清单 → name/exports、根配置 → rules/plugins）。
@@ -258,7 +259,7 @@ TS 受管面（TypeScript 项目接入）的静态边界如实声明：死导出
 
 `createConfig` 将测试检查按定义与可读性、断言与等待、隔离与真实交互、清理登记分类，默认以 error 启用表中的 14 条独立规则（含按名字来源检查页面回调的 no-external-reference-in-page-evaluate），范围由 flat config 的 files 与 testDir 决定。原 no-bad-patterns-in-test 和 no-boundary-violations-in-test 已移除，不保留规则 ID、命名导出或旧子路径别名；手动接线须按职责迁移。默认工厂调用无需修改。
 
-`allowedTestOptions` 仅属于 no-invalid-test-definition，`requireItemNumber` 仅属于 no-missing-test-comment；原 pageInteraction 的 routeStub、fetchWriteInEvaluate、banDirectHttp、syntheticClick 直接作为 no-fake-page-interactions-in-test 的选项，默认值保持。五条隔离与状态清理规则接受 testDir。各规则不提供 scanPath、文件例外或断言 helper 名称白名单，无关选项由 schema 拒绝。内部库导入库外代码继续由 no-business-imports-in-lib 负责。
+`allowedTestOptions` 仅属于 no-invalid-test-definition，`requireItemNumber` 仅属于 no-missing-test-comment；no-missing-test-comment、no-fixed-sleep-in-test、no-invalid-test-assertions、no-wrong-access-level、no-out-of-level-access、no-undeclared-entry-in-test 与 no-missing-bin-tests 七条规则另接受 `referencesDir`（缺省 `'agent-team-board/runtime/skills/references'`，见「配置键」节的 referencesDir），报错文案末尾按该目录引用参考文档出处；原 pageInteraction 的 routeStub、fetchWriteInEvaluate、banDirectHttp、syntheticClick 直接作为 no-fake-page-interactions-in-test 的选项，默认值保持。五条隔离与状态清理规则接受 testDir。各规则不提供 scanPath、文件例外或断言 helper 名称白名单，无关选项由 schema 拒绝。内部库导入库外代码继续由 no-business-imports-in-lib 负责。
 
 异步异常断言、本地 async 操作及已识别的异步页面断言必须等待、直接返回或保留后消费。外层 await 不能替另一个函数里的操作等待；未调用函数、恒假分支、return 后代码及单独 expect() 不能充当有效断言。调用本地 helper 明确执行的回调可计入，不能按函数名称登记“可信断言”。
 

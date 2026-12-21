@@ -45,24 +45,24 @@ Location: Lines 83–117 (the `export { … }` block)　Level: Public
 | `directPageClockInTest` | `atb/no-direct-page-clock-in-test` | None | — |
 | `externalReferenceInPageEvaluate` | `atb/no-external-reference-in-page-evaluate` | None | — |
 | `fakePageInteractionsInTest` | `atb/no-fake-page-interactions-in-test` | `routeStub`, `fetchWriteInEvaluate`, `banDirectHttp`, `syntheticClick` (all booleans) | — |
-| `fixedSleepInTest` | `atb/no-fixed-sleep-in-test` | `fixedSleepAllowedFiles` (array of strings, default `[]`) | — |
+| `fixedSleepInTest` | `atb/no-fixed-sleep-in-test` | `fixedSleepAllowedFiles` (array of strings, default `[]`), `referencesDir` (string, default `agent-team-board/runtime/skills/references`) | — |
 | `importCycles` | `atb/no-import-cycles` | None | — |
-| `invalidTestAssertions` | `atb/no-invalid-test-assertions` | None | — |
+| `invalidTestAssertions` | `atb/no-invalid-test-assertions` | `referencesDir` (string, default `agent-team-board/runtime/skills/references`) | — |
 | `invalidTestDefinition` | `atb/no-invalid-test-definition` | `allowedTestOptions` (array of strings) | — |
 | `looseDependencySpecs` | `atb/no-loose-dependency-specs` | None | — |
-| `missingBinTests` | `atb/no-missing-bin-tests` | `testDir` (default `scripts/tests`) | Yes |
+| `missingBinTests` | `atb/no-missing-bin-tests` | `testDir` (default `scripts/tests`), `referencesDir` (string, default `agent-team-board/runtime/skills/references`) | Yes |
 | `missingConfigTests` | `atb/no-missing-config-tests` | `testDir`, `packageJsonPath`, `hooksDir` | Yes (`testDir`, `packageJsonPath`) |
 | `missingExportsTests` | `atb/no-missing-exports-tests` | `testDir` (default `scripts/tests`), `packageJsonPath` (default `package.json`) | Yes (both) |
-| `missingTestComment` | `atb/no-missing-test-comment` | `requireItemNumber` (boolean) | — |
+| `missingTestComment` | `atb/no-missing-test-comment` | `requireItemNumber` (boolean), `referencesDir` (string, default `agent-team-board/runtime/skills/references`) | — |
 | `observationDataWriteInTest` | `atb/no-observation-data-write-in-test` | `testDir` | — |
-| `outOfLevelAccess` | `atb/no-out-of-level-access` | `testDir` | Yes |
+| `outOfLevelAccess` | `atb/no-out-of-level-access` | `testDir`, `referencesDir` (string, default `agent-team-board/runtime/skills/references`) | Yes |
 | `silentCatch` | `atb/no-silent-catch` | None | — |
 | `skipTestExectution` | `atb/no-skip-test-exectution` | None | — |
 | `testCaseImportsInTest` | `atb/no-test-case-imports-in-test` | `testDir` | — |
 | `unawaitedTestOperations` | `atb/no-unawaited-test-operations` | None | — |
 | `uncleanupInjectionInTest` | `atb/no-uncleanup-injection-in-test` | None | — |
 | `undeclaredDependenciesImports` | `atb/no-undeclared-dependencies-imports` | `testDir`, `buildToolDir` | — |
-| `undeclaredEntryInTest` | `atb/no-undeclared-entry-in-test` | `testDir`, `hooksDir`, `skillsDir`, `packageJsonPath`, `uiTest` (object or `null`) | Yes (`testDir`) |
+| `undeclaredEntryInTest` | `atb/no-undeclared-entry-in-test` | `testDir`, `hooksDir`, `skillsDir`, `packageJsonPath`, `uiTest` (object or `null`), `referencesDir` (string, default `agent-team-board/runtime/skills/references`) | Yes (`testDir`) |
 | `unmockedLitenviInTest` | `atb/no-unmocked-litenvi-in-test` | `testRunnerSource` (string), `switches` (object), `helperDepth` (integer not less than 1) | — |
 | `unresetOnRunHooksInTest` | `atb/no-unreset-onRun-hooks-in-test` | `testDir` | — |
 | `unrestoredProcessStateInTest` | `atb/no-unrestored-process-state-in-test` | `testDir` | — |
@@ -70,7 +70,7 @@ Location: Lines 83–117 (the `export { … }` block)　Level: Public
 | `unusedFilePrivateCodes` | `atb/no-unused-file-private-codes` | None | — |
 | `unusedImports` | `atb/no-unused-imports` | None | — |
 | `unusedRuntimeDependenciesInPackage` | `atb/no-unused-runtime-dependencies-in-package` | None | — |
-| `wrongAccessLevel` | `atb/no-wrong-access-level` | `testDir` | Yes |
+| `wrongAccessLevel` | `atb/no-wrong-access-level` | `testDir`, `referencesDir` (string, default `agent-team-board/runtime/skills/references`) | Yes |
 | `wrongExportsInPackage` | `atb/no-wrong-exports-in-package` | `testDir`, `buildToolDir` | Yes (`testDir`) |
 
 Notes:

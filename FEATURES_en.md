@@ -34,7 +34,7 @@ File name prefixes indicate interface levels: no prefix means a public interface
 
 | Rule | What it covers |
 | --- | --- |
-| `atb/no-missing-test-comment` | Every test case needs an adjacent comment; optionally, the comment must carry a REQ-/BUG- ticket number |
+| `atb/no-missing-test-comment` | A case's adjacent comment must mark scene, input, and expectation item by item; a REQ-/BUG- ticket number is optional; the message includes the how-to and a doc citation |
 | `atb/no-invalid-test-definition` | Test titles must be non-empty, callbacks must be inline named functions, and the completion mechanism must be used correctly |
 | `atb/no-skip-test-exectution` | No only, skip, todo, or runtime skipping (the rule ID is spelled exactly like this; the existing ID is kept) |
 | `atb/no-invalid-test-assertions` | Tests must actually assert, assertions must carry a description, and always-true conditions are not allowed |
@@ -114,5 +114,6 @@ Commonly used options you can pass in when needed (full list in the [README](./R
 | `hooksDir` | The hook directory of the Agent plugin; hook commands and configs are discovered automatically |
 | `uiTest` | The launch command and home page path for page tests |
 | `requireItemNumberInTest` | Require test-case comments to carry a REQ-/BUG- ticket number |
+| `referencesDir` | Directory cited by the seven derived rules' messages for the reference docs (default `agent-team-board/runtime/skills/references`) |
 
 If you would rather not use the factory, you can also register the plugin manually and enable rules one by one; see the [Getting-started guide](./GUIDE_en.md#first-use) for how.

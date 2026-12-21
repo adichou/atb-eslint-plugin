@@ -45,24 +45,24 @@ import { outOfLevelAccess } from 'atb-eslint-plugin';
 | `directPageClockInTest` | `atb/no-direct-page-clock-in-test` | 无 | — |
 | `externalReferenceInPageEvaluate` | `atb/no-external-reference-in-page-evaluate` | 无 | — |
 | `fakePageInteractionsInTest` | `atb/no-fake-page-interactions-in-test` | `routeStub`、`fetchWriteInEvaluate`、`banDirectHttp`、`syntheticClick`（均为布尔值） | — |
-| `fixedSleepInTest` | `atb/no-fixed-sleep-in-test` | `fixedSleepAllowedFiles`（字符串数组，缺省 `[]`） | — |
+| `fixedSleepInTest` | `atb/no-fixed-sleep-in-test` | `fixedSleepAllowedFiles`（字符串数组，缺省 `[]`）、`referencesDir`（字符串，缺省 `agent-team-board/runtime/skills/references`） | — |
 | `importCycles` | `atb/no-import-cycles` | 无 | — |
-| `invalidTestAssertions` | `atb/no-invalid-test-assertions` | 无 | — |
+| `invalidTestAssertions` | `atb/no-invalid-test-assertions` | `referencesDir`（字符串，缺省 `agent-team-board/runtime/skills/references`） | — |
 | `invalidTestDefinition` | `atb/no-invalid-test-definition` | `allowedTestOptions`（字符串数组） | — |
 | `looseDependencySpecs` | `atb/no-loose-dependency-specs` | 无 | — |
-| `missingBinTests` | `atb/no-missing-bin-tests` | `testDir`（缺省 `scripts/tests`） | 是 |
+| `missingBinTests` | `atb/no-missing-bin-tests` | `testDir`（缺省 `scripts/tests`）、`referencesDir`（字符串，缺省 `agent-team-board/runtime/skills/references`） | 是 |
 | `missingConfigTests` | `atb/no-missing-config-tests` | `testDir`、`packageJsonPath`、`hooksDir` | 是（`testDir`、`packageJsonPath`） |
 | `missingExportsTests` | `atb/no-missing-exports-tests` | `testDir`（缺省 `scripts/tests`）、`packageJsonPath`（缺省 `package.json`） | 是（两项都是） |
-| `missingTestComment` | `atb/no-missing-test-comment` | `requireItemNumber`（布尔值） | — |
+| `missingTestComment` | `atb/no-missing-test-comment` | `requireItemNumber`（布尔值）、`referencesDir`（字符串，缺省 `agent-team-board/runtime/skills/references`） | — |
 | `observationDataWriteInTest` | `atb/no-observation-data-write-in-test` | `testDir` | — |
-| `outOfLevelAccess` | `atb/no-out-of-level-access` | `testDir` | 是 |
+| `outOfLevelAccess` | `atb/no-out-of-level-access` | `testDir`、`referencesDir`（字符串，缺省 `agent-team-board/runtime/skills/references`） | 是 |
 | `silentCatch` | `atb/no-silent-catch` | 无 | — |
 | `skipTestExectution` | `atb/no-skip-test-exectution` | 无 | — |
 | `testCaseImportsInTest` | `atb/no-test-case-imports-in-test` | `testDir` | — |
 | `unawaitedTestOperations` | `atb/no-unawaited-test-operations` | 无 | — |
 | `uncleanupInjectionInTest` | `atb/no-uncleanup-injection-in-test` | 无 | — |
 | `undeclaredDependenciesImports` | `atb/no-undeclared-dependencies-imports` | `testDir`、`buildToolDir` | — |
-| `undeclaredEntryInTest` | `atb/no-undeclared-entry-in-test` | `testDir`、`hooksDir`、`skillsDir`、`packageJsonPath`、`uiTest`（对象或 `null`） | 是（`testDir`） |
+| `undeclaredEntryInTest` | `atb/no-undeclared-entry-in-test` | `testDir`、`hooksDir`、`skillsDir`、`packageJsonPath`、`uiTest`（对象或 `null`）、`referencesDir`（字符串，缺省 `agent-team-board/runtime/skills/references`） | 是（`testDir`） |
 | `unmockedLitenviInTest` | `atb/no-unmocked-litenvi-in-test` | `testRunnerSource`（字符串）、`switches`（对象）、`helperDepth`（不小于 1 的整数） | — |
 | `unresetOnRunHooksInTest` | `atb/no-unreset-onRun-hooks-in-test` | `testDir` | — |
 | `unrestoredProcessStateInTest` | `atb/no-unrestored-process-state-in-test` | `testDir` | — |
@@ -70,7 +70,7 @@ import { outOfLevelAccess } from 'atb-eslint-plugin';
 | `unusedFilePrivateCodes` | `atb/no-unused-file-private-codes` | 无 | — |
 | `unusedImports` | `atb/no-unused-imports` | 无 | — |
 | `unusedRuntimeDependenciesInPackage` | `atb/no-unused-runtime-dependencies-in-package` | 无 | — |
-| `wrongAccessLevel` | `atb/no-wrong-access-level` | `testDir` | 是 |
+| `wrongAccessLevel` | `atb/no-wrong-access-level` | `testDir`、`referencesDir`（字符串，缺省 `agent-team-board/runtime/skills/references`） | 是 |
 | `wrongExportsInPackage` | `atb/no-wrong-exports-in-package` | `testDir`、`buildToolDir` | 是（`testDir`） |
 
 几点说明：
