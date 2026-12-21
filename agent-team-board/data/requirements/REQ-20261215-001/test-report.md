@@ -33,8 +33,15 @@ ok 3 - invalid：清单范围政策接线形态
 
 ## 合回后复验
 
-依赖安装尚未运行。
+依赖清单和锁文件无变更，无需安装。
 
-关联用例尚未运行。
+- 2026-12-21T00:42:47.176Z · /Users/adichou/Documents/src/atb-eslint-plugin · 15ded1c94c1ff642c52e340b9d6bda0ba51a8cae · `node --test --test-name-pattern ^(?:invalid：清单 caret 范围命中范围政策|invalid：清单 tilde 范围命中范围政策|invalid：清单范围政策接线形态)$ scripts/tests/export/config.test.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - invalid：清单 caret 范围命中范围政策
+ok 2 - invalid：清单 tilde 范围命中范围政策
+ok 3 - invalid：清单范围政策接线形态
+````
+
 
 完整命令和日志保存在 `/Users/adichou/Documents/src/atb-eslint-plugin/agent-team-board/runtime/commits/verification/REQ-20261215-001/1797813761267-4767c3e3`。
