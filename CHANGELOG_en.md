@@ -4,6 +4,12 @@
 
 This file records the consumer-visible changes in each version of atb-eslint-plugin. For full documentation of the rules, see [README](./README_en.md); for a categorized overview of the features, see [FEATURES](./FEATURES_en.md); for first-time integration, see the [getting-started guide](./GUIDE_en.md).
 
+## Unreleased
+
+### Added
+
+- **`atb/no-undeclared-env-vars` (REQ-20261213-001)**: declare-before-use for environment variables — reading or writing an undeclared `process.env` variable name (dot-access reads and writes including `=`/`+=`/`??=` assignments, bracket string-literal reads and writes, resolvable constant keys, destructuring, and `delete`) is reported as one error per site, with the variable name in the message. The declaration list lives in the owning package's package.json custom field `atb.envVars` (a string array with exact name matching); the rule self-anchors at the owning package root so each package in a monorepo audits itself against its own manifest; a missing list or a missing `atb` field counts as an empty list, while an invalid shape (not an array, or containing non-string items) fails loudly at setup. The rule is registered in the plugin and enabled by default through the config factory, wired as `error` in both the JS and TS families; unresolvable dynamic keys, whole-object operations, alias chains, and shadow objects of `process` are not reported (honestly declared boundary). Upgrade migration for consumers (one-time): search the whole repo for `process.env`, register every in-use variable name into the `atb.envVars` field of each package's package.json, then upgrade the plugin. This package itself now registers `ATB_DEBUG_CLEANUP` in its own package.json.
+
 ## 1.3.0
 
 - The default module blacklist now reports direct loads of `playwright` and its subpaths.

@@ -10,19 +10,17 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 
 本文的「内部库」指 `libDir` 指定的项目内代码目录，默认 `scripts/lib`；第三方依赖由 `depsDir` 指定，默认 `node_modules`。
 
-## 本版变化（1.2.0）
+## 本版变化（未发布）
 
-本版新增两条「反向核对」规则。此前的检查都从测试用例出发，确认它走了声明的入口；新增一条命令或一个公开方法后，只要没有用例提到它，旧检查就不会报。这两条规则反过来从清单出发，逐项核对有没有测试。
+本版新增第三条「先声明再使用」规则 **`atb/no-undeclared-env-vars`**：环境变量与依赖、测试入口一样，先在所属包 package.json 登记，再在代码里使用。代码读写清单外的 `process.env` 变量名（点访问与方括号读写、复合赋值、可解析常量键、解构、`delete`）逐处报 error，声明清单是所属包 package.json 的自定义字段 `atb.envVars`。规则已注册在插件里，并随配置工厂默认启用（JS 与 TS 家族各接线 `error`）。
 
-- **`atb/no-missing-bin-tests`**：package.json `bin` 里声明的每个命令，都要有用例实际调用它的入口文件。用例放在 `<testDir>/bin/`，文件名写成 `<入口文件名去掉扩展名>-<后缀>-tests.mjs`（如入口 `scripts/cli.mjs` 对应 `cli-help-tests.mjs`）。使用配置工厂时默认启用。
-- **`atb/no-missing-exports-tests`**：`exports` 声明的每个公开入口，其对外方法都要有用例实际调用。用例放在 `<testDir>/export/`，命名规则相同（如入口 `./config.mjs` 对应 `config-factory-tests.mjs`）。规则已注册在插件里，需要手动启用，写法见[上手教程](./GUIDE.md)。
+```json
+{
+  "atb": { "envVars": ["ATB_BODY_LIMIT_BYTES"] }
+}
+```
 
-两条规则只做静态分析，不执行被检查的命令、测试或模块。详细判定口径见下文[bin 命令的测试覆盖守护](#bin-命令的测试覆盖守护)与[公开方法覆盖守护](#公开方法覆盖守护no-missing-exports-tests)。
-
-升级时有两点要留意：
-
-- **工厂不再接收 `browserGlobalsInTest`**，传入会直接抛错。需要浏览器全局的文件，请在自己的 `eslint.config.mjs` 里按文件追加全局声明，做法见[未定义名字检查](#未定义名字检查no-undef)。
-- **采用 `-tests.mjs` 命名后，测试运行器也要能发现它**。把 `*-tests.mjs` 加进 npm `test` 脚本的匹配范围，例如 `node --test "scripts/tests/**/*.test.mjs" "scripts/tests/**/*-tests.mjs"`。
+**升级迁移步骤**（一次性）：接入方先全仓搜索 `process.env`，把在用的变量逐名登记进各自 package.json 的 `atb.envVars`，再升级插件——直接升级会让未登记变量在 lint 时逐处报 error。清单缺失或没有 `atb` 字段视为空清单（任何使用都未声明）；`atb.envVars` 形态非法（非数组或含非字符串项）时规则在装配时明确报错，不静默放行。多登一两个名字只是放宽白名单，误登记成本低。判定形态与静态边界见下文[环境变量清单](#环境变量清单no-undeclared-env-vars)。历史版本的变化见 [CHANGELOG](./CHANGELOG.md)。
 
 ## 级别体系
 
@@ -49,6 +47,7 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 | `atb/no-wrong-access-level` | 非导出方法必须 f_；非导出绑定不得用 i_/t_ 前缀；测试内部导出用 i_、对外测试导出用 t_ 并登记入口；公开导出（含 default、类、解构、再导出与 CommonJS）必须位于 main/exports 声明入口，根 eslint.config.mjs 保留内置宿主入口身份，内部文件导出面用 i_；公开入口返回对象中的方法须定义于门面文件，禁止直接展开、返回或挂载非门面工厂的方法；函数返回对象树中显式前缀键的级别须与函数同级或为 f_（无前缀键随句柄不核级）；注释对账：方法紧邻注释的级别标注（私有/内部/测试专用/外部）须与前缀及导出情况一致（缺失不报，原 no-wrong-access-comment 并入） |
 | `atb/no-unregistered-browser-global-export` | 浏览器源码（`browserDir` 目录）向页面全局（`window`、`globalThis`、`self`、`globalThis.window` 及静态别名）写自定义接口须按「文件 + 精确属性名」登记入口：未登记写入、f_ 文件私有实现上全局、双下划线未声明级别形态、句柄对象字面量的越级 i_/t_ 成员与生产消费 t_ 入口逐处报告；动态键等无法静态确定的写入给出可操作指引；级别判定与 no-wrong-access-level / no-out-of-level-access 同一套 f_/i_/t_ 前缀口径，页面全局导出面只由本规则核对 |
 | `atb/no-undeclared-dependencies-imports` | 未声明依赖三级判定链：dependencies(含 optional)→peerDependencies→开发路径文件（testDir、buildToolDir、根配置 eslint.config.mjs 三源并集）+devDependencies；本包自引用（specifier 包名 = 本包名）放行；不设 ignores，不支持忽略 |
+| `atb/no-undeclared-env-vars` | 未声明环境变量的读写检查：代码读写可静态确定变量名的 `process.env`——点访问读取与写入（含 `=`/`+=`/`??=` 等赋值）、方括号字面量（读写同口径）、可解析常量键、解构读取、`delete`——逐处报 error，消息包含变量名；声明清单在所属包 package.json 的 `atb.envVars` 字段（字符串数组，逐名精确匹配），自锚定所属包根，monorepo 各包按自身清单自查；清单缺失视为空清单，形态非法装配时明确报错；局部绑定遮蔽 `process` 时不检查；动态键、整对象操作与别名链不检查（静态边界如实声明） |
 | `atb/no-import-cycles` | 按真实 AST 构建本包依赖图：相对路径、包名自引用、再导出和静态动态导入统一解析；字符串、注释与影子 require 不当作依赖；内容变更后缓存失效，成环报告完整链 |
 | `atb/no-unmocked-litenvi-in-test` | 测试直接使用需开关的 litenvi 门面时，helper 链内必须有 t_mock/t_install 装配与 t_unmock 复位 |
 | `atb/no-skip-test-exectution` | 禁止 only/skip/todo、测试选项和 TestContext 跳过操作缩减执行 |
@@ -91,6 +90,7 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 静态边界：不推断任意跨文件 helper 返回值、运行时构造和动态对象；只有 now 字段的未知外部对象无法单凭名称认定为时钟。该规则不执行代码，也不验证推进时间的结果；装配与复位仍由 `no-unmocked-litenvi-in-test` 和行为测试检查。
 
 - **scanPath**（依赖类规则）— 管辖路径：路径内文件受检，路径外不受检（由其所属仓库自查）。`no-wrong-access-level`、`no-unmocked-litenvi-in-test` 与 `no-out-of-level-access` 不设 scanPath：前两者受检面由 ESLint files 决定；后者按受检文件向上查找最近 package.json 自锚定项目根（manifest、内外部判定与显示路径的基准），不落在任何包内的文件不受检。`no-undeclared-dependencies-imports` 同样不设 scanPath：自锚定所属包根读依赖清单与解析开发路径（testDir/buildToolDir 同名桥接、根配置内置识别），monorepo 各包按自身清单自查。
+- **atb.envVars**（package.json 自定义字段，缺省空清单）— 环境变量声明清单（no-undeclared-env-vars）：形如 `"atb": { "envVars": ["ATB_X"] }`，为字符串数组，逐名精确匹配，变量名在清单内即放行。清单不经规则选项传入——锚定方式与依赖规则一致：受检文件向上找最近 package.json 即所属包根，monorepo 各包按自身清单自查；清单缺失或没有 `atb` 字段视为空清单（任何使用都未声明），清单存在但形态非法（非数组或含非字符串项）时规则在装配时明确报错，不静默当作空清单。要加新变量，先把名字加进清单再改代码。
 - **testDir**（no-wrong-access-level、no-out-of-level-access）— 测试目录：测试代码唯一居所，目录内文件即测试身份——前者据此要求导出面 `t_`，后者据此放行 `t_`、禁 `i_` 触达。不设多目录与 fixture 名单，所有测试代码集中在 testDir 下管理。仅支持相对仓库根的相对路径（缺省 `scripts/tests`，工厂原样透传），按 ESLint 运行目录解析——**前提约束：ESLint 运行目录必须在仓库根**（工厂与手动注册同此要求）。不支持绝对路径，传入即抛（fail-loud）：运行目录漂移（monorepo 子包、IDE 的 `eslint.workingDirectories`）属配置错误，直接暴露而非静默失效。
 - **requireItemNumberInTest**（工厂参数，缺省 `false`）— 要求每个测试用例紧邻的非空注释包含格式有效的 REQ-/BUG- 单号。使用看板的项目可传 `createConfig({ requireItemNumberInTest: true })`；工厂自动映射到 `no-missing-test-comment` 的 `requireItemNumber` 选项，无需追加规则覆盖块。仅检查格式，不核验条目是否存在；非布尔值明确报错。单独启用该规则时，仍使用规则选项 `requireItemNumber`。
 - **fixedSleepAllowedFiles**（缺省 `[]`，相对项目根的文件路径清单）— `no-fixed-sleep-in-test` 收紧后（测试目录出现真实定时器调用即报）的文件级豁免：清单内文件不检查真实定时器调用，固定等待与裸定时 Promise 照常检查。典型用途是必须演示原生定时器行为的参考用例；传空清单（缺省）时保持裸 `error` 形态。非字符串数组的取值明确报错。
@@ -110,7 +110,7 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 
 ## 接入示例
 
-本包提供全部规则与公共配置工厂 `createConfig`（经 `atb-eslint-plugin/config.mjs` 导入）：工厂按「仓库布局契约」组合规则——项目内全部 js/mjs/cjs 与 ts/tsx 受管，两个文件家族以独立解析面覆盖同一批规则（JS 家族保持 Espree，TS 家族接 typescript-eslint 解析器），角色目录划分身份（测试 `testDir`、依赖 `depsDir`，其余默认生产），全局忽略八层内置（依赖目录、点号隐藏目录、temp/tmp、coverage/output、\*.min.js、image、agent-team-board 数据目录）不接受调用方追加；布局事实全部有默认值，最佳模板形态无需传入 root。工厂通过运行时依赖 `eslint-plugin-package-json` 固定提供 JSON parser，通过运行时依赖 `typescript-eslint` 接线 TS 解析器（`typescript` 作为其伴生运行时依赖一并声明），并默认启用三条清单规则；不继承第三方 recommended 规则，也不再接收 packageJson 入参。
+本包提供全部规则与公共配置工厂 `createConfig`（经 `atb-eslint-plugin/config.mjs` 导入）：工厂按「仓库布局契约」组合规则——项目内全部 js/mjs/cjs 与 ts/tsx 受管，两个文件家族以独立解析面覆盖同一批规则（JS 家族保持 Espree，TS 家族接 typescript-eslint 解析器），角色目录划分身份（测试 `testDir`、依赖 `depsDir`，其余默认生产），全局忽略八层内置（依赖目录、点号隐藏目录、temp/tmp、coverage/output、\*.min.js、image、agent-team-board 数据目录）不接受调用方追加；布局事实全部有默认值，最佳模板形态无需传入 root。工厂通过运行时依赖 `eslint-plugin-package-json` 固定提供 JSON parser，通过运行时依赖 `typescript-eslint` 接线 TS 解析器（`typescript` 作为其伴生运行时依赖一并声明），并默认启用三条清单规则与 `atb/no-undeclared-env-vars`（环境变量先声明再使用，清单在所属包 package.json 的 `atb.envVars`，见[环境变量清单](#环境变量清单no-undeclared-env-vars)）；不继承第三方 recommended 规则，也不再接收 packageJson 入参。
 
 ```js
 import { createConfig } from 'atb-eslint-plugin/config.mjs';
@@ -309,6 +309,23 @@ export default createConfig({
 放行场景：浏览器内置属性（`globals.browser` 清单，如 `name`、`onload`、`location`）的写入、页面全局只读访问（含经别名读取）、本文件局部变量/函数参数/import 遮蔽 `window`、`self`、`globalThis` 后的一切操作；`browserDir` 之外的 Node 宿主侧文件不受检。迁移示例：`window.__game = game;` 改为各消费方 `import { game } from './game.mjs'`（用模块导入替代业务全局）；确需留给测试的只读快照改名为 `t_` 前缀并按上面的登记示例在登记文件内写入。
 
 静态边界（如实声明）：`delete window.x`、`Reflect.set`、`Object.defineProperties` 不在检查清单；经函数参数、返回值或跨文件传播的别名、解构初始化的别名不追踪；对象字面量只核顶层成员键，更深层嵌套不递归核级。对应行为用例位于 `scripts/tests/export/no-unregistered-browser-global-export.test.mjs`。
+
+### 环境变量清单（no-undeclared-env-vars）
+
+**禁止什么**：代码读写未登记的环境变量——凡可静态确定变量名的 `process.env` 访问逐处检查：点访问读取与写入（`process.env.X`、`process.env.X = v`，含 `+=` 等复合赋值与 `??=` 等逻辑赋值）、方括号字面量（`process.env['X']`，读、写同口径）、可解析常量键（`process.env[KEY]`，`KEY` 为字符串字面量或可静态求值的常量绑定，与依赖规则解析动态导入说明符同一口径）、解构读取（`const { X } = process.env` 及对应的赋值解构形态）、`delete process.env.X`。每处未声明使用报一条 error，消息包含变量名。**为什么**：环境变量可以不经登记私自增加——代码直接读写一个新的 `process.env.X` 就能生效，评审和 lint 都拦不住，部署环境需要的变量清单容易悄悄漂移，上线才发现少了变量；机器可核对的声明清单也让「项目用到哪些环境变量」不再靠全仓搜索人工汇总。**该怎么写**：把变量名登记进所属包 package.json 的 `atb.envVars`（字符串数组，逐名精确匹配），再在代码里使用；要加新变量，先登记再改代码。规则类型为 problem，检查全部受管代码（生产、工具与测试），JS 与 TS 两个文件家族同参同判；随配置工厂默认启用，也可手动注册。
+
+```json
+{
+  "name": "my-project",
+  "atb": { "envVars": ["ATB_BODY_LIMIT_BYTES", "ATB_DEBUG_CLEANUP"] }
+}
+```
+
+清单锚定方式与依赖规则一致：受检文件向上找最近的 package.json 即所属包根，monorepo 各包按自身清单自查，不落在任何包内的文件不受检；清单缺失或没有 `atb` 字段视为空清单（任何使用都未声明），清单存在但形态非法（非数组或含非字符串项）时规则在装配时明确报错（抛错并点名 `atb.envVars` 的形态要求），不静默当作空清单。局部同名绑定（参数、变量、导入）遮蔽 `process` 时不检查——影子对象不是真实进程环境，也不是豁免通道。
+
+**接入方升级迁移**（一次性）：先全仓搜索 `process.env` 把在用变量逐名登记进各自 package.json 的 `atb.envVars`，再升级插件；直接升级会让未登记变量在 lint 时逐处报 error。多登一两个名字只是放宽白名单，误登记成本低。
+
+静态边界（如实声明）：动态键且不可解析（`process.env[变量]`、`process.env[函数调用结果]`）、整对象操作（`Object.keys(process.env)` / `Object.entries(process.env)` / `Object.values(process.env)`、展开 `{ ...process.env }`、把 `process.env` 整体作为实参传递、`for-in` 遍历）、别名链（`globalThis.process.env.X`、`global.process.env.X`，以及先把 `process.env`（或 `process`）存进局部变量再按别名访问）、经 `node:process` 等导入产生的本地 `process` 绑定，本版均不报告。这些形态是静态分析的如实边界，不是放行许可：整对象遍历与别名链在评审中仍应按「新增环境变量」对待。检查只读受检源码与所属包清单，不执行受检代码。对应行为用例位于 `scripts/tests/export/no-undeclared-env-vars.test.mjs`。
 
 ### 禁止内部库导入业务代码
 

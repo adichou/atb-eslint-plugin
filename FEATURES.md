@@ -22,6 +22,7 @@ atb-eslint-plugin 是一套 ESLint 规则，管两件事：**代码里的接口�
 | 规则 | 管什么 |
 | --- | --- |
 | `atb/no-undeclared-dependencies-imports` | 导入的包必须在 package.json 里声明；开发路径（测试、构建工具、根配置）可以用 devDependencies |
+| `atb/no-undeclared-env-vars` | 代码读写的环境变量必须先登记进所属包 package.json 的 `atb.envVars` 清单；清单外的 `process.env` 变量名读写（含方括号、常量键、解构、delete）逐处报错 |
 | `atb/no-loose-dependency-specs` | 依赖版本必须写精确版本，不能用 `^`、`latest` 这类浮动写法 |
 | `atb/no-blacklist-module-imports` | 原生文件、网络、进程、定时器等模块统一走 litenvi-node 的入口加载，不直接 `import 'node:fs'`；也不直接调用全局 `setTimeout` 等定时器，统一从 `litenvi-node/lite-timer.mjs` 导入（`browserDir` 浏览器目录除外） |
 | `atb/no-unregistered-browser-global-export` | 浏览器源码向页面全局（`window` 等）挂自定义接口必须登记入口：未登记写入、`f_` 私有实现上全局、双下划线形态、句柄成员越级与生产消费 `t_` 入口都报；入口经工厂 `browserGlobalEntries` 按「文件 + 属性名」登记（随 `browserDir` 启用） |

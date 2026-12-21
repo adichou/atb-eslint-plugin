@@ -4,6 +4,12 @@
 
 本文件记录 atb-eslint-plugin 每个版本对使用方可见的变化。规则的完整说明见 [README](./README.md)，功能分类总览见 [FEATURES](./FEATURES.md)，第一次接入请看 [上手教程](./GUIDE.md)。
 
+## 未发布
+
+### 新增
+
+- **`atb/no-undeclared-env-vars` (REQ-20261213-001)**：环境变量「先声明再使用」——代码读写未登记的 `process.env` 变量名（点访问读取与写入含 `=`/`+=`/`??=` 赋值、方括号字面量读写、可解析常量键、解构读取、`delete`）逐处报 error，消息包含变量名。声明清单在所属包 package.json 的自定义字段 `atb.envVars`（字符串数组，逐名精确匹配）；规则自锚定所属包根，monorepo 各包按自身清单自查；清单缺失或没有 `atb` 字段视为空清单，形态非法（非数组或含非字符串项）在装配时明确报错。规则已注册在插件里并随配置工厂默认启用，JS 与 TS 家族各接线 `error`；动态键、整对象操作、别名链与遮蔽 `process` 的影子对象不报告（边界如实声明）。接入项目升级迁移（一次性）：先全仓搜索 `process.env` 把在用变量逐名登记进各自 package.json 的 `atb.envVars`，再升级插件。本包自身已在 package.json 登记 `ATB_DEBUG_CLEANUP`。
+
 ## 1.3.0
 
 - 默认模块黑名单新增 `playwright`，直接加载该包或其子路径会触发 ESLint 报错。
