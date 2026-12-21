@@ -1,30 +1,27 @@
-# REQ-20261214-003 no-missing-bin-tests 接受按命令名启动、<前缀>-<单号>.test.mjs 命名的 bin 用例
+# REQ-20261214-003 统一 bin、config 和 export 分区的测试文件命名与递归校验
 
 - 状态：submitted（待人工接受）
 - 创建：2026-12-14T13:17:13.187Z
 
 ## 描述
 
-1.2.0 新增的 atb/no-missing-bin-tests 要求 bin 入口的用例命名为 <入口名>-<后缀>-tests.mjs（如 atb-help-tests.mjs），并经静态调用图确认用例直接或经 helper 调用入口文件。agent-team-board（ATB）源仓库按它自己的既有约定写 bin 用例，升级到 1.2.0 后 npm run lint 恒报错，npm test 也被 pretest 挡住，目前只能在 eslint.config.mjs 里把该规则关掉。
+统一命令入口、配置守护和公开导出测试的文件名。三个分区都使用 `<前缀>-<非空后缀>-test.mjs`，前缀分别取自清单中的 bin 命令名、配置文件名去掉扩展名、导出入口文件名去掉扩展名。
 
-对不上的两点：
-1. 命名：ATB 的 bin 用例在 scripts/tests/bin 下递归分目录，命名为 <前缀>-<单号小写>.test.mjs（如 cli-bin-req-20261116-001.test.mjs），共 98 个；npm test 与 test:coverage 只发现 *.test.mjs，-tests.mjs 后缀的文件不会被跑到。-tests.mjs 命名在 ATB 里与测试发现范围冲突。
-2. 启动方式：ATB 的 bin 用例经安装后的命令名启动（spawn('atb', argv)），不直接引用入口文件 bin/atb；规则把无法归因到入口的宿主工具调用判为不算覆盖，而这正是通过 npm 安装交付的命令最真实的调用方式。
+三条规则都递归逐个校验各自分区里的测试文件，包括任意层级的子目录。每个错名文件都独立报告相对路径，即使已有合规用例满足覆盖要求。命名检查和行为证据检查分别执行。
 
-期望：
-- 规则能经配置接受另一种命名口径：<testDir>/bin 下、文件名以 .test.mjs 结尾即算候选，或让命名模板可配置。
-- 规则能经配置接受「按 package.json bin 里声明的命令名启动」算作对该入口的覆盖（例如 hooksDir / uiTest 之外增加 binCommand 之类的接线，或从 package.json 的 bin 键名认定命令名）。
-- 两种口径都不满足时仍按现状报错，不降低默认严格度。
+## 规格清单
 
-不在范围：
-- 不改 ATB 仓库的测试命名与 npm test 通配。
-- ATB 恢复启用该规则由 ATB 侧在本单发布并升级依赖后另行处理。
+| 规则 | 递归扫描分区 | 文件名 | 行为证据 |
+| --- | --- | --- | --- |
+| `atb/no-missing-bin-tests` | `<testDir>/bin/` | `<bin 命令名>-<非空后缀>-test.mjs`，例如 `atb-help-test.mjs` | 直接调用清单指向的入口、经实际调用的辅助函数驱动入口，或实际执行声明的命令名 |
+| `atb/no-missing-config-tests` | `<testDir>/config/` | `<配置文件名去扩展名>-<非空后缀>-test.mjs`，例如 `package-fields-test.mjs` | 真实读取对应配置并断言规则要求的字段 |
+| `atb/no-missing-exports-tests` | `<testDir>/export/` | `<导出入口文件名去扩展名>-<非空后缀>-test.mjs`，例如 `client-connect-test.mjs` | 实际调用公开方法，允许经测试实际调用的辅助函数驱动 |
 
-验收标准：
-- 配置为接受 <前缀>-<单号>.test.mjs 命名与按命令名启动后，对 ATB 源仓库的目录结构，bin 命令 atb 不再报 no-missing-bin-tests。
-- 默认配置行为不变：仍只认 <入口名>-<后缀>-tests.mjs，未配置时不把命令名启动算作覆盖。
-- 新增口径有红灯用例覆盖，npm run lint 与 npm test 通过。
+每个测试文件的前缀须对应当前分区内该规则识别的至少一个目标。bin 前缀取自 `package.json` 的命令名。例如把 `"atb": "bin/atb"` 改为 `"atb": "./bin/cli.mjs"` 后，测试仍叫 `atb-help-test.mjs`。仅提到命令名、调用其他命令或只在清理阶段调用仍不算 bin 覆盖。
 
 ## 验收标准
 
-- [ ] （待补充）
+- 三个分区分别放入一个合规且覆盖目标的文件、一个分区根下的错名文件和一个子目录下的错名文件。每个错名文件均有包含相对路径的命名诊断。将子目录文件改为合规名称后，该文件的命名诊断消失。
+- 覆盖错误前缀、空后缀和旧命名。对 bin 使用 `"atb": "./bin/cli.mjs"` 验证接受 `atb-help-test.mjs`、拒绝 `cli-help-test.mjs`，并验证按声明的命令名启动计入覆盖。
+- 合规文件缺少实际调用、配置读取或必需字段断言时，仍报告对应的覆盖问题。其他分区的文件不计入覆盖。
+- 运行 `npm run lint` 和 `npm test`。ATB 仓库的测试迁移由 ATB 的 REQ-20261214-015 跟进。

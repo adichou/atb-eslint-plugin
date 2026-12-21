@@ -1,4 +1,4 @@
-# 设计 — REQ-20261214-003 no-missing-bin-tests 接受按命令名启动、<前缀>-<单号>.test.mjs 命名的 bin 用例
+# 设计 — REQ-20261214-003 统一 bin、config 和 export 分区的测试文件命名与递归校验
 
 > 由 Agent 在 /dev 开发前补充，人可随时批注。
 
