@@ -6,18 +6,21 @@ import { i_projectRootOf } from '../lib/attributions.mjs';
 import { i_testRuleContext } from '../lib/test-rule-context.mjs';
 import { i_testPageAnalysis } from '../lib/test-page-analysis.mjs';
 import { i_testProperty, i_walkTestNodes } from '../lib/test-quality-analysis.mjs';
+import { i_citedContext } from '../lib/references.mjs';
 
 const f_TIMER = 'litenvi-node/lite-timer.mjs';
 const f_REAL_TIMERS = new Set(['setTimeout', 'setInterval', 'setImmediate']);
 
 export default {
   meta: { type: 'problem', docs: { description: '禁止页面固定等待、单纯定时 Promise 睡眠与真实定时器调用' },
-    schema: [{ type: 'object', properties: { fixedSleepAllowedFiles: { type: 'array', items: { type: 'string' }, default: [] } }, additionalProperties: false }],
+    schema: [{ type: 'object', properties: { fixedSleepAllowedFiles: { type: 'array', items: { type: 'string' }, default: [] }, referencesDir: { type: 'string', minLength: 1 } }, additionalProperties: false }],
     messages: {
-      fixedSleep: '固定睡眠猜测异步完成；请等待可观察信号或使用可控时钟',
-      realTimer: '测试不得直接使用真实定时器（setTimeout/setInterval/setImmediate）：可控等待请用 litenvi-node/lite-timer（Node 侧）或经统一入口的页面时钟 page.clock（界面侧）',
+      // 文案末尾 {{citation}} 引用参考文档出处（REQ-20261215-005 SPEC-04，lib/references.mjs 注入）。
+      fixedSleep: '固定睡眠猜测异步完成；请等待可观察信号或使用可控时钟 {{citation}}',
+      realTimer: '测试不得直接使用真实定时器（setTimeout/setInterval/setImmediate）：可控等待请用 litenvi-node/lite-timer（Node 侧）或经统一入口的页面时钟 page.clock（界面侧） {{citation}}',
     } },
-  create(context) {
+  create(rawContext) {
+    const context = i_citedContext(rawContext, 'test-writing.md', '测试设计原则');
     const { source, api, global, report } = i_testRuleContext(context), pages = i_testPageAnalysis(source, api);
     const root = i_projectRootOf(context.filename);
     const allowedFiles = (context.options[0]?.fixedSleepAllowedFiles || []).map(item => path.resolve(root || '.', item));

@@ -9,6 +9,7 @@
 import path from 'node:path';
 import { i_checkFacadeMethods } from '../lib/facade-methods.mjs';
 import { i_entryFacesOf, i_minimatch, i_projectRootOf } from '../lib/attributions.mjs';
+import { i_citedContext } from '../lib/references.mjs';
 
 const LEVEL_PREFIXES = ['i_', 't_'];
 const DEFAULT_TEST_DIR = 'scripts/tests';
@@ -23,21 +24,24 @@ export default {
  type: 'object',
  properties: {
  testDir: { type: 'string' },
+ referencesDir: { type: 'string', minLength: 1 },
  },
  additionalProperties: false,
  }],
+ // 文案末尾 {{citation}} 引用参考文档出处（REQ-20261215-005 SPEC-04，lib/references.mjs 注入）。
  messages: {
- publicMethodOffFace: "公开接口 '{{name}}' 定义于非门面文件 '{{file}}'，请在 package.json 声明的门面中显式定义公开方法，并调用内部协作接口",
- notFilePrivate: "非导出方法 '{{name}}' 必须以 f_ 开头（文件私有）：不在导出面的方法一律 f_ 前缀",
- wrongLocalLevel: "非导出绑定 '{{name}}' 使用了级别前缀（{{prefix}}_）：非导出局部是文件私有的——函数须 f_，数据无须前缀（i_/t_ 只用于导出面）",
- testExportLevel: "测试文件导出 '{{name}}' 必须以 i_（包内测试协作）或 t_（对外测试接口）开头，文件私有实现不得导出",
- publicExportOffFace: "非入口面文件的{{kind}}导出 '{{name}}'：公开/t_ 导出属于对外接口面（manifest main/exports 声明的文件），内部文件的导出面用 i_（包内协作）或收敛为模块内部实现",
- methodCommentConflict: "方法 '{{name}}' 注释标注「{{found}}」与访问级别「{{expected}}」矛盾（{{reason}}）",
- returnLevelExceed: "函数返回对象的成员 '{{name}}' 显式声明级别（{{memberLevel}}）与句柄受众（函数级别 {{fnLevel}}）不符：返回面经句柄流动，显式前缀键只能与函数同级或为 f_（无前缀键随句柄，不核级）",
+ publicMethodOffFace: "公开接口 '{{name}}' 定义于非门面文件 '{{file}}'，请在 package.json 声明的门面中显式定义公开方法，并调用内部协作接口 {{citation}}",
+ notFilePrivate: "非导出方法 '{{name}}' 必须以 f_ 开头（文件私有）：不在导出面的方法一律 f_ 前缀 {{citation}}",
+ wrongLocalLevel: "非导出绑定 '{{name}}' 使用了级别前缀（{{prefix}}_）：非导出局部是文件私有的——函数须 f_，数据无须前缀（i_/t_ 只用于导出面） {{citation}}",
+ testExportLevel: "测试文件导出 '{{name}}' 必须以 i_（包内测试协作）或 t_（对外测试接口）开头，文件私有实现不得导出 {{citation}}",
+ publicExportOffFace: "非入口面文件的{{kind}}导出 '{{name}}'：公开/t_ 导出属于对外接口面（manifest main/exports 声明的文件），内部文件的导出面用 i_（包内协作）或收敛为模块内部实现 {{citation}}",
+ methodCommentConflict: "方法 '{{name}}' 注释标注「{{found}}」与访问级别「{{expected}}」矛盾（{{reason}}） {{citation}}",
+ returnLevelExceed: "函数返回对象的成员 '{{name}}' 显式声明级别（{{memberLevel}}）与句柄受众（函数级别 {{fnLevel}}）不符：返回面经句柄流动，显式前缀键只能与函数同级或为 f_（无前缀键随句柄，不核级） {{citation}}",
  },
  },
 
- create(context) {
+ create(rawContext) {
+ const context = i_citedContext(rawContext, 'access-levels.md', '四个级别');
  const options = context.options[0] || {};
  // 测试身份：testDir（相对仓库根的相对路径，缺省 scripts/tests）目录内即测试文件，导出面只
  // 放行 t_；受检面本身交由 ESLint files 配置，本规则不设路径门。前提约束：ESLint 运行目录必须

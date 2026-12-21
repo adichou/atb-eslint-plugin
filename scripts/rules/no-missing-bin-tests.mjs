@@ -21,6 +21,7 @@ import fs from 'litenvi-node/lite-fs.mjs';
 import { i_projectRootOf } from '../lib/attributions.mjs';
 import { i_testEntryManifest, i_analyzeTestEntries } from '../lib/test-entry-analysis.mjs';
 import { i_ROOT_CONFIGS, i_isCoverTestName, i_parseOptionsOf, i_parserOf } from '../lib/naming-conventions.mjs';
+import { i_citedContext } from '../lib/references.mjs';
 
 const DEFAULT_TEST_DIR = 'scripts/tests';
 const BIN_PARTITION = 'bin';
@@ -74,18 +75,21 @@ export default {
       type: 'object',
       properties: {
         testDir: { type: 'string' },
+        referencesDir: { type: 'string', minLength: 1 },
       },
       additionalProperties: false,
     }],
+    // 文案末尾 {{citation}} 引用参考文档出处（REQ-20261215-005 SPEC-04，lib/references.mjs 注入）。
     messages: {
-      missingBinTestFile: "bin 命令 '{{command}}' 的入口 '{{entry}}' 没有对应测试用例：请在 testDir 的 bin 分区提供 '{{test}}' 命名并实际调用该入口的用例（直接调用或经实际调用的 helper 驱动）",
-      binTestNoDrive: "bin 命令 '{{command}}' 的入口 '{{entry}}' 的命名匹配测试没有实际调用该入口：只读取清单、提到命令名或调用其他命令不算覆盖",
-      binTestAnalysisFailed: "无法分析 bin 测试 '{{file}}' 的入口调用链：{{message}}",
-      binManifestUnreadable: '无法读取 package.json 的 bin 声明：{{message}}',
+      missingBinTestFile: "bin 命令 '{{command}}' 的入口 '{{entry}}' 没有对应测试用例：请在 testDir 的 bin 分区提供 '{{test}}' 命名并实际调用该入口的用例（直接调用或经实际调用的 helper 驱动） {{citation}}",
+      binTestNoDrive: "bin 命令 '{{command}}' 的入口 '{{entry}}' 的命名匹配测试没有实际调用该入口：只读取清单、提到命令名或调用其他命令不算覆盖 {{citation}}",
+      binTestAnalysisFailed: "无法分析 bin 测试 '{{file}}' 的入口调用链：{{message}} {{citation}}",
+      binManifestUnreadable: '无法读取 package.json 的 bin 声明：{{message}} {{citation}}',
     },
   },
 
-  create(context) {
+  create(rawContext) {
+    const context = i_citedContext(rawContext, 'test-entry.md', '入口从哪里读取');
     // 锚点：包根的根配置（eslint.config.mjs 与 eslint.config.ts 双形态，约定见 naming-conventions）；
     // 其他文件不受检，包外文件不受检。
     const filename = path.resolve(context.filename || context.getFilename());

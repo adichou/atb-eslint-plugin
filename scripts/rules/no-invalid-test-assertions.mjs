@@ -1,15 +1,18 @@
 // 断言检查：实际执行、非空诊断、明显恒真和异常匹配；异步消费另由等待规则负责。
 import { i_testRuleContext } from '../lib/test-rule-context.mjs';
 import { i_testHasAssertions } from '../lib/test-quality-analysis.mjs';
+import { i_citedContext } from '../lib/references.mjs';
 const f_MESSAGE_INDEX = { ok: 1, equal: 2, notEqual: 2, strictEqual: 2, notStrictEqual: 2, deepEqual: 2, notDeepEqual: 2, deepStrictEqual: 2, notDeepStrictEqual: 2, partialDeepStrictEqual: 2, match: 2, doesNotMatch: 2, throws: 2, rejects: 2, doesNotThrow: 2, doesNotReject: 2, fail: 0 };
 export default {
-  meta: { type: 'problem', docs: { description: '检查实际断言、诊断消息、恒真和异常匹配' }, schema: [], messages: {
-    missingAssertion: '用例缺少实际执行的完整断言；未调用函数和单独 expect() 不能代替',
-    missingAssertMessage: '断言必须提供非空诊断消息（{{method}}）', constantAssertion: '明显恒真断言不能验证业务结果',
-    throwsAsync: '同步异常断言不能接收 async 回调，应使用并等待 rejects/doesNotReject',
-    throwsExpectation: '异常断言必须提供错误匹配条件，诊断消息不能代替错误匹配',
+  meta: { type: 'problem', docs: { description: '检查实际断言、诊断消息、恒真和异常匹配' }, schema: [{ type: 'object', properties: { referencesDir: { type: 'string', minLength: 1 } }, additionalProperties: false }], messages: {
+    // 文案末尾 {{citation}} 引用参考文档出处（REQ-20261215-005 SPEC-04，lib/references.mjs 注入）。
+    missingAssertion: '用例缺少实际执行的完整断言；未调用函数和单独 expect() 不能代替 {{citation}}',
+    missingAssertMessage: '断言必须提供非空诊断消息（{{method}}） {{citation}}', constantAssertion: '明显恒真断言不能验证业务结果 {{citation}}',
+    throwsAsync: '同步异常断言不能接收 async 回调，应使用并等待 rejects/doesNotReject {{citation}}',
+    throwsExpectation: '异常断言必须提供错误匹配条件，诊断消息不能代替错误匹配 {{citation}}',
   } },
-  create(context) {
+  create(rawContext) {
+    const context = i_citedContext(rawContext, 'test-writing.md', '断言规则');
     const { api, value, empty, report } = i_testRuleContext(context), cases = [];
     return {
       CallExpression(node) {

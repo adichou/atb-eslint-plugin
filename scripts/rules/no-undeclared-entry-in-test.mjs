@@ -8,6 +8,7 @@ import { i_builtinModuleAllows } from '../lib/test-module-exceptions.mjs';
 import { i_configEntries, i_configTestName, i_configTestEvidence } from '../lib/config-test-analysis.mjs';
 import { i_testEntryManifest, i_testCommandWords, i_resolveTestModule, i_isTestImportEntry, i_analyzeTestEntries, i_isHostAdapterInit } from '../lib/test-entry-analysis.mjs';
 import { i_configTestNames, i_isTestFileName } from '../lib/naming-conventions.mjs';
+import { i_citedContext } from '../lib/references.mjs';
 
 // 私有：路径包含关系按完整目录段判定。
 function f_inside(root, file) {
@@ -35,6 +36,7 @@ export default {
         hooksDir: { type: 'string' },
         skillsDir: { type: 'string' },
         packageJsonPath: { type: 'string' },
+        referencesDir: { type: 'string', minLength: 1 },
         uiTest: {
           type: ['object', 'null'],
           properties: { enabled: { type: 'boolean' }, startup: { type: 'string' }, index: { type: 'string' } },
@@ -43,28 +45,30 @@ export default {
       },
       additionalProperties: false,
     }],
+    // 文案末尾 {{citation}} 引用参考文档出处（REQ-20261215-005 SPEC-04，lib/references.mjs 注入）。
     messages: {
-      testOutsidePartitions: "测试文件 '{{file}}' 不在测试分区（bin/export/ui/config）内：每篇测试必须归入一个分区声明所测业务",
-      undeclaredConfigTest: 'config 分区只能测试已登记的 packageJsonPath、eslint.config.mjs、hooksDir 配置或 skillsDir 下的技能文件，文件名须采用对应的约定守护名',
-      configTestNoRead: 'config 分区测试必须实际导入或通过已绑定的 fs API 读取对应配置；路径字符串、未调用函数和假读取对象不算证据',
-      configTestNoFieldAssertion: 'config 分区测试必须用 node:assert 对真实配置读取结果断言字段（逐例不限定字段，关键字段由约定守护用例负责），假对象与断言说明文本不能代替',
-      undeclaredEntry: "bin 分区测试的驱动目标 '{{file}}' 不在 package.json bin 声明块或 hooksDir 的 hook 命令声明中",
-      unresolvableEntry: '进程驱动的脚本目标无法静态解析，请改为明确路径常量以便入口核验',
-      importOffExportFace: "export 分区测试 import 的 '{{file}}' 不在 package.json exports/main 声明面：导出 API 业务测试只能经声明面文件测试",
-      driveOffStartup: "ui 分区测试没有执行 uiTest.startup（'{{startup}}'）要求的命令参数",
-      configStartupMissing: 'uiTest 已启用但未声明 startup：必须声明启动命令',
-      startupOffBin: "uiTest.startup 的入口文件 '{{file}}' 不在 package.json bin 声明块",
-      invalidIndexConfig: 'uiTest.index 必须是站内首页路径，例如 / 或 /index.html，不能包含协议、查询或片段',
-      spawnInExportPartition: 'export 分区测试的进程驱动放错分区：本包 bin 应移至 bin/ 或 ui/；本包公开子进程 API 可自测，仅 litenvi-node 内置的原生对照文件可调用原生进程',
-      missingBinEntry: 'bin 分区测试必须实际调用 package.json bin 声明块或 hooksDir 的 hook 命令文件；只导入 helper 或运行测试 runner 不算业务入口',
-      missingExportEntry: 'export 分区每个用例必须实际使用 package.json exports/main 声明的入口；内建、第三方依赖和未调用的 helper 不算被测入口',
-      missingStartupCall: "ui 分区测试必须实际执行 uiTest.startup 命令（'{{startup}}'），可通过已调用的 helper 完成",
-      missingIndexNavigation: "ui 分区测试必须通过浏览器页面导航到 http://127.0.0.1:{port}{{index}}，可通过已调用的 helper 完成",
-      invalidIndexNavigation: "未找到符合约定的首页导航：应访问 http://127.0.0.1:{port}{{index}}，实际 '{{url}}'",
-      helperAnalysisFailed: "无法分析测试入口调用链 '{{file}}'：{{message}}",
+      testOutsidePartitions: "测试文件 '{{file}}' 不在测试分区（bin/export/ui/config）内：每篇测试必须归入一个分区声明所测业务 {{citation}}",
+      undeclaredConfigTest: 'config 分区只能测试已登记的 packageJsonPath、eslint.config.mjs、hooksDir 配置或 skillsDir 下的技能文件，文件名须采用对应的约定守护名 {{citation}}',
+      configTestNoRead: 'config 分区测试必须实际导入或通过已绑定的 fs API 读取对应配置；路径字符串、未调用函数和假读取对象不算证据 {{citation}}',
+      configTestNoFieldAssertion: 'config 分区测试必须用 node:assert 对真实配置读取结果断言字段（逐例不限定字段，关键字段由约定守护用例负责），假对象与断言说明文本不能代替 {{citation}}',
+      undeclaredEntry: "bin 分区测试的驱动目标 '{{file}}' 不在 package.json bin 声明块或 hooksDir 的 hook 命令声明中 {{citation}}",
+      unresolvableEntry: '进程驱动的脚本目标无法静态解析，请改为明确路径常量以便入口核验 {{citation}}',
+      importOffExportFace: "export 分区测试 import 的 '{{file}}' 不在 package.json exports/main 声明面：导出 API 业务测试只能经声明面文件测试 {{citation}}",
+      driveOffStartup: "ui 分区测试没有执行 uiTest.startup（'{{startup}}'）要求的命令参数 {{citation}}",
+      configStartupMissing: 'uiTest 已启用但未声明 startup：必须声明启动命令 {{citation}}',
+      startupOffBin: "uiTest.startup 的入口文件 '{{file}}' 不在 package.json bin 声明块 {{citation}}",
+      invalidIndexConfig: 'uiTest.index 必须是站内首页路径，例如 / 或 /index.html，不能包含协议、查询或片段 {{citation}}',
+      spawnInExportPartition: 'export 分区测试的进程驱动放错分区：本包 bin 应移至 bin/ 或 ui/；本包公开子进程 API 可自测，仅 litenvi-node 内置的原生对照文件可调用原生进程 {{citation}}',
+      missingBinEntry: 'bin 分区测试必须实际调用 package.json bin 声明块或 hooksDir 的 hook 命令文件；只导入 helper 或运行测试 runner 不算业务入口 {{citation}}',
+      missingExportEntry: 'export 分区每个用例必须实际使用 package.json exports/main 声明的入口；内建、第三方依赖和未调用的 helper 不算被测入口 {{citation}}',
+      missingStartupCall: "ui 分区测试必须实际执行 uiTest.startup 命令（'{{startup}}'），可通过已调用的 helper 完成 {{citation}}",
+      missingIndexNavigation: "ui 分区测试必须通过浏览器页面导航到 http://127.0.0.1:{port}{{index}}，可通过已调用的 helper 完成 {{citation}}",
+      invalidIndexNavigation: "未找到符合约定的首页导航：应访问 http://127.0.0.1:{port}{{index}}，实际 '{{url}}' {{citation}}",
+      helperAnalysisFailed: "无法分析测试入口调用链 '{{file}}'：{{message}} {{citation}}",
     },
   },
-  create(context) {
+  create(rawContext) {
+    const context = i_citedContext(rawContext, 'test-entry.md', '入口从哪里读取');
     const options = context.options[0] || {};
     const cwd = context.cwd || context.getCwd();
     const testDirInput = options.testDir || 'scripts/tests';

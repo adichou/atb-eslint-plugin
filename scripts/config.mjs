@@ -40,6 +40,12 @@
 //   http://127.0.0.1:{port}/{index}，端口可动态，首页 index 缺省 /。
 // - deniedModules（缺省环境组）：在统一原生环境禁令上追加的模块黑名单，不可清空原生环境组。
 // - requireItemNumberInTest（缺省 false）：是否要求测试用例紧邻注释包含 REQ-/BUG- 单号。
+// - referencesDir（缺省 'agent-team-board/runtime/skills/references'）：规则报错文案里引用参考
+//   文档的目录（相对项目根，REQ-20261215-005 SPEC-03/04）。七条由参考文档衍生的规则
+//   （no-missing-test-comment、no-fixed-sleep-in-test、no-invalid-test-assertions、
+//   no-wrong-access-level、no-out-of-level-access、no-undeclared-entry-in-test、no-missing-bin-tests）
+//   的文案末尾按「见 <referencesDir>/<文档名>.md › <章节名>」引用出处；规则脱离工厂独立注册时
+//   按同一默认值拼装。规则不做文件存在性检查，只按配置拼路径写进文案。
 // - packageJsonPath 守护同名桥接：配置测试守护（no-missing-config-tests）的守护对象为固定
 //   双配置——根配置（eslint.config.mjs / eslint.config.ts 家族内置常量，按实际存在登记）与
 //   packageJsonPath 指向的清单（缺省 'package.json'），并追加 hooksDir 下的 JSON；不设自由守护
@@ -62,6 +68,7 @@ import atbRules from './plugin.mjs';
 import packageJsonPlugin from 'eslint-plugin-package-json';
 import tsEslint from 'typescript-eslint';
 import globals from 'globals';
+import { i_DEFAULT_REFERENCES_DIR } from './lib/references.mjs';
 
 // 目录 → JS 受管面：统一覆盖 js/mjs/cjs 三扩展名（glob 由 ESLint 配置作用域解析）。
 const f_jsFilesUnder = (dir) => [`${dir}/**/*.js`, `${dir}/**/*.mjs`, `${dir}/**/*.cjs`];
@@ -79,6 +86,7 @@ export function createConfig({
   packageJsonPath = 'package.json',
   hooksDir = '',
   skillsDir = '',
+  referencesDir,
   requireItemNumberInTest = false,
   fixedSleepAllowedFiles = [],
   deniedModules = ['node:fs', 'node:http', 'node:https', 'node:child_process', 'node:process', 'playwright'],
@@ -86,6 +94,11 @@ export function createConfig({
 } = {}) {
   const unsupported = Object.keys(unsupportedOptions).filter(key => key !== 'libDir');
   if (unsupported.length) throw new TypeError(`createConfig 不支持配置参数：${unsupported.join(', ')}`);
+  // referencesDir：fail-loud（与 requireItemNumberInTest 同款）；未传按默认值处理（SPEC-03）。
+  if (referencesDir !== undefined && (typeof referencesDir !== 'string' || !referencesDir)) {
+    throw new TypeError(`referencesDir 必须为字符串（相对项目根的参考文档目录，缺省 ${i_DEFAULT_REFERENCES_DIR}）`);
+  }
+  const resolvedReferencesDir = referencesDir ?? i_DEFAULT_REFERENCES_DIR;
   if (typeof requireItemNumberInTest !== 'boolean') throw new TypeError('requireItemNumberInTest 必须为布尔值');
   if (typeof browserDir !== 'string') throw new TypeError('browserDir 必须为字符串（相对项目根的目录，空字符串表示不启用）');
   if (!Array.isArray(browserGlobalEntries)) throw new TypeError('browserGlobalEntries 必须为数组（页面全局入口登记清单）；条目完整性由规则装配时校验');
@@ -221,7 +234,7 @@ export function createConfig({
     files: globs,
     languageOptions: { ...languageOptions },
     rules: {
-      'atb/no-wrong-access-level': ['error', { testDir }],
+      'atb/no-wrong-access-level': ['error', { testDir, referencesDir: resolvedReferencesDir }],
     },
   },
 
@@ -230,7 +243,7 @@ export function createConfig({
     files: globs,
     languageOptions: { ...languageOptions },
     rules: {
-      'atb/no-out-of-level-access': ['error', { testDir }],
+      'atb/no-out-of-level-access': ['error', { testDir, referencesDir: resolvedReferencesDir }],
     },
   },
   ];
@@ -284,7 +297,7 @@ export function createConfig({
     languageOptions: { ...jsLanguage },
     rules: {
       'atb/no-missing-config-tests': ['error', { testDir, packageJsonPath, hooksDir }],
-      'atb/no-missing-bin-tests': ['error', { testDir }],
+      'atb/no-missing-bin-tests': ['error', { testDir, referencesDir: resolvedReferencesDir }],
     },
   },
   // -- 禁止不从公开定义的入口进行测试：bin/export/ui/config 分别绑定命令、公开 API、页面和配置证据 ----
@@ -296,7 +309,7 @@ export function createConfig({
     files: f_jsFilesUnder(testDir),
     languageOptions: { ...jsLanguage },
     rules: {
-      'atb/no-undeclared-entry-in-test': ['error', { testDir, packageJsonPath, hooksDir, skillsDir, uiTest }],
+      'atb/no-undeclared-entry-in-test': ['error', { testDir, packageJsonPath, hooksDir, skillsDir, uiTest, referencesDir: resolvedReferencesDir }],
     },
   },
   // ----- 禁止编写不合规范的测试用例 ----------
@@ -306,15 +319,15 @@ export function createConfig({
     rules: {
       'atb/no-skip-test-exectution': 'error',
       'atb/no-invalid-test-definition': 'error',
-      'atb/no-missing-test-comment': requireItemNumberInTest ? ['error', { requireItemNumber: true }] : 'error',
-      'atb/no-invalid-test-assertions': 'error',
+      'atb/no-missing-test-comment': requireItemNumberInTest ? ['error', { requireItemNumber: true, referencesDir: resolvedReferencesDir }] : ['error', { referencesDir: resolvedReferencesDir }],
+      'atb/no-invalid-test-assertions': ['error', { referencesDir: resolvedReferencesDir }],
       'atb/no-unawaited-test-operations': 'error',
       // REQ-20261208-006：no-fixed-sleep-in-test 收紧为「测试目录出现真实 setTimeout / setInterval /
       // setImmediate 调用即报错」；fixedSleepAllowedFiles 是文件级豁免清单（缺省空——不传参时保持
       // 与旧形态一致的裸 'error'），供个别必须演示原生定时器的参考用例登记。
       ...(fixedSleepAllowedFiles.length
-        ? { 'atb/no-fixed-sleep-in-test': ['error', { fixedSleepAllowedFiles }] }
-        : { 'atb/no-fixed-sleep-in-test': 'error' }),
+        ? { 'atb/no-fixed-sleep-in-test': ['error', { fixedSleepAllowedFiles, referencesDir: resolvedReferencesDir }] }
+        : { 'atb/no-fixed-sleep-in-test': ['error', { referencesDir: resolvedReferencesDir }] }),
       'atb/no-direct-page-clock-in-test': 'error',
       'atb/no-custom-timers-in-test': ['error', { testDir }],
       'atb/no-business-replacement-in-test': ['error', { testDir }],
@@ -333,7 +346,7 @@ export function createConfig({
     files: f_tsFilesUnder(testDir),
     languageOptions: { ...tsLanguage },
     rules: {
-      'atb/no-undeclared-entry-in-test': ['error', { testDir, packageJsonPath, hooksDir, skillsDir, uiTest }],
+      'atb/no-undeclared-entry-in-test': ['error', { testDir, packageJsonPath, hooksDir, skillsDir, uiTest, referencesDir: resolvedReferencesDir }],
     },
   },
   {
@@ -342,12 +355,12 @@ export function createConfig({
     rules: {
       'atb/no-skip-test-exectution': 'error',
       'atb/no-invalid-test-definition': 'error',
-      'atb/no-missing-test-comment': requireItemNumberInTest ? ['error', { requireItemNumber: true }] : 'error',
-      'atb/no-invalid-test-assertions': 'error',
+      'atb/no-missing-test-comment': requireItemNumberInTest ? ['error', { requireItemNumber: true, referencesDir: resolvedReferencesDir }] : ['error', { referencesDir: resolvedReferencesDir }],
+      'atb/no-invalid-test-assertions': ['error', { referencesDir: resolvedReferencesDir }],
       'atb/no-unawaited-test-operations': 'error',
       ...(fixedSleepAllowedFiles.length
-        ? { 'atb/no-fixed-sleep-in-test': ['error', { fixedSleepAllowedFiles }] }
-        : { 'atb/no-fixed-sleep-in-test': 'error' }),
+        ? { 'atb/no-fixed-sleep-in-test': ['error', { fixedSleepAllowedFiles, referencesDir: resolvedReferencesDir }] }
+        : { 'atb/no-fixed-sleep-in-test': ['error', { referencesDir: resolvedReferencesDir }] }),
       'atb/no-direct-page-clock-in-test': 'error',
       'atb/no-custom-timers-in-test': ['error', { testDir }],
       'atb/no-business-replacement-in-test': ['error', { testDir }],

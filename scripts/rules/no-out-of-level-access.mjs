@@ -7,6 +7,7 @@
 import path from 'node:path';
 import { i_evaluateStaticString, i_projectRootOf } from '../lib/attributions.mjs';
 import { i_moduleAccess } from '../lib/module-access.mjs';
+import { i_citedContext } from '../lib/references.mjs';
 
 const DEFAULT_TEST_DIR = 'scripts/tests';
 function f_classify(name) {
@@ -24,25 +25,28 @@ export default {
  type: 'object',
  properties: {
  testDir: { type: 'string' },
+ referencesDir: { type: 'string', minLength: 1 },
  },
  additionalProperties: false,
  }],
+ // 文案末尾 {{citation}} 引用参考文档出处（REQ-20261215-005 SPEC-04，lib/references.mjs 注入）。
  messages: {
- crossPackagePath: "跨包文件路径引用 '{{target}}' 被禁止；请通过对方包名与公开入口加载",
- productionDependsOnTests: "生产文件 {{file}} 不能加载测试模块 '{{target}}'",
- unresolvedModuleTarget: '无法静态确定模块加载目标或解析基准，不能确认包与测试边界；请使用明确的模块来源',
- externalInternalAccess: "'{{name}}' 是包内接口（i_），不能跨包导入或访问",
- productionTestInternalAccess: "'{{name}}' 是测试侧的包内接口（i_），生产文件 {{file}} 禁止导入或访问",
+ crossPackagePath: "跨包文件路径引用 '{{target}}' 被禁止；请通过对方包名与公开入口加载 {{citation}}",
+ productionDependsOnTests: "生产文件 {{file}} 不能加载测试模块 '{{target}}' {{citation}}",
+ unresolvedModuleTarget: '无法静态确定模块加载目标或解析基准，不能确认包与测试边界；请使用明确的模块来源 {{citation}}',
+ externalInternalAccess: "'{{name}}' 是包内接口（i_），不能跨包导入或访问 {{citation}}",
+ productionTestInternalAccess: "'{{name}}' 是测试侧的包内接口（i_），生产文件 {{file}} 禁止导入或访问 {{citation}}",
 
- filePrivateAccess: "'{{name}}' 是文件私有接口（f_ 前缀），禁止跨文件导入或经模块对象访问",
- testInternalAccess: "'{{name}}' 是包内协作接口（i_ 前缀），调用方位于测试侧、提供方位于生产侧，禁止测试访问生产内部实现",
- testOnlyAccess: "'{{name}}' 是测试专用接口（t_ 前缀），生产文件 {{file}} 禁止引用或调用",
- filePrivateExport: "'{{name}}' 是文件私有接口，禁止出现在导出面（具名导出或导出对象键）",
- testOnlyExport: "'{{name}}' 是测试专用接口，仅测试文件可导出；生产文件 {{file}} 禁止导出",
+ filePrivateAccess: "'{{name}}' 是文件私有接口（f_ 前缀），禁止跨文件导入或经模块对象访问 {{citation}}",
+ testInternalAccess: "'{{name}}' 是包内协作接口（i_ 前缀），调用方位于测试侧、提供方位于生产侧，禁止测试访问生产内部实现 {{citation}}",
+ testOnlyAccess: "'{{name}}' 是测试专用接口（t_ 前缀），生产文件 {{file}} 禁止引用或调用 {{citation}}",
+ filePrivateExport: "'{{name}}' 是文件私有接口，禁止出现在导出面（具名导出或导出对象键） {{citation}}",
+ testOnlyExport: "'{{name}}' 是测试专用接口，仅测试文件可导出；生产文件 {{file}} 禁止导出 {{citation}}",
  },
  },
 
- create(context) {
+ create(rawContext) {
+ const context = i_citedContext(rawContext, 'access-levels.md', '测试访问业务接口与 helper 接口的边界');
  const options = context.options[0] || {};
  // 项目根自锚定：受检文件向上找最近 package.json；不落在任何包内的文件不受检（库实现文件
  // 可定义导出 t_ 的场景由此天然成立——库文件按其自身包根自查）。
