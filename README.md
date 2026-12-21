@@ -46,6 +46,7 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 | `atb/no-out-of-level-access` | 先禁止跨包文件路径引用和生产文件加载测试目录/可执行测试，再检查 f_ 跨文件、i_ 跨包与生产/测试跨侧访问、t_ 生产消费；跨包必须通过包名与 Node 入口加载，软链接按真实包归属判断。保留模块对象来源，普通返回值不传播接口身份；未知动态目标沿静态边界停止归因 |
 | `atb/no-wrong-access-level` | 非导出方法必须 f_；非导出绑定不得用 i_/t_ 前缀；测试内部导出用 i_、对外测试导出用 t_ 并登记入口；公开导出（含 default、类、解构、再导出与 CommonJS）必须位于 main/exports 声明入口，根 eslint.config.mjs 保留内置宿主入口身份，内部文件导出面用 i_；公开入口返回对象中的方法须定义于门面文件，禁止直接展开、返回或挂载非门面工厂的方法；函数返回对象树中显式前缀键的级别须与函数同级或为 f_（无前缀键随句柄不核级）；注释对账：方法紧邻注释的级别标注（私有/内部/测试专用/外部）须与前缀及导出情况一致（缺失不报，原 no-wrong-access-comment 并入） |
 | `atb/no-unregistered-browser-global-export` | 浏览器源码（`browserDir` 目录）向页面全局（`window`、`globalThis`、`self`、`globalThis.window` 及静态别名）写自定义接口须按「文件 + 精确属性名」登记入口：未登记写入、f_ 文件私有实现上全局、双下划线未声明级别形态、句柄对象字面量的越级 i_/t_ 成员与生产消费 t_ 入口逐处报告；动态键等无法静态确定的写入给出可操作指引；级别判定与 no-wrong-access-level / no-out-of-level-access 同一套 f_/i_/t_ 前缀口径，页面全局导出面只由本规则核对 |
+| `atb/no-unregistered-eslint-disable` | ESLint 行内禁用指令集中登记审查：未登记的 `eslint-disable-line` / `eslint-disable-next-line` 按指令列出的每个规则 ID 逐条报告；整文件禁用与范围禁用对（`eslint-disable` / `eslint-enable`）、未指定规则 ID 的全禁与试图禁用本规则的指令一律报错；豁免按「文件 + 规则 ID + 目标行文本」在工厂 `eslintDisableEntries` 登记，一条登记只放行一次，过期登记（源码行或规则 ID 变动、指令已删除、重复残留）报错提醒更新 |
 | `atb/no-undeclared-dependencies-imports` | 未声明依赖三级判定链：dependencies(含 optional)→peerDependencies→开发路径文件（testDir、buildToolDir、根配置 eslint.config.mjs 三源并集）+devDependencies；本包自引用（specifier 包名 = 本包名）放行；不设 ignores，不支持忽略 |
 | `atb/no-undeclared-env-vars` | 未声明环境变量的读写检查：代码读写可静态确定变量名的 `process.env`——点访问读取与写入（含 `=`/`+=`/`??=` 等赋值）、方括号字面量（读写同口径）、可解析常量键、解构读取、`delete`——逐处报 error，消息包含变量名；声明清单在所属包 package.json 的 `atb.envVars` 字段（字符串数组，逐名精确匹配），自锚定所属包根，monorepo 各包按自身清单自查；清单缺失视为空清单，形态非法装配时明确报错；局部绑定遮蔽 `process` 时不检查；动态键、整对象操作与别名链不检查（静态边界如实声明） |
 | `atb/no-import-cycles` | 按真实 AST 构建本包依赖图：相对路径、包名自引用、再导出和静态动态导入统一解析；字符串、注释与影子 require 不当作依赖；内容变更后缓存失效，成环报告完整链 |
@@ -100,6 +101,20 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 - **uiTest**（缺省 `null`，关闭）— UI 测试启动与首页约定；启用时传入 `{ startup, index?, enabled? }`，`enabled: false` 也表示关闭。工厂将 `hooksDir`、`uiTest` 等参数直接传给相应规则，默认空值继续表示关闭。
 - **browserDir**（缺省 `''`，关闭；相对项目根）— 浏览器环境代码目录：该目录下的受管 JS 声明浏览器内置全局（`window`、`document`、`fetch` 等）+ 语言内置；其余受管 JS 声明 Node 内置全局（`process`、`Buffer` 等）+ 语言内置。浏览器目录文件不混入 Node 全局，`process` 照样报未定义。该目录同时豁免 `atb/no-blacklist-module-imports` 的全局定时器直接调用检查（页面定时器由 page.clock 控制）；未配置时该规则不豁免任何目录。
 - **browserGlobalEntries**（默认 `[]`）用于登记 `atb/no-unregistered-browser-global-export` 检查的页面全局入口。配置 `browserDir` 后，为允许的入口填写 `{ file, property, description }`，分别对应项目相对路径、精确属性名和用途。例如，可为 `src/browser/app.mjs` 登记测试专用入口 `t_readState`。普通业务调用应改用模块导入，避免把业务接口挂到页面全局。
+- **eslintDisableEntries**（默认 `[]`）用于登记 `atb/no-unregistered-eslint-disable` 允许的行内禁用豁免：每项 `{ file, ruleId, line, description }` 分别对应项目相对路径、被禁用的单个规则 ID、去除首尾空白后的完整目标源码行与用途说明，四个字段都必填（`file` 不接受绝对路径，`ruleId` 不能是本规则自身——审查者不可被豁免）。一条登记只放行一次，源码行或规则 ID 变动后登记过期即报错，按诊断更新或移除。集中登记示例（真实案例：idiom-defense 预览页曾在 setPointerCapture 的 catch 上豁免 `atb/no-silent-catch`）：
+
+  ```js
+  createConfig({
+    eslintDisableEntries: [
+      {
+        file: 'src/preview/stage.mjs',
+        ruleId: 'atb/no-silent-catch',
+        line: '} catch (error) { /* 预期内失败：控件尚未捕获指针时释放会抛错 */ }',
+        description: 'setPointerCapture 的预期释放：控件尚未捕获指针时释放会抛错，按预期吞错',
+      },
+    ],
+  });
+  ```
 - **buildToolDir**（缺省不启用）— 构建工具目录：构建期/开发期辅助支撑代码的角色目录——依赖 devDependencies 的多为构建期工具，生产期用的工具不在其列；同名桥接进依赖三级链规则。开发路径代码 = 三源并集：`testDir` 测试代码（同名桥接）、`buildToolDir` 构建工具、根配置 `eslint.config.mjs`（规则内置识别，不经参数，未声明依赖照抓）；第三级判定（devDependencies）仅对开发路径代码放行。
 
 ## 未定义名字检查（no-undef）
@@ -123,6 +138,7 @@ export default createConfig({
   uiTest: null,                         // 有页面测试时填写 { startup: 'src/cli.mjs serve', index: '/' }
   browserDir: '',                       // 浏览器环境代码目录，如 'scripts/web'；其余代码按 Node 环境声明全局，该目录豁免全局定时器调用检查
   browserGlobalEntries: [],             // 页面全局入口登记（随 browserDir 生效）：[{ file, property, description }]
+  eslintDisableEntries: [],             // 行内禁用豁免登记（默认生效）：[{ file, ruleId, line, description }]
   requireItemNumberInTest: false,       // 使用看板编号的项目设为 true，要求测试用例注释带单号
   deniedModules: [],                    // 可追加禁止模块；固定原生环境组不受此数组清空影响
 });
@@ -309,6 +325,31 @@ export default createConfig({
 放行场景：浏览器内置属性（`globals.browser` 清单，如 `name`、`onload`、`location`）的写入、页面全局只读访问（含经别名读取）、本文件局部变量/函数参数/import 遮蔽 `window`、`self`、`globalThis` 后的一切操作；`browserDir` 之外的 Node 宿主侧文件不受检。迁移示例：`window.__game = game;` 改为各消费方 `import { game } from './game.mjs'`（用模块导入替代业务全局）；确需留给测试的只读快照改名为 `t_` 前缀并按上面的登记示例在登记文件内写入。
 
 静态边界（如实声明）：`delete window.x`、`Reflect.set`、`Object.defineProperties` 不在检查清单；经函数参数、返回值或跨文件传播的别名、解构初始化的别名不追踪；对象字面量只核顶层成员键，更深层嵌套不递归核级。对应行为用例位于 `scripts/tests/export/no-unregistered-browser-global-export.test.mjs`。
+
+### 行内禁用指令登记审查（no-unregistered-eslint-disable）
+
+**禁止什么**：受管源码（含根配置 `eslint.config.mjs` 与测试目录）里的 ESLint 禁用注释。`eslint-disable-line` / `eslint-disable-next-line`（行注释与块注释两种形态）按指令列出的每个规则 ID 逐个核对登记，未登记（无匹配登记、登记已用完、文件不符或目标行文本不符）报 `unregisteredDisable`；`eslint-disable` 与 `eslint-enable`（整文件或范围禁用对，不论是否列规则 ID）一律报 `wholeOrRangeDisable`，登记对块形态无效——不能用登记漂白大范围掩盖；行内禁用不列规则 ID（关闭全部规则）报 `allRulesDisable`；指令规则列表含本规则自身的（行内、整文件、范围任一形态）报 `selfDisable`，统一报在文件级位置（第 1 行第 1 列）以规避按行压制。**为什么**：行内禁用本身是正当工具，但散落在源码里没有集中清单和用途说明，评审看不到豁免依据；源码或规则 ID 改动后禁用注释可能悄悄失效或错位；整文件、范围与全规则禁用掩盖面大；禁用指令还可能指向审查规则自身。**该怎么写**：确需豁免时，在工厂 `eslintDisableEntries` 按「文件 + 规则 ID + 目标行文本」逐条登记并说明用途（登记示例见「配置键」一节，含 idiom-defense 预览页 setPointerCapture 预期释放 catch 豁免 `atb/no-silent-catch` 的真实案例），一条登记只放行一次，多规则指令的每个规则 ID 各自消耗一条登记；指令可带 `-- 说明文字`，说明只随诊断展示、不参与登记匹配。源码行或规则 ID 变动、指令删除或登记重复残留时，未被匹配的登记报 `staleEntry`（文件级位置），按诊断更新或移除。
+
+手动接入（不经工厂）：在自己的 `eslint.config.mjs` 注册插件后按 `atb/no-unregistered-eslint-disable` 启用，登记清单经规则选项 `entries` 传入（与工厂 `eslintDisableEntries` 同一套条目形态）：
+
+```js
+import atbRules from 'atb-eslint-plugin';
+export default [
+  {
+    files: ['**/*.mjs'],
+    plugins: { atb: atbRules },
+    rules: {
+      'atb/no-unregistered-eslint-disable': ['error', {
+        entries: [
+          { file: 'src/preview/stage.mjs', ruleId: 'atb/no-silent-catch', line: '} catch (error) {}', description: 'setPointerCapture 的预期释放 catch' },
+        ],
+      }],
+    },
+  },
+];
+```
+
+同一指令同时命中多项禁令时按 selfDisable > wholeOrRangeDisable > allRulesDisable > unregisteredDisable 只报一条最具体诊断。自禁用诊断受 ESLint 官方指令过滤机制约束：文件首字符起的整文件禁用与第 1 行的 disable-line 禁用本规则两处角落，其报告进入 `suppressedMessages`（官方行为，报告仍存在、可经 `Linter.getSuppressedMessages` 核对），其余位置在常规诊断可见。只分析解析器产出的真实注释；字符串字面量、模板串中的示例文本，以及提及 `eslint-disable` 字样但不是指令开头的普通注释不触发。对应行为用例位于 `scripts/tests/export/no-unregistered-eslint-disable.test.mjs`。
 
 ### 环境变量清单（no-undeclared-env-vars）
 
