@@ -23,7 +23,7 @@ File name prefixes indicate interface levels: no prefix means a public interface
 | --- | --- |
 | `atb/no-undeclared-dependencies-imports` | Imported packages must be declared in package.json; development paths (tests, build tools, root config) may use devDependencies |
 | `atb/no-undeclared-env-vars` | Environment variables read or written by the code must first be registered in the owning package's package.json `atb.envVars` list; reads and writes of a `process.env` name outside the list (including brackets, constant keys, destructuring, and delete) are reported site by site |
-| `atb/no-loose-dependency-specs` | Dependency versions must be pinned to exact versions; floating specifiers such as `^` or `latest` are not allowed |
+| `atb/no-loose-dependency-specs` | Dependency versions must not use dist-tag floating tags such as `latest`; floating ranges like `^` or `~` are reported by the factory-wired `package-json/restrict-dependency-ranges` (effective with the default config) |
 | `atb/no-blacklist-module-imports` | Modules for native file access, networking, processes, timers, and the like must be loaded through the litenvi-node entries instead of a direct `import 'node:fs'`; global timers such as `setTimeout` must not be called directly either — import them from `litenvi-node/lite-timer.mjs` (the `browserDir` browser directory is exempt) |
 | `atb/no-unregistered-browser-global-export` | Browser source code attaching custom interfaces to the page global (`window` etc.) must register the entry: unregistered writes, `f_` private implementations hung on the global, double-underscore shapes, out-of-level handle members, and production consumption of `t_` entries are all reported; entries are registered via the factory's `browserGlobalEntries` by "file + property name" (active with `browserDir`) |
 | `atb/no-unused-runtime-dependencies-in-package` | Runtime dependencies that are declared but never imported must be removed |
@@ -102,7 +102,7 @@ What the factory enables by default:
 
 - Identity by directory: test directories `testDir`, dependency directories `depsDir`, everything else treated as production code.
 - Globals by environment: Node globals by default; once `browserDir` is set, that directory uses browser globals. Any undefined name is an error.
-- The three package.json-related rules, plus **`atb/no-missing-bin-tests`, new in 1.2.0**.
+- The three package.json-related atb rules and the third-party range policy rule `package-json/restrict-dependency-ranges` (floating ranges like `^`/`~` are reported), plus **`atb/no-missing-bin-tests`, new in 1.2.0**.
 - **TS managed surface (unreleased)**: `**/*.ts` and `**/*.tsx` are managed like JS with the same layout conventions, parsed via `typescript-eslint` (including JSX in `.tsx`), with every rule applying to TS files; for integration steps see [TypeScript Project Integration](./README_en.md#typescript-project-integration).
 
 Commonly used options you can pass in when needed (full list in the [README](./README_en.md#configuration-keys-shared-across-rules)):

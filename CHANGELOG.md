@@ -20,6 +20,7 @@
 
 ### 新增
 
+- **默认配置拦截宽松依赖版本范围（REQ-20261215-001）**：`createConfig` 在 package.json 清单块以 `['error', { rangeType: 'pin' }]` 接线第三方规则 `package-json/restrict-dependency-ranges`——registry 依赖写 `^1.1.0`、`~1.1.0` 这类浮动范围即报错（诊断文案指明只接受精确版本），dependencies 与 devDependencies 同受管辖；精确版本（含 `v` 前缀、预发布与构建元数据）与本地 `file:`/`link:` 来源照常放行，`latest` 等 dist-tag 仍由 `atb/no-loose-dependency-specs` 报告、不重复报。该第三方插件此前只提供 JSON parser，本次起在清单块额外注册这一条规则（不继承其 recommended 的其余规则）。接入项目升级后，清单里的浮动范围会新增报错，请先改成精确版本再升级。
 - **`atb/no-blacklist-module-imports` 检出全局定时器的直接调用 (REQ-20261211-001)**：受管代码里裸名调用 `setTimeout` / `setInterval` / `setImmediate` / `clearTimeout` / `clearInterval` / `clearImmediate`（名字没有被本文件的局部变量、参数或导入遮蔽），或经 `globalThis` / `global` 成员调用（含方括号取属性）时报错，提示改从 `litenvi-node/lite-timer.mjs` 导入同名函数——这样测试才能冻结时钟、控制定时器。从该门面导入的同名函数（含本地别名）与本文件同名局部实现照常放行。配置工厂传入 `browserDir` 时，该目录下的文件不检查定时器调用（页面定时器由 page.clock 控制）；未配置时没有任何目录被豁免。模块加载检查的范围不变。接入项目升级后 Node 一侧未迁移的裸名调用会新增报错，请先完成迁移再升级插件。
 - **新增规则 `atb/no-unregistered-browser-global-export` (REQ-20261217-001)**：浏览器源码（工厂 `browserDir` 目录）向页面全局（`window`、`globalThis`、`self`、`globalThis.window` 及静态别名）写入未登记的自定义接口即报错——点访问、静态方括号键、复合赋值、`++/--`、`Object.assign` 字面量与 `Object.defineProperty` 字面量键逐处检查，动态键等无法静态确定的写入给出可操作指引。合法入口经工厂新选项 `browserGlobalEntries` 按「文件 + 精确属性名 + 用途说明」登记（缺 `browserDir` 不接线），登记仅在登记文件内放行；级别沿用 f_/i_/t_/无前缀公开同一套前缀口径：`f_` 与双下划线形态不得进入页面全局导出面，句柄对象字面量的越级 i_/t_ 成员与生产消费 `t_` 入口分别点名 no-wrong-access-level / no-out-of-level-access。判定口径与登记示例见 [README 的页面全局导出面](./README.md#页面全局导出面no-unregistered-browser-global-export)。
 
