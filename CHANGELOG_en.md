@@ -14,6 +14,7 @@ This file records the consumer-visible changes in each version of atb-eslint-plu
 ## 1.3.0
 
 - The default module blacklist now reports direct loads of `playwright` and its subpaths.
+- **The config factory now wires `atb/no-missing-exports-tests` by default (REQ-20261216-001)**: the root-config block produced by `createConfig()` (anchored at `eslint.config.mjs` / `eslint.config.ts`) now wires the public-method coverage guard in the same block as `atb/no-missing-config-tests` and `atb/no-missing-bin-tests`, at level `error`, with the factory options `testDir` and `packageJsonPath` passed through by name into the rule options — factory users need no configuration at all, and lint reports any method declared in `exports` that lacks actual invocation evidence. Upgrade impact: projects that registered the rule manually have the same rule with the same options as the factory wiring, so flat config produces no duplicate diagnostics and the existing manual configuration can stay or be removed; factory projects that had not wired the rule will see new diagnostics — add coverage cases named by the export-partition convention as the errors direct.
 
 ### Removed
 

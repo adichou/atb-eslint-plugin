@@ -20,6 +20,9 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 }
 ```
 
+- **`atb/no-missing-bin-tests`**：package.json `bin` 里声明的每个命令，都要有用例实际调用它的入口文件。用例放在 `<testDir>/bin/`，文件名写成 `<入口文件名去掉扩展名>-<后缀>-tests.mjs`（如入口 `scripts/cli.mjs` 对应 `cli-help-tests.mjs`）。使用配置工厂时默认启用。
+- **`atb/no-missing-exports-tests`**：`exports` 声明的每个公开入口，其对外方法都要有用例实际调用。用例放在 `<testDir>/export/`，命名规则相同（如入口 `./config.mjs` 对应 `config-factory-tests.mjs`）。规则已注册在插件里；使用配置工厂时默认启用（1.3.0 起），不经工厂时手动注册，写法见[上手教程](./GUIDE.md)。
+
 **升级迁移步骤**（一次性）：接入方先全仓搜索 `process.env`，把在用的变量逐名登记进各自 package.json 的 `atb.envVars`，再升级插件——直接升级会让未登记变量在 lint 时逐处报 error。清单缺失或没有 `atb` 字段视为空清单（任何使用都未声明）；`atb.envVars` 形态非法（非数组或含非字符串项）时规则在装配时明确报错，不静默放行。多登一两个名字只是放宽白名单，误登记成本低。判定形态与静态边界见下文[环境变量清单](#环境变量清单no-undeclared-env-vars)。历史版本的变化见 [CHANGELOG](./CHANGELOG.md)。
 
 ## 级别体系
@@ -71,7 +74,7 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 | `atb/no-unreset-onRun-hooks-in-test` | 每例的命令 t_onRun 必须在本例或同生命周期清理中复位同一命令，追踪实际 helper 调用及返回的清理函数 |
 | `atb/no-unrestored-process-state-in-test` | 每例修改 process.env/argv/exitCode 后须在本例或适用 afterEach 恢复原值，兄弟用例或文件 after 不能代替本例恢复 |
 | `atb/no-missing-config-tests` | 关键配置文件必须有「真实读取 + 关键字段断言」的守护测试：锚定根配置 eslint.config.mjs（家族内置常量，无需 JSON parser），守护对象为根配置（关键字段 rules/plugins）、packageJsonPath 清单（缺省 package.json，关键字段 name/exports）及 hooksDir 下发现的 JSON（关键字段 hooks），不设自由守护清单入参；守护测试按约定命名（配置名去扩展名 + .test.mjs，如 package.json → package.test.mjs、manifest.json → manifest.test.mjs）只在 testDir 的 config 目录内递归定位，其他分区的同名文件不算；且须静态可解地真实读取仓库根该配置（import 说明符或 new URL(字面量, import.meta.url)、path.join(字面量…) 构造；支持常量绑定追踪）并有断言关键字段的 node:assert 调用（绑定归因，实际比较值来自对应配置，验证关键字段）；清单条目在仓库中不存在时不设该条要求 |
-| `atb/no-missing-exports-tests` | 每个公开入口的对外方法必须有对应测试用例：从 package.json 的 exports 枚举公开入口（显式子路径与通配符逐文件展开，条件导出取 node/node-addons/import/require/default 的可解析目标），识别每个入口的命名函数、默认导出函数以及默认导出对象与公开类中字面键的静态可识别公开方法，包内重导出追踪到真实实现，不执行受检模块；测试证据只采纳 testDir 的 export 分区内按 `<入口文件名去扩展名>-<后缀>-tests.mjs`（后缀非空，同一入口可按后缀拆分多文件）命名文件中「实际调用该方法」的用例——直接调用或经用例实际调用的本地/跨文件辅助函数（按调用实参绑定形参），仅导入、只读成员、注释提及与清单断言不算；一个方法有用例不能替代同入口其他方法，缺少用例按具体子路径和方法名报告；无法静态解析的入口（目标缺失、通配无法展开）或成员（export *、未知展开、计算键）给出可定位提示；锚定包根 eslint.config.mjs（家族内置常量），本规则注册于插件但不随工厂默认启用，接入项目按接入示例手动注册 |
+| `atb/no-missing-exports-tests` | 每个公开入口的对外方法必须有对应测试用例：从 package.json 的 exports 枚举公开入口（显式子路径与通配符逐文件展开，条件导出取 node/node-addons/import/require/default 的可解析目标），识别每个入口的命名函数、默认导出函数以及默认导出对象与公开类中字面键的静态可识别公开方法，包内重导出追踪到真实实现，不执行受检模块；测试证据只采纳 testDir 的 export 分区内按 `<入口文件名去扩展名>-<后缀>-tests.mjs`（后缀非空，同一入口可按后缀拆分多文件）命名文件中「实际调用该方法」的用例——直接调用或经用例实际调用的本地/跨文件辅助函数（按调用实参绑定形参），仅导入、只读成员、注释提及与清单断言不算；一个方法有用例不能替代同入口其他方法，缺少用例按具体子路径和方法名报告；无法静态解析的入口（目标缺失、通配无法展开）或成员（export *、未知展开、计算键）给出可定位提示；锚定包根 eslint.config.mjs（家族内置常量），本规则注册于插件，使用配置工厂时默认启用（1.3.0 起，与 no-missing-config-tests、no-missing-bin-tests 同块，`testDir` 与 `packageJsonPath` 同名透传），不经工厂的项目按接入示例手动注册 |
 | `atb/no-missing-bin-tests` | package.json bin 声明的每个命令必须有实际调用其入口的测试用例：锚定根配置 eslint.config.mjs（与 no-missing-config-tests 同锚，无需 JSON parser），清单 bin 字段逐命令核对（字符串形态按包名短名认定单命令）；候选用例在 testDir 的 bin 分区（缺省 scripts/tests/bin）内递归定位，文件名须为 `<入口名去掉扩展名>-<后缀>-tests.mjs`（后缀至少一个字符，如 `cli-help-tests.mjs`），经静态调用图核对直接或经实际调用的 helper 驱动入口——只读取清单、提到命令名、驱动其他命令的入口、`npm pack`/`npm install` 交付类与无法归因目标的宿主工具调用不算覆盖；多个命令共用同一入口文件时由同一批命名匹配用例共同覆盖（覆盖按入口文件认定）；入口文件不存在时不设该条要求；候选用例分析失败明确报错且不计入覆盖 |
 | `atb/no-loose-dependency-specs` | package.json 版本政策：禁全部 dist-tag 浮动标签（registry 依赖须精确版本）；`^`/`~` 等精确范围由工厂接线到同一清单块的 `package-json/restrict-dependency-ranges` 承接（pin 语义，诊断归属该第三方规则）；本地 file:/link: 来源不检——开发分支平级仓联调形态，main 分支合入前替换为正式版本属交付流程约束（看板需求承接） |
 | `atb/no-silent-catch` | 默认对生产、工具和测试启用：空或仅注释 catch 块，以及可确认 Promise 的空拒绝回调均报告；普通同名 catch 方法和未知返回值不猜测，无自动修复 |
@@ -241,7 +244,7 @@ bin 分区里，同一用例的调用链见过 `initAdapter(...)`、并调用了
 
 **静态边界**：从清单静态枚举，不执行受检模块。条件导出取 node/node-addons/import/require/default 各条件的可解析目标并集；通配入口按目标模板逐文件展开成具体子路径。命名函数、默认导出的函数、默认导出对象与公开类中字面键的方法可静态识别；`export *` 再导出、对象未知展开与计算键无法枚举成员，规则对这类入口给出可定位提示供维护者核对，不静默放过。无法解析的辅助函数、参数中转与运行时构造的成员不猜测，宁可漏证也不虚证。
 
-**接入**：规则已注册于插件（`atb/no-missing-exports-tests`），不随工厂默认启用——消费项目在根配置上手动注册（锚点为包根 eslint.config.mjs，选项 `{ testDir, packageJsonPath }` 与家族同义，绝对路径传入即抛）。采用该命名格式时，npm 测试发现须同步覆盖新文件名（如 `node --test "scripts/tests/**/*.test.mjs" "scripts/tests/**/*-tests.mjs"`），本仓已按此接入并经 `scripts/tests/export/config-factory-tests.mjs` 实际验证 ESLint 与 npm test 均识别新命名。
+**接入**：规则已注册于插件（`atb/no-missing-exports-tests`），使用配置工厂时默认启用（1.3.0 起）——工厂把它与 no-missing-config-tests、no-missing-bin-tests 接在同一根配置块上（锚点为包根 eslint.config.mjs，选项 `{ testDir, packageJsonPath }` 与家族同义，绝对路径传入即抛），消费项目无须额外配置；不经工厂的项目仍在根配置上手动注册，同规则同参不产生重复诊断。采用该命名格式时，npm 测试发现须同步覆盖新文件名（如 `node --test "scripts/tests/**/*.test.mjs" "scripts/tests/**/*-tests.mjs"`），本仓已按此接入并经 `scripts/tests/export/config-factory-tests.mjs` 实际验证 ESLint 与 npm test 均识别新命名。
 
 ## 依赖
 

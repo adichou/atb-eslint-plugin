@@ -215,7 +215,7 @@ import { createConfig } from 'atb-eslint-plugin/config.mjs';
 export default createConfig();
 ```
 
-工厂会默认启用 `atb/no-missing-bin-tests`，不用再手动写；`atb/no-missing-exports-tests` 仍需按前面的写法手动注册。工厂的全部参数与默认值见 [README](./README.md#配置键贯穿各规则)。第一次换上工厂时，示例项目会多报出一些其他规则的问题（例如测试里直接使用了 Node 原生模块），那些规则的说明也在 README。
+工厂会默认启用 `atb/no-missing-bin-tests` 和 `atb/no-missing-exports-tests`（1.3.0 起），不用再手动写；前面给出的手动注册写法仍适用于不经工厂的项目，已手动注册的项目升级后与工厂接线同规则同参，不会产生重复诊断。工厂的全部参数与默认值见 [README](./README.md#配置键贯穿各规则)。第一次换上工厂时，示例项目会多报出一些其他规则的问题（例如测试里直接使用了 Node 原生模块），那些规则的说明也在 README。
 
 ## 从 1.1.0 升级
 

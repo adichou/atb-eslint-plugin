@@ -71,7 +71,7 @@ atb-eslint-plugin 是一套 ESLint 规则，管两件事：**代码里的接口�
 | --- | --- |
 | `atb/no-missing-config-tests` | 根 ESLint 配置、package.json 和 hook 配置，都要有读取并断言关键字段的守护测试 |
 | `atb/no-missing-bin-tests`（1.2.0 新增） | `bin` 声明的每个命令，都要有用例实际调用它的入口文件 |
-| `atb/no-missing-exports-tests`（1.2.0 新增） | `exports` 声明的每个公开入口，其对外方法都要有用例实际调用；需手动启用 |
+| `atb/no-missing-exports-tests`（1.2.0 新增） | `exports` 声明的每个公开入口，其对外方法都要有用例实际调用；使用配置工厂时默认启用（1.3.0 起） |
 
 ## 没用的代码要清掉
 
@@ -102,7 +102,7 @@ export default createConfig();
 
 - 按目录划分身份：测试目录 `testDir`、依赖目录 `depsDir`，其余按生产代码处理。
 - 按环境声明全局变量：默认 Node 全局；设置了 `browserDir` 后，该目录用浏览器全局。未定义的名字一律报错。
-- 三条 package.json 相关的 atb 规则与第三方范围政策规则 `package-json/restrict-dependency-ranges`（`^`/`~` 浮动范围照报），以及 **1.2.0 起的 `atb/no-missing-bin-tests`**。
+- 三条 package.json 相关的 atb 规则与第三方范围政策规则 `package-json/restrict-dependency-ranges`（`^`/`~` 浮动范围照报），以及 **1.2.0 起的 `atb/no-missing-bin-tests`** 与 **1.3.0 起的 `atb/no-missing-exports-tests`**（公开方法覆盖守护，`testDir` 与 `packageJsonPath` 缺省透传）。
 - **TS 受管面（未发布）**：`**/*.ts` 与 `**/*.tsx` 与 JS 同受管、同布局约定，经 `typescript-eslint` 解析（`.tsx` 含 JSX），全部规则对 TS 文件生效；接入步骤见 [README 的 TypeScript 项目接入](./README.md#typescript-项目接入)。
 
 需要时可以传入的常用参数（完整列表见 [README](./README.md#配置键贯穿各规则)）：

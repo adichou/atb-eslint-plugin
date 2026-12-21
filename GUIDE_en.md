@@ -215,7 +215,7 @@ import { createConfig } from 'atb-eslint-plugin/config.mjs';
 export default createConfig();
 ```
 
-The factory enables `atb/no-missing-bin-tests` by default, so you no longer need to write it by hand; `atb/no-missing-exports-tests` still needs to be registered manually as shown earlier. For all factory parameters and defaults, see the [README](./README_en.md#configuration-keys-shared-across-rules). The first time you switch to the factory, the example project reports additional problems from other rules (for example, tests that use Node built-in modules directly); those rules are also documented in the README.
+The factory enables both `atb/no-missing-bin-tests` and `atb/no-missing-exports-tests` by default (since 1.3.0), so you no longer need to write them by hand; the manual registration shown earlier still applies to projects that do not use the factory, and projects that registered the rule manually see the same rule with the same options after upgrading, so no duplicate diagnostics are produced. For all factory parameters and defaults, see the [README](./README_en.md#configuration-keys-shared-across-rules). The first time you switch to the factory, the example project reports additional problems from other rules (for example, tests that use Node built-in modules directly); those rules are also documented in the README.
 
 ## Upgrading from 1.1.0
 

@@ -14,6 +14,7 @@
 ## 1.3.0
 
 - 默认模块黑名单新增 `playwright`，直接加载该包或其子路径会触发 ESLint 报错。
+- **配置工厂默认接线 `atb/no-missing-exports-tests` (REQ-20261216-001)**：`createConfig()` 产出的根配置块（锚定 `eslint.config.mjs` / `eslint.config.ts`）现在与 `atb/no-missing-config-tests`、`atb/no-missing-bin-tests` 同块接线公开方法覆盖守护，级别 `error`，工厂入参 `testDir` 与 `packageJsonPath` 同名透传给规则选项——走工厂的使用方无须任何配置，`exports` 声明的公开方法没有实际调用证据时 lint 会直接报出。升级影响：此前手动注册过该规则的项目，手动配置与工厂接线同规则同参，flat config 下不产生重复诊断，现有手动配置可保留或删除；此前未接线的走工厂项目会新增诊断，按报错补齐 export 分区约定命名的覆盖用例即可。
 
 ### 移除
 

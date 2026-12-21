@@ -71,7 +71,7 @@ This group checks in reverse, starting from the manifest. The previous groups al
 | --- | --- |
 | `atb/no-missing-config-tests` | The root ESLint config, package.json, and hook configs must each have guard tests that read and assert on their key fields |
 | `atb/no-missing-bin-tests` (New in 1.2.0) | Every command declared in `bin` must have an entry file that a test case actually invokes |
-| `atb/no-missing-exports-tests` (New in 1.2.0) | For every public entry declared in `exports`, its externally visible methods must actually be invoked by a test case; manual enablement required |
+| `atb/no-missing-exports-tests` (New in 1.2.0) | For every public entry declared in `exports`, its externally visible methods must actually be invoked by a test case; enabled by default with the config factory (since 1.3.0) |
 
 ## Unused code must be removed
 
@@ -102,7 +102,7 @@ What the factory enables by default:
 
 - Identity by directory: test directories `testDir`, dependency directories `depsDir`, everything else treated as production code.
 - Globals by environment: Node globals by default; once `browserDir` is set, that directory uses browser globals. Any undefined name is an error.
-- The three package.json-related atb rules and the third-party range policy rule `package-json/restrict-dependency-ranges` (floating ranges like `^`/`~` are reported), plus **`atb/no-missing-bin-tests`, new in 1.2.0**.
+- The three package.json-related atb rules and the third-party range policy rule `package-json/restrict-dependency-ranges` (floating ranges like `^`/`~` are reported), plus **`atb/no-missing-bin-tests`, new in 1.2.0**, and **`atb/no-missing-exports-tests`, new in 1.3.0** (the public-method coverage guard, with `testDir` and `packageJsonPath` passed through by default).
 - **TS managed surface (unreleased)**: `**/*.ts` and `**/*.tsx` are managed like JS with the same layout conventions, parsed via `typescript-eslint` (including JSX in `.tsx`), with every rule applying to TS files; for integration steps see [TypeScript Project Integration](./README_en.md#typescript-project-integration).
 
 Commonly used options you can pass in when needed (full list in the [README](./README_en.md#configuration-keys-shared-across-rules)):
