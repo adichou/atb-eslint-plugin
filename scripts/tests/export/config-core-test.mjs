@@ -38,11 +38,11 @@ beforeEach(() => {
     'scripts/plugin.mjs': "import fs from 'litenvi-node/lite-fs.mjs';\nexport default { rules: {} };\n",
     'scripts/lib/attributions.mjs': 'export function i_minimatch() {}\n',
     'eslint.config.mjs': 'export default [];\n',
-    'scripts/tests/export/config.test.mjs': "const f_configs = ['package.json', 'eslint.config.mjs'];\n",
+    'scripts/tests/export/plugin-core-test.mjs': "const f_configs = ['package.json', 'eslint.config.mjs'];\n",
     // 配置守护规则的证据面：假仓库作为「最佳模板仓库」自带两个守护测试（真实读取 + 字段断言），
     // 依赖链用例不被配置守护块干扰。
-    'scripts/tests/config/package.test.mjs': "import assert from 'node:assert/strict';\nimport fs from 'node:fs';\nconst m = JSON.parse(fs.readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));\nassert.equal(m.name, 'atb-eslint-plugin');\nassert.ok(Object.hasOwn(m.exports, '.'));\n",
-    'scripts/tests/config/eslint.config.test.mjs': "import assert from 'node:assert/strict';\nimport cfg from '../../../eslint.config.mjs';\nassert.ok(cfg.plugins !== undefined, 'plugins 在位');\n",
+    'scripts/tests/config/package-fields-test.mjs': "import assert from 'node:assert/strict';\nimport fs from 'node:fs';\nconst m = JSON.parse(fs.readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));\nassert.equal(m.name, 'atb-eslint-plugin');\nassert.ok(Object.hasOwn(m.exports, '.'));\n",
+    'scripts/tests/config/eslint.config-rules-test.mjs': "import assert from 'node:assert/strict';\nimport cfg from '../../../eslint.config.mjs';\nassert.ok(cfg.plugins !== undefined, 'plugins 在位');\n",
   });
 });
 
@@ -474,7 +474,7 @@ test('valid：真实 ESLint cjs 受管可解析', async function test_valid_真�
 
 /** 场景：规则块 files 范围外的扩展名不受管辖（连结果对象都不产）。
  * REQ-20261215-003 SPEC-01 修订：.ts/.tsx 纳入受管范围，非管辖样本收敛为文档与 JSON——
- * TS 受管行为由 config-typescript-tests.mjs 的登记用例覆盖。
+ * TS 受管行为由 config-typescript-test.mjs 的登记用例覆盖。
  输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：真实 ESLint files 范围外不受管辖', async function test_valid_真实_ESLint_files_范围外不受管辖() {
   const eslint = f_eslint();
@@ -751,7 +751,7 @@ test('invalid：工厂入参透传结构形态', function testExportsWiringOptio
 
 /** 场景：工厂入参真实生效——清单与分区都用自定义路径，缺省分区里的合规覆盖用例不参与判定（REQ-20261216-001 SPEC-02）。
  * 输入：夹具根有锚定 package.json 与承载 exports 的 configs/manifest.json（'.' → src/main.mjs 导出 connect）；
- *       缺省分区 scripts/tests/export 放合规命名（main-core-tests.mjs）且实际调用 connect 的用例。
+ *       缺省分区 scripts/tests/export 放合规命名（main-core-test.mjs）且实际调用 connect 的用例。
  * 预期：atb/no-missing-exports-tests 恰好一条 missingExportsMethod 指出 connect——规则读自定义清单、
  *       只认自定义分区；实现若退回缺省清单或缺省分区，本用例会因误放行而失败。
  * 单号：REQ-20261216-001
@@ -763,7 +763,7 @@ test('invalid：自定义清单与分区生效且缺省分区不算', function t
     'eslint.config.mjs': 'export default [];\n',
     'src/main.mjs': 'export function connect() {\n  return 1;\n}\n',
     // 覆盖用例放在缺省分区：自定义 testDir 生效时它不参与判定
-    'scripts/tests/export/main-core-tests.mjs': "import { test } from 'node:test';\nimport { connect } from '../../../src/main.mjs';\n\ntest('connect 被调用', function testCallsConnect() {\n  connect();\n});\n",
+    'scripts/tests/export/main-core-test.mjs': "import { test } from 'node:test';\nimport { connect } from '../../../src/main.mjs';\n\ntest('connect 被调用', function testCallsConnect() {\n  connect();\n});\n",
   });
   try {
     // 输入：自定义清单与自定义分区布局的工厂调用
@@ -787,7 +787,7 @@ test('valid：自定义分区合规覆盖放行', function testExportsWiringCust
     'configs/manifest.json': JSON.stringify({ name: 'fixture', type: 'module', exports: { '.': './src/main.mjs' } }),
     'eslint.config.mjs': 'export default [];\n',
     'src/main.mjs': 'export function connect() {\n  return 1;\n}\n',
-    'custom/tests/export/main-core-tests.mjs': "import { test } from 'node:test';\nimport { connect } from '../../../src/main.mjs';\n\ntest('connect 被调用', function testCallsConnectFromCustomPartition() {\n  connect();\n});\n",
+    'custom/tests/export/main-core-test.mjs': "import { test } from 'node:test';\nimport { connect } from '../../../src/main.mjs';\n\ntest('connect 被调用', function testCallsConnectFromCustomPartition() {\n  connect();\n});\n",
   });
   try {
     // 输入：覆盖用例位于自定义分区，实际调用 connect

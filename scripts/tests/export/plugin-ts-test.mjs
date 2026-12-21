@@ -64,27 +64,27 @@ function f_lintManifest(dir, ruleName, rule) {
 // package.json 守护样本：真实读取清单并断言 name 字段（隔离根配置守护行为时排除清单噪声）。
 const f_PACKAGE_GUARD = "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport fs from 'node:fs';\ntest('package guard', function testPackageGuardFixture() {\n  const manifest = JSON.parse(fs.readFileSync('package.json', 'utf8'));\n  assert.ok(manifest.name, 'name 字段存在');\n});\n";
 
-/** 场景：TS 输入，入口子路径带 .ts 扩展名且覆盖文件按去扩展名锚 + 约定尾命名——覆盖应被认定。输入：exports './lib/greet.ts'、纯 JS 内容的 greet.ts 与实际调用 greet 的 greet-checks-tests.mjs。预期：无报告（当前 base 未去 .ts 尾，红灯）。 */
+/** 场景：TS 输入，入口子路径带 .ts 扩展名且覆盖文件按去扩展名锚 + 约定尾命名——覆盖应被认定。输入：exports './lib/greet.ts'、纯 JS 内容的 greet.ts 与实际调用 greet 的 greet-checks-test.mjs。预期：无报告（当前 base 未去 .ts 尾，红灯）。 */
 test('valid：TS 入口的覆盖锚去掉扩展名后命中约定命名', function test_valid_TS入口的覆盖锚去掉扩展名后命中约定命名() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', type: 'module', exports: { './lib/greet.ts': './lib/greet.ts' } }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/greet.ts': 'export function greet() {\n  return 1;\n}\n',
-    'scripts/tests/export/greet-checks-tests.mjs': "import { test } from 'node:test';\nimport { greet } from '../../../lib/greet.ts';\n\ntest('greet 被调用', function testCallsGreetTsEntry() {\n  greet();\n});\n",
+    'scripts/tests/export/greet-checks-test.mjs': "import { test } from 'node:test';\nimport { greet } from '../../../lib/greet.ts';\n\ntest('greet 被调用', function testCallsGreetTsEntry() {\n  greet();\n});\n",
   });
   try {
     const messages = f_lintAnchor(dir, 'no-missing-exports-tests', missingExportsTests);
-    assert.deepEqual(messages, [], '入口名去扩展名应含 TS 扩展集合，greet-checks-tests.mjs 应被认定为覆盖');
+    assert.deepEqual(messages, [], '入口名去扩展名应含 TS 扩展集合，greet-checks-test.mjs 应被认定为覆盖');
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：TS 输入，覆盖文件采用 TS 变体命名（-tests.ts）且实际调用入口方法——覆盖应被认定。输入：exports './lib/greet.mjs'、greet-checks-tests.ts 实际调用 greet。预期：无报告（当前只认 -tests.mjs 尾，红灯）。 */
+/** 场景：TS 输入，覆盖文件采用 TS 变体命名（-test.ts）且实际调用入口方法——覆盖应被认定。输入：exports './lib/greet.mjs'、greet-checks-test.ts 实际调用 greet。预期：无报告（当前只认 -tests.mjs 尾，红灯）。 */
 test('valid：export 覆盖文件接受 TS 变体命名', function test_valid_export覆盖文件接受TS变体命名() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', type: 'module', exports: { './lib/greet.mjs': './lib/greet.mjs' } }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/greet.mjs': 'export function greet() {\n  return 1;\n}\n',
-    'scripts/tests/export/greet-checks-tests.ts': "import { test } from 'node:test';\nimport { greet } from '../../../lib/greet.mjs';\n\ntest('greet 被调用', function testCallsGreetFromTsCover() {\n  greet();\n});\n",
+    'scripts/tests/export/greet-checks-test.ts': "import { test } from 'node:test';\nimport { greet } from '../../../lib/greet.mjs';\n\ntest('greet 被调用', function testCallsGreetFromTsCover() {\n  greet();\n});\n",
   });
   try {
     const messages = f_lintAnchor(dir, 'no-missing-exports-tests', missingExportsTests);
@@ -92,14 +92,14 @@ test('valid：export 覆盖文件接受 TS 变体命名', function test_valid_ex
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：TS 输入，bin 分区用例采用 TS 变体命名（-tests.ts）且真实驱动入口——覆盖应被认定。输入：bin cli→scripts/cli.mjs、cli-run-tests.ts 经 spawnSync 驱动入口。预期：无报告（当前只认 -tests.mjs 尾，红灯）。 */
+/** 场景：TS 输入，bin 分区用例采用 TS 变体命名（-test.ts）且真实驱动入口——覆盖应被认定。输入：bin cli→scripts/cli.mjs、cli-run-test.ts 经 spawnSync 驱动入口。预期：无报告（当前只认 -tests.mjs 尾，红灯）。 */
 test('valid：bin 分区用例接受 TS 变体命名', function test_valid_bin分区用例接受TS变体命名() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', bin: { cli: 'scripts/cli.mjs' } }),
     'eslint.config.mjs': 'export default [];\n',
     'scripts/cli.mjs': 'import { i_main } from "./main.mjs";\ni_main();\n',
     'scripts/main.mjs': 'export function i_main() {}\n',
-    'scripts/tests/bin/cli-run-tests.ts': "import { test } from 'node:test';\nimport { spawnSync } from 'node:child_process';\ntest('cli run', function testCliRunFromTsCase() {\n  spawnSync('node', ['scripts/cli.mjs', '--help']);\n});\n",
+    'scripts/tests/bin/cli-run-test.ts': "import { test } from 'node:test';\nimport { spawnSync } from 'node:child_process';\ntest('cli run', function testCliRunFromTsCase() {\n  spawnSync('node', ['scripts/cli.mjs', '--help']);\n});\n",
   });
   try {
     const messages = f_lintAnchor(dir, 'no-missing-bin-tests', missingBinTests);
@@ -107,12 +107,12 @@ test('valid：bin 分区用例接受 TS 变体命名', function test_valid_bin�
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：TS 输入，项目根配置为 eslint.config.ts 且无守护测试——配置守护应激活并报告缺失。输入：eslint.config.ts 存在、package.test.mjs 已守护清单。预期：报 missingConfigTestFile（当前锚点不识别 .ts，规则静默失效，红灯）。 */
+/** 场景：TS 输入，项目根配置为 eslint.config.ts 且无守护测试——配置守护应激活并报告缺失。输入：eslint.config.ts 存在、package-fields-test.mjs 已守护清单。预期：报 missingConfigTestFile（当前锚点不识别 .ts，规则静默失效，红灯）。 */
 test('invalid：eslint.config_ts_锚点激活并报告缺失守护', function test_invalid_eslint_config_ts_锚点激活并报告缺失守护() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', type: 'module' }),
     'eslint.config.ts': 'export default [];\n',
-    'scripts/tests/config/package.test.mjs': f_PACKAGE_GUARD,
+    'scripts/tests/config/package-fields-test.mjs': f_PACKAGE_GUARD,
   });
   try {
     const messages = f_lintAnchor(dir, 'no-missing-config-tests', missingConfigTests, 'eslint.config.ts');
@@ -122,17 +122,17 @@ test('invalid：eslint.config_ts_锚点激活并报告缺失守护', function te
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：TS 输入，根配置守护测试采用 TS 变体命名（.test.ts）且真实导入根配置并断言关键字段——守护应被认定。输入：eslint.config.test.ts 实际导入 eslint.config.mjs 并断言 rules。预期：无报告（当前只认 .test.mjs 名，红灯）。 */
+/** 场景：TS 输入，根配置守护测试采用 TS 变体命名（配置名-后缀-test.ts）且真实导入根配置并断言关键字段——守护应被认定。输入：eslint.config-rules-test.ts 实际导入 eslint.config.mjs 并断言 rules。预期：无报告（当前只认 .test.mjs 名，红灯）。 */
 test('valid：配置守护测试接受 TS 变体命名', function test_valid_配置守护测试接受TS变体命名() {
   const dir = i_createFixture({
     'package.json': JSON.stringify({ name: 'fixture', type: 'module' }),
     'eslint.config.mjs': 'export default [];\n',
-    'scripts/tests/config/package.test.mjs': f_PACKAGE_GUARD,
-    'scripts/tests/config/eslint.config.test.ts': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport config from '../../../eslint.config.mjs';\n\ntest('根配置守护', function testRootConfigGuardTsVariant() {\n  assert.ok(config.rules !== undefined, 'rules 关键字段存在');\n});\n",
+    'scripts/tests/config/package-fields-test.mjs': f_PACKAGE_GUARD,
+    'scripts/tests/config/eslint.config-rules-test.ts': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport config from '../../../eslint.config.mjs';\n\ntest('根配置守护', function testRootConfigGuardTsVariant() {\n  assert.ok(config.rules !== undefined, 'rules 关键字段存在');\n});\n",
   });
   try {
     const messages = f_lintAnchor(dir, 'no-missing-config-tests', missingConfigTests);
-    assert.deepEqual(messages, [], 'config 分区的 eslint.config.test.ts 应被认定为守护测试');
+    assert.deepEqual(messages, [], 'config 分区的 eslint.config-rules-test.ts 应被认定为守护测试');
   } finally { fs.t_unmock(); }
 });
 

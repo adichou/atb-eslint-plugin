@@ -1,9 +1,10 @@
 // no-missing-exports-tests 规则用例：从清单 exports 枚举公开入口（显式子路径与通配符）、识别
 // 可调用成员（命名函数、默认导出函数、默认导出对象与公开类的静态可识别方法）、追踪重导出，
-// 按 export 分区命名约定（<入口名>-<后缀>-tests.mjs）核对实际调用证据（直接调用或经实际调用
-// 的辅助函数）。夹具全部落入 lite-fs 内存卷，经真实 Linter.verify 执行，每例独立路径并复位。
+// 按 export 分区统一命名约定（<入口名>-<后缀>-test.mjs，REQ-20261214-003；旧 -tests.mjs 形态
+// 判错名并逐文件报告相对路径）核对实际调用证据（直接调用或经实际调用的辅助函数）。
+// 夹具全部落入 lite-fs 内存卷，经真实 Linter.verify 执行，每例独立路径并复位。
 // 覆盖：全覆盖放行、部分方法缺用例、通配入口新增方法、仅导入/只读成员/注释提及/清单断言不算、
-// 辅助函数间接调用、重导出与条件导出、CJS 入口、放错分区与命名不符、缺后缀、深层定位、
+// 辅助函数间接调用、重导出与条件导出、CJS 入口、放错分区与命名不符、缺后缀与旧命名、深层定位、
 // 入口目标缺失与成员无法静态识别的可定位提示、绝对路径 fail-loud、锚点外不受检。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -38,7 +39,7 @@ test('valid：显式入口全部公开方法有用例放行', function test_vali
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': f_ENTRY,
-    'scripts/tests/export/entry-core-tests.mjs': f_COVER,
+    'scripts/tests/export/entry-core-test.mjs': f_COVER,
   });
   try {
     assert.deepEqual(f_lint(dir), [], '全方法覆盖应放行');
@@ -54,8 +55,8 @@ test('valid：通配入口逐文件覆盖放行', function test_valid_通配入�
     'eslint.config.mjs': 'export default [];\n',
     'src/rules/alpha.mjs': rule,
     'src/rules/beta.mjs': rule,
-    'scripts/tests/export/alpha-core-tests.mjs': cover('alpha'),
-    'scripts/tests/export/beta-core-tests.mjs': cover('beta'),
+    'scripts/tests/export/alpha-core-test.mjs': cover('alpha'),
+    'scripts/tests/export/beta-core-test.mjs': cover('beta'),
   });
   try {
     assert.deepEqual(f_lint(dir), [], '通配入口逐文件覆盖应放行');
@@ -69,8 +70,8 @@ test('invalid：部分方法有用例报告其余方法', function test_invalid_
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': f_ENTRY,
     'lib/extra.mjs': 'export function make() {\n  return 1;\n}\n\nexport default {\n  run() {\n    return 2;\n  },\n};\n',
-    'scripts/tests/export/entry-core-tests.mjs': "import { test } from 'node:test';\nimport { create } from '../../../lib/entry.mjs';\n\ntest('只调用 create', function testCallsOnlyCreate() {\n  create();\n});\n",
-    'scripts/tests/export/extra-core-tests.mjs': "import { test } from 'node:test';\nimport { make } from '../../../lib/extra.mjs';\n\ntest('只调用 make', function testCallsOnlyMake() {\n  make();\n});\n",
+    'scripts/tests/export/entry-core-test.mjs': "import { test } from 'node:test';\nimport { create } from '../../../lib/entry.mjs';\n\ntest('只调用 create', function testCallsOnlyCreate() {\n  create();\n});\n",
+    'scripts/tests/export/extra-core-test.mjs': "import { test } from 'node:test';\nimport { make } from '../../../lib/extra.mjs';\n\ntest('只调用 make', function testCallsOnlyMake() {\n  make();\n});\n",
   });
   try {
     const messages = f_lint(dir);
@@ -87,7 +88,7 @@ test('invalid：通配入口新增方法缺用例报告', function test_invalid_
     'package.json': f_manifest({ './rules/*.mjs': './src/rules/*.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'src/rules/gamma.mjs': 'export default {\n  meta: {},\n  create() {\n    return {};\n  },\n  extra() {\n    return 1;\n  },\n};\n',
-    'scripts/tests/export/gamma-core-tests.mjs': "import { test } from 'node:test';\nimport gamma from '../../../src/rules/gamma.mjs';\n\ntest('只调用 create', function testCallsGammaCreate() {\n  gamma.create();\n});\n",
+    'scripts/tests/export/gamma-core-test.mjs': "import { test } from 'node:test';\nimport gamma from '../../../src/rules/gamma.mjs';\n\ntest('只调用 create', function testCallsGammaCreate() {\n  gamma.create();\n});\n",
   });
   try {
     const messages = f_lint(dir);
@@ -104,7 +105,7 @@ test('invalid：仅导入未调用报告', function test_invalid_仅导入未调
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': 'export function create() {\n  return 1;\n}\n',
-    'scripts/tests/export/entry-core-tests.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport { create } from '../../../lib/entry.mjs';\n\ntest('只导入未调用', function testImportWithoutCall() {\n  assert.ok(create !== undefined, 'create 在位');\n});\n",
+    'scripts/tests/export/entry-core-test.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport { create } from '../../../lib/entry.mjs';\n\ntest('只导入未调用', function testImportWithoutCall() {\n  assert.ok(create !== undefined, 'create 在位');\n});\n",
   });
   try {
     const messages = f_lint(dir);
@@ -120,7 +121,7 @@ test('invalid：读成员与提及与清单断言不算', function test_invalid_
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': f_ENTRY,
-    'scripts/tests/export/entry-core-tests.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport entry, { create } from '../../../lib/entry.mjs';\nimport fs from 'node:fs';\n\ntest('清单与成员在位', function testManifestAndMembers() {\n  const manifest = JSON.parse(fs.readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));\n  assert.ok(Object.hasOwn(manifest.exports, '.'), '清单登记入口');\n  assert.ok(entry.build !== undefined, 'build 在位');\n  assert.ok(typeof create === 'function', 'create 在位');\n});\n",
+    'scripts/tests/export/entry-core-test.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport entry, { create } from '../../../lib/entry.mjs';\nimport fs from 'node:fs';\n\ntest('清单与成员在位', function testManifestAndMembers() {\n  const manifest = JSON.parse(fs.readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));\n  assert.ok(Object.hasOwn(manifest.exports, '.'), '清单登记入口');\n  assert.ok(entry.build !== undefined, 'build 在位');\n  assert.ok(typeof create === 'function', 'create 在位');\n});\n",
   });
   try {
     const messages = f_lint(dir);
@@ -137,7 +138,7 @@ test('valid：经实际调用的辅助函数间接调用放行', function test_v
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': f_ENTRY,
-    'scripts/tests/export/entry-core-tests.mjs': "import { test } from 'node:test';\nimport entry, { create } from '../../../lib/entry.mjs';\nimport { i_invoke } from '../helpers/invoker.mjs';\n\nfunction f_exercise() {\n  create();\n  entry.build();\n}\n\ntest('经辅助函数间接调用', function testViaLocalHelper() {\n  f_exercise();\n});\n\ntest('经跨文件辅助函数间接调用', function testViaImportedHelper() {\n  i_invoke(entry);\n});\n",
+    'scripts/tests/export/entry-core-test.mjs': "import { test } from 'node:test';\nimport entry, { create } from '../../../lib/entry.mjs';\nimport { i_invoke } from '../helpers/invoker.mjs';\n\nfunction f_exercise() {\n  create();\n  entry.build();\n}\n\ntest('经辅助函数间接调用', function testViaLocalHelper() {\n  f_exercise();\n});\n\ntest('经跨文件辅助函数间接调用', function testViaImportedHelper() {\n  i_invoke(entry);\n});\n",
     'scripts/tests/helpers/invoker.mjs': 'export function i_invoke(entry) {\n  return entry.build();\n}\n',
   });
   try {
@@ -153,8 +154,8 @@ test('valid：重导出与条件导出与 CJS 入口放行', function test_valid
     'lib/impl.mjs': 'export function make() {\n  return 1;\n}\n',
     'lib/main.mjs': "export { make } from './impl.mjs';\n",
     'lib/legacy.cjs': 'exports.legacyBuild = function legacyBuild() {\n  return 2;\n};\n',
-    'scripts/tests/export/index-core-tests.mjs': "import { test } from 'node:test';\nimport { make } from '../../../lib/main.mjs';\n\ntest('重导出的 make 被调用', function testCallsReexportedMake() {\n  make();\n});\n",
-    'scripts/tests/export/legacy-core-tests.mjs': "import { test } from 'node:test';\nimport legacy from '../../../lib/legacy.cjs';\n\ntest('CJS 方法被调用', function testCallsCjsMethod() {\n  legacy.legacyBuild();\n});\n",
+    'scripts/tests/export/index-core-test.mjs': "import { test } from 'node:test';\nimport { make } from '../../../lib/main.mjs';\n\ntest('重导出的 make 被调用', function testCallsReexportedMake() {\n  make();\n});\n",
+    'scripts/tests/export/legacy-core-test.mjs': "import { test } from 'node:test';\nimport legacy from '../../../lib/legacy.cjs';\n\ntest('CJS 方法被调用', function testCallsCjsMethod() {\n  legacy.legacyBuild();\n});\n",
   });
   try {
     assert.deepEqual(f_lint(dir), [], '重导出与条件导出与 CJS 入口应放行');
@@ -167,7 +168,7 @@ test('invalid：公开类方法部分覆盖报告', function test_invalid_公开
     'package.json': f_manifest({ './widget.mjs': './lib/widget.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/widget.mjs': 'export class Widget {\n  ping() {\n    return 1;\n  }\n\n  static make() {\n    return new Widget();\n  }\n}\n',
-    'scripts/tests/export/widget-core-tests.mjs': "import { test } from 'node:test';\nimport { Widget } from '../../../lib/widget.mjs';\n\ntest('实例方法被调用', function testCallsInstanceMethod() {\n  const widget = new Widget();\n  widget.ping();\n});\n",
+    'scripts/tests/export/widget-core-test.mjs': "import { test } from 'node:test';\nimport { Widget } from '../../../lib/widget.mjs';\n\ntest('实例方法被调用', function testCallsInstanceMethod() {\n  const widget = new Widget();\n  widget.ping();\n});\n",
   });
   try {
     const messages = f_lint(dir);
@@ -183,7 +184,7 @@ test('invalid：用例放错分区不算', function test_invalid_用例放错分
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': 'export function create() {\n  return 1;\n}\n',
-    'scripts/tests/bin/entry-core-tests.mjs': "import { test } from 'node:test';\nimport { create } from '../../../lib/entry.mjs';\n\ntest('create 被调用', function testCallsCreate() {\n  create();\n});\n",
+    'scripts/tests/bin/entry-core-test.mjs': "import { test } from 'node:test';\nimport { create } from '../../../lib/entry.mjs';\n\ntest('create 被调用', function testCallsCreate() {\n  create();\n});\n",
   });
   try {
     const messages = f_lint(dir);
@@ -199,15 +200,15 @@ test('valid：同一入口按后缀拆分联合覆盖放行', function test_vali
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': f_ENTRY,
-    'scripts/tests/export/entry-create-tests.mjs': "import { test } from 'node:test';\nimport { create } from '../../../lib/entry.mjs';\n\ntest('create 被调用', function testCallsCreate() {\n  create();\n});\n",
-    'scripts/tests/export/entry-build-tests.mjs': "import { test } from 'node:test';\nimport entry from '../../../lib/entry.mjs';\n\ntest('build 被调用', function testCallsBuild() {\n  entry.build();\n});\n",
+    'scripts/tests/export/entry-create-test.mjs': "import { test } from 'node:test';\nimport { create } from '../../../lib/entry.mjs';\n\ntest('create 被调用', function testCallsCreate() {\n  create();\n});\n",
+    'scripts/tests/export/entry-build-test.mjs': "import { test } from 'node:test';\nimport entry from '../../../lib/entry.mjs';\n\ntest('build 被调用', function testCallsBuild() {\n  entry.build();\n});\n",
   });
   try {
     assert.deepEqual(f_lint(dir), [], '拆分文件联合覆盖应放行');
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：文件名未按对应入口命名时不计入覆盖。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
+/** 场景：文件名为旧命名（-tests. 形态）且前缀不对应入口——错名文件不计入覆盖：逐文件命名诊断附相对路径，方法仍按缺失报告。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：文件名未按入口命名不算', function test_invalid_文件名未按入口命名不算() {
   const dir = i_createFixture({
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
@@ -217,12 +218,16 @@ test('invalid：文件名未按入口命名不算', function test_invalid_文件
   });
   try {
     const messages = f_lint(dir);
-    assert.equal(messages.length, 1, '应恰好一条报告');
-    assert.equal(messages[0].messageId, 'missingExportsMethod', 'messageId 应为 missingExportsMethod');
+    assert.equal(messages.length, 2, '错名文件诊断与缺失方法报告应各一条');
+    const naming = messages.find((message) => message.message.includes('scripts/tests/export/other-factory-tests.mjs'));
+    assert.ok(naming, '错名文件应有包含相对路径的命名诊断');
+    const missing = messages.find((message) => message.messageId === 'missingExportsMethod');
+    assert.ok(missing, '入口方法仍应按缺失报告');
+    assert.match(missing.message, /'create'/, '缺失报告应指出 create');
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：缺少后缀的命名（entry-tests.mjs）不符合约定，不计入覆盖。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
+/** 场景：缺少后缀段的旧命名（entry-tests.mjs）判错名——不计入覆盖：命名诊断附相对路径，方法仍按缺失报告。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：缺后缀命名不算', function test_invalid_缺后缀命名不算() {
   const dir = i_createFixture({
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
@@ -232,8 +237,9 @@ test('invalid：缺后缀命名不算', function test_invalid_缺后缀命名不
   });
   try {
     const messages = f_lint(dir);
-    assert.equal(messages.length, 1, '应恰好一条报告');
-    assert.equal(messages[0].messageId, 'missingExportsMethod', 'messageId 应为 missingExportsMethod');
+    assert.equal(messages.length, 2, '错名文件诊断与缺失方法报告应各一条');
+    assert.ok(messages.some((message) => message.message.includes('scripts/tests/export/entry-tests.mjs')), '错名文件应有包含相对路径的命名诊断');
+    assert.ok(messages.some((message) => message.messageId === 'missingExportsMethod'), '入口方法仍应按缺失报告');
   } finally { fs.t_unmock(); }
 });
 
@@ -243,7 +249,7 @@ test('valid：export 分区内深层定位放行', function test_valid_export_�
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': 'export function create() {\n  return 1;\n}\n',
-    'scripts/tests/export/nested/deep/entry-core-tests.mjs': "import { test } from 'node:test';\nimport { create } from '../../../../../lib/entry.mjs';\n\ntest('create 被调用', function testCallsCreate() {\n  create();\n});\n",
+    'scripts/tests/export/nested/deep/entry-core-test.mjs': "import { test } from 'node:test';\nimport { create } from '../../../../../lib/entry.mjs';\n\ntest('create 被调用', function testCallsCreate() {\n  create();\n});\n",
   });
   try {
     assert.deepEqual(f_lint(dir), [], '深层约定命名文件应可定位');
@@ -270,7 +276,7 @@ test('invalid：未知展开成员提示', function test_invalid_未知展开成
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': 'const base = {\n  legacy() {\n    return 0;\n  },\n};\n\nexport default {\n  ...base,\n  known() {\n    return 1;\n  },\n};\n',
-    'scripts/tests/export/entry-core-tests.mjs': "import { test } from 'node:test';\nimport entry from '../../../lib/entry.mjs';\n\ntest('known 被调用', function testCallsKnown() {\n  entry.known();\n});\n",
+    'scripts/tests/export/entry-core-test.mjs': "import { test } from 'node:test';\nimport entry from '../../../lib/entry.mjs';\n\ntest('known 被调用', function testCallsKnown() {\n  entry.known();\n});\n",
   });
   try {
     const messages = f_lint(dir);
