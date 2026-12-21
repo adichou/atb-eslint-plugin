@@ -8,19 +8,19 @@ The package also exposes two other entry points that are outside the scope of th
 
 ## Entry file ./scripts/plugin.mjs
 
-There are 36 exports in total: 1 default export (the plugin object) and 35 named exports (individual rule objects). The source code contains no JSDoc and no `@throws`; the parameters and returns below are derived from the export shapes and verified against the source code.
+There are 37 exports in total: 1 default export (the plugin object) and 36 named exports (individual rule objects). The source code contains no JSDoc and no `@throws`; the parameters and returns below are derived from the export shapes and verified against the source code.
 
 ### Public (36)
 
 #### default (plugin object)
 
 - Parameters: Not applicable (an object, not a function).
-- Returns: An ESLint plugin object with a single key, `rules`. `rules` is a mapping of rule short name → rule object, 35 entries in total; the short names match the "Rule ID" column of the table below with the `atb/` prefix removed. The object has no `meta` key.
+- Returns: An ESLint plugin object with a single key, `rules`. `rules` is a mapping of rule short name → rule object, 36 entries in total; the short names match the "Rule ID" column of the table below with the `atb/` prefix removed. The object has no `meta` key.
 - Usage: `import atbRules from 'atb-eslint-plugin'`, then write `plugins: { atb: atbRules }` in a flat config; rules are enabled as `atb/<rule short name>`.
 - Errors: The source code contains no `@throws`.
 - Location: Line 81　Level: Public
 
-#### Named exports (35 rule objects)
+#### Named exports (36 rule objects)
 
 Each named export is an ESLint rule object shaped like `{ meta, create }`: `meta` carries the description, the options schema, and the diagnostic messages, and `create(context)` is called by ESLint. They are the same batch of objects as those in `default.rules`, intended for when you only want to register a single rule:
 
@@ -64,6 +64,7 @@ Location: Lines 83–117 (the `export { … }` block)　Level: Public
 | `undeclaredDependenciesImports` | `atb/no-undeclared-dependencies-imports` | `testDir`, `buildToolDir` | — |
 | `undeclaredEntryInTest` | `atb/no-undeclared-entry-in-test` | `testDir`, `hooksDir`, `skillsDir`, `packageJsonPath`, `uiTest` (object or `null`), `referencesDir` (string, default `agent-team-board/runtime/skills/references`) | Yes (`testDir`) |
 | `unmockedLitenviInTest` | `atb/no-unmocked-litenvi-in-test` | `testRunnerSource` (string), `switches` (object), `helperDepth` (integer not less than 1) | — |
+| `unregisteredEnvValues` | `atb/no-unregistered-env-values` | `entries` (array of objects, each `{ name, description }`: variable name and purpose note, both required non-empty strings; duplicate registration of the same variable name throws at wiring time) | — |
 | `unresetOnRunHooksInTest` | `atb/no-unreset-onRun-hooks-in-test` | `testDir` | — |
 | `unrestoredProcessStateInTest` | `atb/no-unrestored-process-state-in-test` | `testDir` | — |
 | `unusedExports` | `atb/no-unused-exports` | `testDir` | Yes |

@@ -49,6 +49,7 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 | `atb/no-out-of-level-access` | 先禁止跨包文件路径引用和生产文件加载测试目录/可执行测试，再检查 f_ 跨文件、i_ 跨包与生产/测试跨侧访问、t_ 生产消费；跨包必须通过包名与 Node 入口加载，软链接按真实包归属判断。保留模块对象来源，普通返回值不传播接口身份；未知动态目标沿静态边界停止归因 |
 | `atb/no-wrong-access-level` | 非导出方法必须 f_；非导出绑定不得用 i_/t_ 前缀；测试内部导出用 i_、对外测试导出用 t_ 并登记入口；公开导出（含 default、类、解构、再导出与 CommonJS）必须位于 main/exports 声明入口，根 eslint.config.mjs 保留内置宿主入口身份，内部文件导出面用 i_；公开入口返回对象中的方法须定义于门面文件，禁止直接展开、返回或挂载非门面工厂的方法；函数返回对象树中显式前缀键的级别须与函数同级或为 f_（无前缀键随句柄不核级）；注释对账：方法紧邻注释的级别标注（私有/内部/测试专用/外部）须与前缀及导出情况一致（缺失不报，原 no-wrong-access-comment 并入） |
 | `atb/no-unregistered-browser-global-export` | 浏览器源码（`browserDir` 目录）向页面全局（`window`、`globalThis`、`self`、`globalThis.window` 及静态别名）写自定义接口须按「文件 + 精确属性名」登记入口：未登记写入、f_ 文件私有实现上全局、双下划线未声明级别形态、句柄对象字面量的越级 i_/t_ 成员与生产消费 t_ 入口逐处报告；动态键等无法静态确定的写入给出可操作指引；级别判定与 no-wrong-access-level / no-out-of-level-access 同一套 f_/i_/t_ 前缀口径，页面全局导出面只由本规则核对 |
+| `atb/no-unregistered-env-values` | 环境变量按「变量名 + 用途说明」登记后才能读取：`process.env` 的按名读取（点访问、字面量方括号键、无插值模板键、可选链、解构取值含默认值与重命名）逐名核对登记清单，未登记读取报错并给出登记指引，同一变量多处读取逐处报告；整体赋值、实参传递、对象展开、in 检查与带剩余成员的解构按整体读取报一次并指引改写或行内豁免；动态键读取单列诊断；测试与生产统一受检，登记清单所在的根配置自身不检；登记清单在工厂 `envEntries`，项目级生效，精确匹配区分大小写 |
 | `atb/no-unregistered-eslint-disable` | ESLint 行内禁用指令集中登记审查：未登记的 `eslint-disable-line` / `eslint-disable-next-line` 按指令列出的每个规则 ID 逐条报告；整文件禁用与范围禁用对（`eslint-disable` / `eslint-enable`）、未指定规则 ID 的全禁与试图禁用本规则的指令一律报错；豁免按「文件 + 规则 ID + 目标行文本」在工厂 `eslintDisableEntries` 登记，一条登记只放行一次，过期登记（源码行或规则 ID 变动、指令已删除、重复残留）报错提醒更新 |
 | `atb/no-undeclared-dependencies-imports` | 未声明依赖三级判定链：dependencies(含 optional)→peerDependencies→开发路径文件（testDir、buildToolDir、根配置 eslint.config.mjs 三源并集）+devDependencies；本包自引用（specifier 包名 = 本包名）放行；不设 ignores，不支持忽略 |
 | `atb/no-undeclared-env-vars` | 未声明环境变量的读写检查：代码读写可静态确定变量名的 `process.env`——点访问读取与写入（含 `=`/`+=`/`??=` 等赋值）、方括号字面量（读写同口径）、可解析常量键、解构读取、`delete`——逐处报 error，消息包含变量名；声明清单在所属包 package.json 的 `atb.envVars` 字段（字符串数组，逐名精确匹配），自锚定所属包根，monorepo 各包按自身清单自查；清单缺失视为空清单，形态非法装配时明确报错；局部绑定遮蔽 `process` 时不检查；动态键、整对象操作与别名链不检查（静态边界如实声明） |
@@ -106,6 +107,7 @@ ATB 访问级别与测试边界 ESLint 规则集。解决两个问题：**代码
 - **uiTest**（缺省 `null`，关闭）— UI 测试启动与首页约定；启用时传入 `{ startup, index?, enabled? }`，`enabled: false` 也表示关闭。工厂将 `hooksDir`、`uiTest` 等参数直接传给相应规则，默认空值继续表示关闭。
 - **browserDir**（缺省 `''`，关闭；相对项目根）— 浏览器环境代码目录：该目录下的受管 JS 声明浏览器内置全局（`window`、`document`、`fetch` 等）+ 语言内置；其余受管 JS 声明 Node 内置全局（`process`、`Buffer` 等）+ 语言内置。浏览器目录文件不混入 Node 全局，`process` 照样报未定义。该目录同时豁免 `atb/no-blacklist-module-imports` 的全局定时器直接调用检查（页面定时器由 page.clock 控制）；未配置时该规则不豁免任何目录。
 - **browserGlobalEntries**（默认 `[]`）用于登记 `atb/no-unregistered-browser-global-export` 检查的页面全局入口。配置 `browserDir` 后，为允许的入口填写 `{ file, property, description }`，分别对应项目相对路径、精确属性名和用途。例如，可为 `src/browser/app.mjs` 登记测试专用入口 `t_readState`。普通业务调用应改用模块导入，避免把业务接口挂到页面全局。
+- **envEntries**（默认 `null`，不接线）用于登记 `atb/no-unregistered-env-values` 检查的环境变量。传数组即在整个受管面（JS 与 TS 家族，生产与测试统一）以 error 接线本规则，每项填写 `{ name, description }`——`name` 是变量名（必填非空字符串），`description` 是用途说明（必填非空字符串）；缺字段或重复登记同一变量名会在装配时明确报错。空数组同样接线，语义为「本项目不使用环境变量」。已登记变量任一文件可读（项目级生效，精确匹配区分大小写）；确需整体读取 `process.env` 的位置用 `// eslint-disable-next-line atb/no-unregistered-env-values -- 理由` 行内豁免。
 - **eslintDisableEntries**（默认 `[]`）用于登记 `atb/no-unregistered-eslint-disable` 允许的行内禁用豁免：每项 `{ file, ruleId, line, description }` 分别对应项目相对路径、被禁用的单个规则 ID、去除首尾空白后的完整目标源码行与用途说明，四个字段都必填（`file` 不接受绝对路径，`ruleId` 不能是本规则自身——审查者不可被豁免）。一条登记只放行一次，源码行或规则 ID 变动后登记过期即报错，按诊断更新或移除。集中登记示例（真实案例：idiom-defense 预览页曾在 setPointerCapture 的 catch 上豁免 `atb/no-silent-catch`）：
 
   ```js
@@ -143,6 +145,7 @@ export default createConfig({
   uiTest: null,                         // 有页面测试时填写 { startup: 'src/cli.mjs serve', index: '/' }
   browserDir: '',                       // 浏览器环境代码目录，如 'scripts/web'；其余代码按 Node 环境声明全局，该目录豁免全局定时器调用检查
   browserGlobalEntries: [],             // 页面全局入口登记（随 browserDir 生效）：[{ file, property, description }]
+  envEntries: null,                     // 环境变量登记清单（传数组即启用检查）：[{ name, description }]
   eslintDisableEntries: [],             // 行内禁用豁免登记（默认生效）：[{ file, ruleId, line, description }]
   requireItemNumberInTest: false,       // 使用看板编号的项目设为 true，要求测试用例注释带单号
   deniedModules: [],                    // 可追加禁止模块；固定环境组（原生模块与 playwright）不受此数组清空影响
@@ -330,6 +333,24 @@ export default createConfig({
 放行场景：浏览器内置属性（`globals.browser` 清单，如 `name`、`onload`、`location`）的写入、页面全局只读访问（含经别名读取）、本文件局部变量/函数参数/import 遮蔽 `window`、`self`、`globalThis` 后的一切操作；`browserDir` 之外的 Node 宿主侧文件不受检。迁移示例：`window.__game = game;` 改为各消费方 `import { game } from './game.mjs'`（用模块导入替代业务全局）；确需留给测试的只读快照改名为 `t_` 前缀并按上面的登记示例在登记文件内写入。
 
 静态边界（如实声明）：`delete window.x`、`Reflect.set`、`Object.defineProperties` 不在检查清单；经函数参数、返回值或跨文件传播的别名、解构初始化的别名不追踪；对象字面量只核顶层成员键，更深层嵌套不递归核级。对应行为用例位于 `scripts/tests/export/no-unregistered-browser-global-export.test.mjs`。
+
+### 环境变量登记制（no-unregistered-env-values）
+
+**禁止什么**：读取未登记的环境变量。工厂传 `envEntries` 后，受管 JS 与 TS 源码里一切 `process.env` 的读取都必须先登记——测试代码与生产代码统一检查，不设排除配置；登记清单所在的根配置 `eslint.config.mjs` / `eslint.config.ts` 自身不受检。点访问 `process.env.X`、字符串字面量方括号键 `process.env['X']`、无插值模板键、可选链 `process.env?.X`、从 `process.env` 解构取值（含默认值与重命名）逐名核对，同一变量多处读取逐处报告；未登记读取报 `unregisteredEnvValue`，消息点名变量、给出「未登记，请先加入清单」话术与登记指引。**为什么**：环境变量是进程运行配置的统一入口（监听端口、功能开关、启动预算都经它进入代码），却不经任何函数签名或模块接口，静态上只是一处成员访问——任何代码（包括 AI 生成代码）都能随手新增一个环境变量，分析、评审、合回各环节都不会被拦截。**该怎么写**：新变量先在工厂 `envEntries` 清单按 `{ name, description }` 登记变量名与用途说明再使用；登记项目级生效（任一文件读已登记变量都放行，精确匹配区分大小写）；缺 `name` / 缺 `description` 或重复登记同一变量名，装配时以明确错误拒绝。
+
+```js
+// 登记示例：环境变量先登记再读取
+export default createConfig({
+  envEntries: [
+    { name: 'ATB_SERVE_PORT', description: '服务监听端口：缺省 3000' },
+    { name: 'ATB_SERVE_BOOT_REAL_BUDGET_MS', description: '启动预算毫秒数：超时保护' },
+  ],
+});
+```
+
+整体读取与展开——整体赋值（`const env = process.env`）、作为实参传递、对象展开（`{ ...process.env }`）、`in` 存在性检查、带剩余成员（`...rest`）的解构——拿不到具体变量名，整条报一次 `wholeEnvRead`，指引改写为按变量名逐个读取并登记；确需整体读取的位置（如把环境透传给子进程）用 ESLint 官方行内豁免：上一行写 `// eslint-disable-next-line atb/no-unregistered-env-values -- 确需整体读取的理由`，豁免逐位置生效，不波及未豁免位置。动态键读取（`let` 变量、函数形参等无法静态确定的方括号键）报 `unstaticEnvRead`，指引改为字面量键读取并登记，与未登记诊断不混淆。
+
+放行场景：本文件局部变量或函数形参遮蔽 `process` 后的一切访问（静态边界，不猜测绑定指向）、普通对象的 `env` 属性成员访问（如 `payload.env.X`）、不含环境变量读取的代码；TS 断言包裹（`(process.env as NodeJS.ProcessEnv).X`）解包后照常核对。写入与删除形态（`process.env.X = y`、`delete process.env.X`）按读取口径不核对。规则 severity 按标准 ESLint 配置可调（`warn` 时诊断级别为 1），不提供自动修复。对应行为用例位于 `scripts/tests/export/no-unregistered-env-values.test.mjs`。
 
 ### 行内禁用指令登记审查（no-unregistered-eslint-disable）
 

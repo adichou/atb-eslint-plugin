@@ -8,19 +8,19 @@
 
 ## 入口文件 ./scripts/plugin.mjs
 
-共 36 个导出：1 个默认导出（插件对象）和 35 个具名导出（单条规则对象）。源码没有写 JSDoc 和 `@throws`，下面的入参、出参由导出形态和源码核实得出。
+共 37 个导出：1 个默认导出（插件对象）和 36 个具名导出（单条规则对象）。源码没有写 JSDoc 和 `@throws`，下面的入参、出参由导出形态和源码核实得出。
 
 ### 公开可用（36）
 
 #### default（插件对象）
 
 - 入参：不适用（对象，不是函数）。
-- 出参：ESLint 插件对象，只有一个键 `rules`。`rules` 是「规则短名 → 规则对象」的映射，共 35 条，短名与下表「规则 ID」去掉 `atb/` 前缀后相同。对象没有 `meta` 键。
+- 出参：ESLint 插件对象，只有一个键 `rules`。`rules` 是「规则短名 → 规则对象」的映射，共 36 条，短名与下表「规则 ID」去掉 `atb/` 前缀后相同。对象没有 `meta` 键。
 - 用法：`import atbRules from 'atb-eslint-plugin'`，再在 flat config 里写 `plugins: { atb: atbRules }`，规则经 `atb/<规则短名>` 启用。
 - 报错说明：源码未写 `@throws`。
 - 位置：行 81　级别：公开可用
 
-#### 具名导出（35 个规则对象）
+#### 具名导出（36 个规则对象）
 
 每个具名导出都是一个 ESLint 规则对象，形如 `{ meta, create }`：`meta` 带有描述、选项 schema 和诊断消息，`create(context)` 由 ESLint 调用。它们与 `default.rules` 里的是同一批对象，适合只想注册其中一条规则时使用：
 
@@ -64,6 +64,7 @@ import { outOfLevelAccess } from 'atb-eslint-plugin';
 | `undeclaredDependenciesImports` | `atb/no-undeclared-dependencies-imports` | `testDir`、`buildToolDir` | — |
 | `undeclaredEntryInTest` | `atb/no-undeclared-entry-in-test` | `testDir`、`hooksDir`、`skillsDir`、`packageJsonPath`、`uiTest`（对象或 `null`）、`referencesDir`（字符串，缺省 `agent-team-board/runtime/skills/references`） | 是（`testDir`） |
 | `unmockedLitenviInTest` | `atb/no-unmocked-litenvi-in-test` | `testRunnerSource`（字符串）、`switches`（对象）、`helperDepth`（不小于 1 的整数） | — |
+| `unregisteredEnvValues` | `atb/no-unregistered-env-values` | `entries`（对象数组，每项 `{ name, description }`：变量名与用途说明，均必填非空字符串；重复登记同一变量名在装配时抛错） | — |
 | `unresetOnRunHooksInTest` | `atb/no-unreset-onRun-hooks-in-test` | `testDir` | — |
 | `unrestoredProcessStateInTest` | `atb/no-unrestored-process-state-in-test` | `testDir` | — |
 | `unusedExports` | `atb/no-unused-exports` | `testDir` | 是 |
