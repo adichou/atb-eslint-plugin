@@ -185,6 +185,19 @@ test('valid：清单面默认使用内置 parser', async function test_valid_清
   assert.deepEqual(result.messages, [], '被导入的运行时依赖应放行');
 });
 
+/**
+ * 场景：清单本地 file: 来源维持放行——版本范围政策接线不得误伤开发分支联调形态。
+ * 输入：内存项目清单，devDependencies 的 eslint 写成 file:../eslint，其余依赖保持精确版本。
+ * 预期：清单面零诊断——atb 浮动标签规则与接线的范围政策规则均不报告本地来源。
+ * 单号：REQ-20261215-001 SPEC-01。
+ */
+test('valid：清单本地来源范围政策放行', async function test_valid_清单本地来源范围政策放行() {
+  const baseline = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
+  const manifest = { ...baseline, devDependencies: { ...baseline.devDependencies, eslint: 'file:../eslint' } };
+  const [result] = await f_eslint().lintText(JSON.stringify(manifest, null, 2), { filePath: 'package.json' });
+  assert.deepEqual(result.messages, [], '本地 file: 来源不应产生任何清单诊断');
+});
+
 /** 场景：无参工厂的三条清单规则实际报告违规，不因遗漏 parser 静默关闭。 */
 test('invalid：默认清单检查真实生效', async function test_invalid_默认清单检查真实生效() {
   const baseline = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
@@ -197,6 +210,53 @@ test('invalid：默认清单检查真实生效', async function test_invalid_默
     const [result] = await f_eslint().lintText(JSON.stringify(scenario.value), { filePath: 'package.json' });
     assert.ok(result.messages.some(message => message.ruleId === scenario.rule), `${scenario.name}必须由默认清单规则报告`);
   }
+});
+
+/**
+ * 场景：默认工厂检查清单时，dependencies 的 caret 范围必须由范围政策规则报告——^1.1.0 不再静默通过。
+ * 输入：内存项目清单，把被源码导入的 litenvi-node 版本写成 ^1.1.0，其余依赖保持精确版本。
+ * 预期：恰好一条诊断且 ruleId 为 package-json/restrict-dependency-ranges，文案指明只接受 pin；
+ *       atb/no-loose-dependency-specs 不重复报告（caret 不属于 dist-tag，总诊断数锁定为 1）。
+ * 单号：REQ-20261215-001 SPEC-01 / SPEC-02。
+ */
+test('invalid：清单 caret 范围命中范围政策', async function test_invalid_清单_caret_范围命中范围政策() {
+  const baseline = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
+  const manifest = { ...baseline, dependencies: { ...baseline.dependencies, 'litenvi-node': '^1.1.0' } };
+  const [result] = await f_eslint().lintText(JSON.stringify(manifest, null, 2), { filePath: 'package.json' });
+  assert.equal(result.messages.length, 1, 'caret 范围应恰好报告一条，范围政策未接线（或空选项静默）时为零条');
+  assert.equal(result.messages[0].ruleId, 'package-json/restrict-dependency-ranges', '命中规则应为接线的范围政策规则');
+  assert.match(result.messages[0].message, /pin/, '诊断应指明只接受精确版本（pin）');
+});
+
+/**
+ * 场景：默认工厂检查清单时，devDependencies 的 tilde 范围必须由范围政策规则报告——~1.1.0 不再静默通过。
+ * 输入：内存项目清单，devDependencies 的 eslint 写成 ~1.1.0，其余依赖保持精确版本（dev 组不检使用，无其他噪声）。
+ * 预期：恰好一条诊断且 ruleId 为 package-json/restrict-dependency-ranges，文案指明只接受 pin，dev 组同受管辖。
+ * 单号：REQ-20261215-001 SPEC-01 / SPEC-02。
+ */
+test('invalid：清单 tilde 范围命中范围政策', async function test_invalid_清单_tilde_范围命中范围政策() {
+  const baseline = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
+  const manifest = { ...baseline, devDependencies: { ...baseline.devDependencies, eslint: '~1.1.0' } };
+  const [result] = await f_eslint().lintText(JSON.stringify(manifest, null, 2), { filePath: 'package.json' });
+  assert.equal(result.messages.length, 1, 'tilde 范围应恰好报告一条，devDependencies 同受范围政策管辖');
+  assert.equal(result.messages[0].ruleId, 'package-json/restrict-dependency-ranges', '命中规则应为接线的范围政策规则');
+  assert.match(result.messages[0].message, /pin/, '诊断应指明只接受精确版本（pin）');
+});
+
+/**
+ * 场景：范围政策在工厂产出的接线形态——第三方 restrict-dependency-ranges 规则须在清单块以 error 级别在位。
+ * 输入：无参 createConfig() 的产出配置数组。
+ * 预期：规则 ID package-json/restrict-dependency-ranges 存在于工厂产出，files 恰为清单目标 package.json，
+ *       严重级别为 error；选项载荷（rangeType: pin）由 SC-01/SC-02 行为断言锁定，此处不重复钉死。
+ * 单号：REQ-20261215-001 SPEC-03。
+ */
+test('invalid：清单范围政策接线形态', function test_invalid_清单范围政策接线形态() {
+  const id = 'package-json/restrict-dependency-ranges';
+  const block = f_ruleBlock(createConfig(), id);
+  assert.ok(block, '范围政策规则应在工厂产出的清单块接线（当前未接线）');
+  assert.deepEqual(block.files, ['package.json'], '范围政策应锚定清单目标 packageJsonPath');
+  const setting = block.rules[id];
+  assert.equal(Array.isArray(setting) ? setting[0] : setting, 'error', '范围政策应为 error 级别');
 });
 
 /** 场景：清单目标可定制，已删除的 parser 接线参数不能覆盖内置策略。 */
