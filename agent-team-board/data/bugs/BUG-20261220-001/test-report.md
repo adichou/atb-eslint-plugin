@@ -34,14 +34,13 @@ ok 2 - npm files 清单包含完整的代码和文档路径
 
 - 2026-12-20T19:10:36.042Z · /Users/adichou/Documents/src/atb-eslint-plugin · ebe8df890d2e2e55e85326548f32f87a30238201 · `npm install` · 通过（退出码 0）
 
-- 2026-12-20T19:10:36.659Z · /Users/adichou/Documents/src/atb-eslint-plugin · ebe8df890d2e2e55e85326548f32f87a30238201 · `node --test --test-name-pattern ^(?:仓库根仅保留无扩展名 MIT 许可|npm files 清单包含完整的代码和文档路径)$ scripts/tests/config/package.test.mjs` · 失败（退出码 1）
+- 2026-12-21T00:41:01.622Z · /Users/adichou/Documents/src/atb-eslint-plugin · a42be0f5f9a696164d018e1e1900df20784cec41 · `npm run lint` · 通过（退出码 0）
+- 2026-12-21T00:41:12.754Z · /Users/adichou/Documents/src/atb-eslint-plugin · a42be0f5f9a696164d018e1e1900df20784cec41 · `node --test --test-name-pattern ^(?:仓库根仅保留无扩展名 MIT 许可|npm files 清单包含完整的代码和文档路径)$ scripts/tests/config/package.test.mjs` · 通过（退出码 0）
 
 ````text
-not ok 1 - 仓库根仅保留无扩展名 MIT 许可
+ok 1 - 仓库根仅保留无扩展名 MIT 许可
 ok 2 - npm files 清单包含完整的代码和文档路径
 ````
 
-
-已合回，复验失败：关联用例未通过（1 条）：仓库根仅保留无扩展名 MIT 许可；期望 false，实际 true
 
 完整命令和日志保存在 `/Users/adichou/Documents/src/atb-eslint-plugin/agent-team-board/runtime/commits/verification/BUG-20261220-001/1797793829809-391af461`。
