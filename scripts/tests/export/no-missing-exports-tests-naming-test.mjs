@@ -68,3 +68,70 @@ test('invalid：错误前缀与空后缀与旧命名判错名', function test_in
     assert.ok(!messages.some((message) => message.messageId === 'missingExportsMethod'), '入口两方法已由合规命名用例实际调用，不应再报缺失');
   } finally { fs.t_unmock(); }
 });
+
+// ---- litenvi-node 身份的原生对照守护名豁免（REQ-20261222-002 SPEC-03）----
+// 包身份与模块豁免侧同一套校验（name litenvi-node、type module、exports['./lite-*.mjs'] 形状一致），
+// 守护名识别与角色授权同一口径（native-reference 前缀统一命名 + 旧点分形态）。
+
+// litenvi-node 身份夹具样本：exports 形状与下游一致，入口对象无公开成员（不引入缺失方法诊断）。
+const f_LITENVI_MANIFEST = JSON.stringify({ name: 'litenvi-node', type: 'module', exports: { './lite-*.mjs': './scripts/lite-*.mjs' } });
+const f_LITENVI_ENTRY = 'export default {};\n';
+
+/** 场景：litenvi-node 身份夹具的 export 分区放旧守护名 native-reference.test.mjs——与模块豁免侧同一识别，不判错名。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
+test('valid：litenvi 身份旧守护名不判错名', function testLitenviNativeReferenceLegacyNameAllowed() {
+  const dir = i_createFixture({
+    'package.json': f_LITENVI_MANIFEST,
+    'eslint.config.mjs': 'export default [];\n',
+    'scripts/lite-timer.mjs': f_LITENVI_ENTRY,
+    'scripts/tests/export/native-reference.test.mjs': f_PLACEHOLDER,
+  });
+  try {
+    const messages = f_lint(dir);
+    assert.equal(messages.filter((message) => message.messageId === 'exportsTestNaming').length, 0, 'litenvi-node 身份的旧守护名不应判错名');
+  } finally { fs.t_unmock(); }
+});
+
+/** 场景：litenvi-node 身份夹具的原生对照按统一命名（native-reference 前缀 + 非空后缀）改名——与角色授权同一口径，不判错名。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
+test('valid：litenvi 身份统一命名对照不判错名', function testLitenviNativeReferenceUnifiedNameAllowed() {
+  const dir = i_createFixture({
+    'package.json': f_LITENVI_MANIFEST,
+    'eslint.config.mjs': 'export default [];\n',
+    'scripts/lite-timer.mjs': f_LITENVI_ENTRY,
+    'scripts/tests/export/native-reference-core-test.mjs': f_PLACEHOLDER,
+  });
+  try {
+    const messages = f_lint(dir);
+    assert.equal(messages.filter((message) => message.messageId === 'exportsTestNaming').length, 0, 'litenvi-node 身份的统一命名对照不应判错名');
+  } finally { fs.t_unmock(); }
+});
+
+/** 场景：非 litenvi-node 身份夹具的同名旧守护名照报错名（豁免不开放给其他项目）。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
+test('invalid：非 litenvi 身份旧守护名照报', function testNonLitenviNativeReferenceStillReported() {
+  const dir = i_createFixture({
+    'package.json': f_manifest({ '.': './lib/entry.mjs' }),
+    'eslint.config.mjs': 'export default [];\n',
+    'lib/entry.mjs': f_ENTRY,
+    'scripts/tests/export/entry-core-test.mjs': f_COVER,
+    'scripts/tests/export/native-reference.test.mjs': f_PLACEHOLDER,
+  });
+  try {
+    const messages = f_lint(dir);
+    assert.equal(messages.filter((message) => message.messageId === 'exportsTestNaming').length, 1, '非 litenvi-node 身份的旧守护名应照报错名');
+    assert.ok(messages.some((message) => message.message.includes('scripts/tests/export/native-reference.test.mjs')), '命名诊断应含旧守护名相对路径');
+  } finally { fs.t_unmock(); }
+});
+
+/** 场景：litenvi-node 身份下非守护名文件（other.test.mjs）照报错名——豁免只认 native-reference 守护名。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
+test('invalid：litenvi 身份非守护名照报', function testLitenviOtherDotNameStillReported() {
+  const dir = i_createFixture({
+    'package.json': f_LITENVI_MANIFEST,
+    'eslint.config.mjs': 'export default [];\n',
+    'scripts/lite-timer.mjs': f_LITENVI_ENTRY,
+    'scripts/tests/export/other.test.mjs': f_PLACEHOLDER,
+  });
+  try {
+    const messages = f_lint(dir);
+    assert.equal(messages.filter((message) => message.messageId === 'exportsTestNaming').length, 1, 'litenvi-node 身份的非守护名文件应照报错名');
+    assert.ok(messages.some((message) => message.message.includes('scripts/tests/export/other.test.mjs')), '命名诊断应含该文件相对路径');
+  } finally { fs.t_unmock(); }
+});
