@@ -1,11 +1,14 @@
-// 原生模块身份与内置 litenvi 底层边界，模块规则和测试入口检查共用。
+// 原生模块身份与内置 litenvi 底层边界，模块规则和测试入口检查共用。生产文件按精确路径登记；
+// litenvi 测试文件按「文件角色 + 命名约定」识别（REQ-20261222-001），不再写死测试文件名——
+// 下游改名或换后缀不再使豁免失效。
 import path from 'node:path';
 import { builtinModules } from 'node:module';
 import fs from 'litenvi-node/lite-fs.mjs';
 import { i_projectRootOf, i_repoRelative } from './attributions.mjs';
+import { i_isCoverTestName } from './naming-conventions.mjs';
 
 const f_BUILTINS = new Set(builtinModules);
-// 仅内置 litenvi-node 真实门面实现及原生对照，不向消费项目开放配置入口。
+// 仅内置 litenvi-node 真实门面实现（生产文件，精确路径），不向消费项目开放配置入口。
 const f_LITENVI = new Map([
   ['scripts/lite-fs.mjs', ['node:fs']],
   ['scripts/lite-browser.mjs', ['playwright']],
@@ -15,9 +18,18 @@ const f_LITENVI = new Map([
   ['scripts/lite-process.mjs', ['node:os']],
   ['scripts/lite-child_process.mjs', ['node:child_process', 'node:timers', 'node:os']],
   ['scripts/lite-cmd-node.mjs', ['node:worker_threads', 'node:timers', 'node:child_process', 'node:http', 'node:https', 'node:net', 'node:tls']],
-  ['scripts/tests/export/lite-os.test.mjs', ['node:os']],
-  ['scripts/tests/export/native-reference.test.mjs', ['node:child_process', 'node:fs', 'node:http', 'node:net', 'node:os']],
 ]);
+// litenvi 测试文件角色表：export 分区内识别出的角色文件授予对应模块集合（REQ-20261222-001）。
+const f_LITENVI_TEST_ROLES = new Map([
+  ['lite-os', ['node:os']],
+  ['native-reference', ['node:child_process', 'node:fs', 'node:http', 'node:net', 'node:os']],
+]);
+// 角色识别的分区锚：包内缺省 testDir 的 export 分区（家族缺省，不开放配置）。
+const f_EXPORT_PARTITION = 'scripts/tests/export/';
+// 原生对照旧守护名的点分形态：与 no-undeclared-entry-in-test 现有测试文件身份（.test. 形态，
+// REQ-20261214-003 口径 -test. 新形态暂不纳入逐例检查）同源，供旧对照文件在下游按统一命名
+// 改名前保持授权；lite-os 无此旧形态保留（规格明确只认统一命名，旧点分形态判错名不豁免）。
+const f_LEGACY_NATIVE_REFERENCE = /^native-reference\.test\.(?:mjs|ts|mts|cts)$/;
 
 // 内部：裸内置名与 node 前缀采用同一身份，保留包名与模块子路径。
 export function i_normalizeTestModule(specifier) {
@@ -26,12 +38,25 @@ export function i_normalizeTestModule(specifier) {
   return !specifier.startsWith('@') && f_BUILTINS.has(head) ? `node:${specifier}` : specifier;
 }
 
-// 内部：按真实文件所属包校验身份，同名文件、嵌套普通包和越界软链接不能借用权限。
+// 私有：export 分区内测试文件的角色匹配——lite-os 覆盖测试按统一命名（前缀 lite-os + 非空后缀，
+// 命名判定与覆盖测试约定单一来源同源）识别；原生对照在统一命名（前缀 native-reference）与旧
+// 守护名 native-reference.test.<ext> 两种形态下都识别。分区外与未命中角色返回 null。
+function f_roleAllows(relative) {
+  if (!relative.startsWith(f_EXPORT_PARTITION)) return null;
+  const name = relative.slice(f_EXPORT_PARTITION.length);
+  if (i_isCoverTestName(name, 'lite-os')) return f_LITENVI_TEST_ROLES.get('lite-os');
+  if (i_isCoverTestName(name, 'native-reference') || f_LEGACY_NATIVE_REFERENCE.test(name)) return f_LITENVI_TEST_ROLES.get('native-reference');
+  return null;
+}
+
+// 内部：按真实文件所属包校验身份，同名文件、嵌套普通包和越界软链接不能借用权限；测试文件的
+// 角色条目与生产文件一样须通过包身份校验。
 export function i_builtinModuleAllows(filename, specifier) {
   const root = i_projectRootOf(filename);
   if (!root) return false;
   const relative = i_repoRelative(filename, root);
-  const allowed = f_LITENVI.get(relative);
+  if (!relative) return false;
+  const allowed = f_LITENVI.get(relative) ?? f_roleAllows(relative);
   if (!allowed) return false;
   let manifest;
   try { manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')); }

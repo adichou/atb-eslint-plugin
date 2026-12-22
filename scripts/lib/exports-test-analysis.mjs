@@ -4,6 +4,9 @@
 //    具体入口（'*' 按 npm exports 语义跨斜杠匹配）；目标文件不存在或模式无法展开记 problem。
 // ② 成员识别：入口目标文件的可调用成员——命名函数、默认导出函数、默认导出对象与公开类中
 //    字面键的静态可识别方法；包内重导出（export { x } from、export * as ns）追踪到真实实现；
+//    成员按访问级别前缀分类（naming-conventions 的 i_accessLevelOf，REQ-20261222-001）：i_ 包内
+//    协作成员与越级导出的 f_ 成员不列为证据要求（测试按纪律不得调用生产侧 i_，f_ 归
+//    no-wrong-access-level 处理），无前缀公开成员与 t_ 测试专用成员仍要求实际调用证据；
 //    export *、对象未知展开与计算键等无法枚举的形态记入 unresolvable，供规则给出可定位提示。
 // ③ 证据核对：只采纳 testDir 的 export 分区内按统一命名 <入口文件名去扩展名>-<非空后缀>
 //    -test.(mjs|ts|mts|cts)（约定单一来源见 naming-conventions.mjs，REQ-20261214-003）的覆盖
@@ -12,7 +15,7 @@
 import path from 'node:path';
 import fs from 'litenvi-node/lite-fs.mjs';
 import { i_resolveTestModule } from './test-entry-analysis.mjs';
-import { i_entryBaseName, i_isCoverTestName, i_parseOptionsOf, i_parserOf } from './naming-conventions.mjs';
+import { i_accessLevelOf, i_entryBaseName, i_isCoverTestName, i_parseOptionsOf, i_parserOf } from './naming-conventions.mjs';
 
 const f_FUNCTIONS = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression']);
 const f_CLASS_NODES = new Set(['ClassDeclaration', 'ClassExpression']);
@@ -370,7 +373,11 @@ export function i_entryMembers(root, targets, parser, info) {
   }
   const unique = new Map();
   for (const req of requirements) if (!unique.has(`${req.name}:${req.node.range?.[0]}`)) unique.set(`${req.name}:${req.node.range?.[0]}`, req);
-  return { requirements: [...unique.values()], unresolvable: [...unresolvable] };
+  // 按访问级别区分证据要求（REQ-20261222-001，级别判定单一来源见 naming-conventions 的
+  // i_accessLevelOf）：i_ 包内协作成员测试本就不可调用，f_ 越级导出归 no-wrong-access-level 等
+  // 规则处理，两者不要求证据也不报错；无前缀公开成员与 t_ 测试专用成员仍要求实际调用证据。
+  const leveled = [...unique.values()].filter(req => ['公开', 't_'].includes(i_accessLevelOf(req.name)));
+  return { requirements: leveled, unresolvable: [...unresolvable] };
 }
 
 // 内部：export 分区递归枚举（跳过 node_modules、点号目录与临时目录，家族枚举口径）——
