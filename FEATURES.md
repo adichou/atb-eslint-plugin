@@ -23,7 +23,7 @@ atb-eslint-plugin 是一套 ESLint 规则，管两件事：**代码里的接口�
 | --- | --- |
 | `atb/no-undeclared-dependencies-imports` | 导入的包必须在 package.json 里声明；开发路径（测试、构建工具、根配置）可以用 devDependencies |
 | `atb/no-loose-dependency-specs` | 依赖版本不能用 `latest` 这类 dist-tag 浮动标签；`^`、`~` 等浮动范围由工厂接线的 `package-json/restrict-dependency-ranges` 报错（默认配置一并生效） |
-| `atb/no-blacklist-module-imports` | 原生文件、网络、进程、定时器等模块统一走 litenvi-node 的入口加载，不直接 `import 'node:fs'`；浏览器驱动包 `playwright` 属规则内部固定禁令，任何配置都关不掉（唯一例外是 litenvi-node 内置浏览器门面 `scripts/lite-browser.mjs`）；也不直接调用全局 `setTimeout` 等定时器，统一从 `litenvi-node/lite-timer.mjs` 导入（`browserDir` 浏览器目录除外） |
+| `atb/no-blacklist-module-imports` | 原生文件、网络、进程、定时器等模块统一走 litenvi-node 的入口加载，不直接 `import 'node:fs'`；浏览器驱动包 `playwright` 属规则内部固定禁令，任何配置都关不掉（唯一例外是 litenvi-node 内置浏览器门面 `scripts/lite-browser.mjs`）；也不直接调用全局 `setTimeout` 等定时器，统一从 `litenvi-node/lite-timer.mjs` 导入（`browserDir` 浏览器目录除外）；litenvi-node 测试文件的模块豁免按「文件角色 + 命名约定」识别（export 分区统一命名覆盖测试按前缀 lite-os / native-reference 授权），不写死文件名 |
 | `atb/no-unregistered-browser-global-export` | 浏览器源码向页面全局（`window` 等）挂自定义接口必须登记入口：未登记写入、`f_` 私有实现上全局、双下划线形态、句柄成员越级与生产消费 `t_` 入口都报；入口经工厂 `browserGlobalEntries` 按「文件 + 属性名」登记（随 `browserDir` 启用） |
 | `atb/no-unused-runtime-dependencies-in-package` | 声明了却从未导入的运行时依赖要删掉 |
 
@@ -71,7 +71,7 @@ atb-eslint-plugin 是一套 ESLint 规则，管两件事：**代码里的接口�
 | --- | --- |
 | `atb/no-missing-config-tests` | 根 ESLint 配置、package.json 和 hook 配置，都要有读取并断言关键字段的守护测试；守护测试统一命名 `<配置名>-<后缀>-test.mjs`，分区内的错名测试文件按相对路径逐个点名 |
 | `atb/no-missing-bin-tests`（1.2.0 新增） | `bin` 声明的每个命令，都要有用例实际调用它的入口文件；用例统一命名 `<命令名>-<后缀>-test.mjs`（前缀取命令名），分区内的错名测试文件按相对路径逐个点名 |
-| `atb/no-missing-exports-tests`（1.2.0 新增） | `exports` 声明的每个公开入口，其对外方法都要有用例实际调用；用例统一命名 `<入口名>-<后缀>-test.mjs`，分区内的错名测试文件按相对路径逐个点名；使用配置工厂时默认启用（1.3.0 起） |
+| `atb/no-missing-exports-tests`（1.2.0 新增） | `exports` 声明的每个公开入口，其对外方法都要有用例实际调用（按访问级别区分：无前缀公开成员与 `t_` 测试专用成员要求证据，`i_` 包内成员不要求也不报，越级导出的 `f_` 成员归访问级别规则）；用例统一命名 `<入口名>-<后缀>-test.mjs`，分区内的错名测试文件按相对路径逐个点名；使用配置工厂时默认启用（1.3.0 起） |
 
 ## 没用的代码要清掉
 

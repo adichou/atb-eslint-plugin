@@ -14,6 +14,9 @@
 
 ### 修正
 
+- **litenvi-node 测试文件的模块豁免不再写死文件名 (REQ-20261222-001)**：`atb/no-blacklist-module-imports`（及共用同一识别的入口纪律与生命周期检查）此前把 litenvi-node 的两个测试文件写死为 `scripts/tests/export/lite-os.test.mjs` 与 `native-reference.test.mjs`，下游测试文件一改名（含按统一命名改名）豁免即失效。现改为按「文件角色 + 命名约定」识别：export 分区内统一命名 `<前缀>-<非空后缀>-test.mjs` 的覆盖测试按前缀授权——前缀 `lite-os` 允许 `node:os`（改任意非空后缀仍有效，旧点分形态 `lite-os.test.mjs` 不再豁免），前缀 `native-reference` 允许原生对照既有五模块集合（node:child_process、node:fs、node:http、node:net、node:os）；旧守护名 `native-reference.test.mjs` 在改名前保持同一授权。生产文件的精确路径豁免与包身份校验（`name`、`type`、`exports` 形状）不变，仍不开放项目例外配置。升级指引：litenvi-node 仓按统一命名改名测试文件后豁免自动保持；非 litenvi-node 项目不受影响。
+- **`atb/no-missing-exports-tests` 按访问级别区分入口成员 (REQ-20261222-001)**：识别入口成员时按 f_/i_/t_/无前缀公开的前缀口径分类——`i_` 包内协作成员不再要求测试证据也不报错（访问级别纪律规定测试不得调用生产侧 `i_`，此前这类成员被列入须取证清单、永远无法合规）；越级导出的 `f_` 成员不再由本规则报告（归 `no-wrong-access-level` 等访问级别规则）；无前缀公开成员与 `t_` 测试专用成员仍要求实际调用证据，证据口径不变（直接调用或经实际调用的辅助函数）。升级影响：此前因 `i_` 导出被本规则报缺证据的项目升级后相应诊断消失，其余报告不变。
+- **原生对照文件的入口纪律识别随豁免同步 (REQ-20261222-001)**：`atb/no-undeclared-entry-in-test` 识别「原生对照文件」（export 分区内允许对照外部命令）改为与模块规则同一识别——统一命名前缀 `native-reference` 的覆盖测试与旧守护名 `native-reference.test.mjs` 都被认作原生对照，不再只认旧名。
 - **文档更正：「写请求代替用户操作」的真实检查范围 (REQ-20261221-002)**：更正 README 与 FEATURES 里 `atb/no-fake-page-interactions-in-test`「不用写请求代替用户操作」这一不成立的说法。该规则对写请求的默认检查只覆盖 `page.evaluate` 回调内的 fetch 写请求；「直接调 HTTP」归 directHttp 检查，只识别全局 `fetch` 与 `XMLHttpRequest`，且需显式开启 `banDirectHttp` 选项——配置工厂默认不开，经测试环境句柄（如 `f.environment.http.request('POST', …)`）发出的写请求它看不到。绕过页面发写请求的界面用例由 REQ-20261221-001 登记的规则承接拦截，该规则不在本版交付。两条相关规则（`atb/no-fake-page-interactions-in-test` 与 `atb/no-unasserted-page-click-in-test`）的实现与规则测试均不变；同批更正需求 REQ-20261217-003 条目文档的同款表述，其验收标准中未经任何用例验证的「修复前红灯」一条改为：本单不交付该用例，SC-TR-03 的修正由 agent-team-board REQ-20261221-014 承接。
 
 ## 1.3.0
