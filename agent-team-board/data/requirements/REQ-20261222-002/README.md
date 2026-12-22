@@ -76,3 +76,4 @@ README「公开方法覆盖守护」节、FEATURES 规则表、CHANGELOG 未发�
 - [ ] **AC-03（SPEC-03）**：litenvi-node 身份下 `native-reference.test.mjs` 不报错名；非该身份照报。
 - [ ] **AC-04（SPEC-04）**：README / FEATURES / CHANGELOG 中英文口径与实际行为一致。
 - [ ] **AC-05（下游验证）**：下游 litenvi-node 停放工作区（HEAD 2431e9c）升级后，`no-missing-exports-tests` 诊断从 33 条降为 0。
+  - 实测结果（2026-12-22）：33 条降为 6 条，三项规格可修部分已全部消除。剩余 6 条的静态证据不可见（页面驱动链与缺失用例），按人工决策归下游：lite-browser-clipboard 的 writeText、readText、t_pendingWrites、t_releaseWrites 与 lite-browser-events 的 t_reset 由下游补直连调用用例，lite-cmd-swift 的 t_commands 由下游补用例（统一归下游 REQ-20261216-002）。本单规则证据口径不放宽，下游补用例后归零并由 REQ-20261216-002 复验。
