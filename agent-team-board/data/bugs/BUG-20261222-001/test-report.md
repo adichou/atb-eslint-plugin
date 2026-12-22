@@ -31,8 +31,13 @@ ok 1 - invalid：入口零合规覆盖且含访问器不崩溃照报
 
 ## 合回后复验
 
-依赖安装尚未运行。
+依赖清单和锁文件无变更，无需安装。
 
-关联用例尚未运行。
+- 2026-12-22T10:39:52.754Z · /Users/adichou/Documents/src/atb-eslint-plugin · ad94b477dcc0f7d636bb9189f336a3fa72c83207 · `node --test --test-name-pattern ^(?:invalid：入口零合规覆盖且含访问器不崩溃照报)$ scripts/tests/export/no-missing-exports-tests-zerocover-test.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - invalid：入口零合规覆盖且含访问器不崩溃照报
+````
+
 
 完整命令和日志保存在 `/Users/adichou/Documents/src/atb-eslint-plugin/agent-team-board/runtime/commits/verification/BUG-20261222-001/1797935986646-f2cf8577`。
