@@ -50,8 +50,32 @@ ok 5 - 默认导出对象成员同口径
 
 ## 合回后复验
 
-依赖安装尚未运行。
+依赖清单和锁文件无变更，无需安装。
 
-关联用例尚未运行。
+- 2026-12-22T03:05:00.542Z · /Users/adichou/Documents/src/atb-eslint-plugin · 7a3a3223633f788f5d9b854af228ae7ca2392039 · `node --test --test-name-pattern ^(?:新命名 lite-os 覆盖测试可加载 node:os|lite-os 前缀改后缀仍豁免|非 lite-os 前缀的 export 测试照报|lite-os 覆盖测试不获得 os 之外的模块|原生对照前缀覆盖测试获得既有模块集合|原生对照旧守护名保持授权|旧点分命名的 lite-os 文件不再豁免|空后缀段的 lite-os 文件不豁免|普通项目同名 lite-os 覆盖测试不放行|生产文件精确路径豁免保持不变)$ scripts/tests/export/no-blacklist-module-imports-exception-test.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - 新命名 lite-os 覆盖测试可加载 node:os
+ok 2 - lite-os 前缀改后缀仍豁免
+ok 3 - 非 lite-os 前缀的 export 测试照报
+ok 4 - lite-os 覆盖测试不获得 os 之外的模块
+ok 5 - 原生对照前缀覆盖测试获得既有模块集合
+ok 6 - 原生对照旧守护名保持授权
+ok 7 - 旧点分命名的 lite-os 文件不再豁免
+ok 8 - 空后缀段的 lite-os 文件不豁免
+ok 9 - 普通项目同名 lite-os 覆盖测试不放行
+ok 10 - 生产文件精确路径豁免保持不变
+````
+
+- 2026-12-22T03:05:00.939Z · /Users/adichou/Documents/src/atb-eslint-plugin · 7a3a3223633f788f5d9b854af228ae7ca2392039 · `node --test --test-name-pattern ^(?:混合级别只报无前缀真实缺口|i_ 成员无覆盖不报|t_ 成员缺证据照报|f_ 导出成员不在本规则范围|默认导出对象成员同口径)$ scripts/tests/export/no-missing-exports-tests-members-test.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - 混合级别只报无前缀真实缺口
+ok 2 - i_ 成员无覆盖不报
+ok 3 - t_ 成员缺证据照报
+ok 4 - f_ 导出成员不在本规则范围
+ok 5 - 默认导出对象成员同口径
+````
+
 
 完整命令和日志保存在 `/Users/adichou/Documents/src/atb-eslint-plugin/agent-team-board/runtime/commits/verification/REQ-20261222-001/1797908689895-18b3752c`。
