@@ -56,7 +56,7 @@ atb-eslint-plugin 是一套 ESLint 规则，管两件事：**代码里的接口�
 
 | 规则 | 管什么 |
 | --- | --- |
-| `atb/no-fake-page-interactions-in-test` | 不能伪造页面交互：不写响应桩、不用写请求代替用户操作、不强制点击 |
+| `atb/no-fake-page-interactions-in-test` | 不能伪造页面交互：不写响应桩、不用 `page.evaluate` 回调内的 fetch 写请求代替用户操作（直接调全局 `fetch`/`XMLHttpRequest` 需显式开启 `banDirectHttp`，默认关闭）、不强制点击 |
 | `atb/no-external-reference-in-page-evaluate` | `page.evaluate` 回调里只能用浏览器内置和自己的参数，不带页面内部名字 |
 | `atb/no-observation-data-write-in-test` | 不能修改登记的观察接口返回的数据 |
 | `atb/no-uncleanup-injection-in-test` | 用例里的持续注入（监听、剪贴板等）要在本例内清理 |

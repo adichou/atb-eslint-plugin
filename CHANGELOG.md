@@ -12,6 +12,10 @@
 - **统一环境变量登记（REQ-20261217-002）**：移除旧规则 `atb/no-undeclared-env-vars`。请把 `package.json` 的登记迁到 ESLint 配置的 `envEntries`，补充每个变量的用途。`atb/no-unregistered-env-values` 统一检查读写和删除。
 - **`playwright` 移入 `atb/no-blacklist-module-imports` 规则内部的固定环境组 (REQ-20261216-002)**：浏览器驱动包 `playwright` 与原生环境模块同级，成为规则内部固定禁令——任何项目、任何 `deniedModules` 配置（含空数组）下，直接加载该包或其子路径（如 `playwright/chromium`）都报错；静态 import、再导出、动态 import、require/createRequire 与 `process.getBuiltinModule` 各加载通道同样命中。唯一例外是 litenvi-node 内置浏览器门面 `scripts/lite-browser.mjs`（随 litenvi 例外登记放行）。同时配置工厂 `createConfig()` 的缺省 `deniedModules` 回归五个原生模块（`node:fs`、`node:http`、`node:https`、`node:child_process`、`node:process`），不再追加 `playwright`。升级指引：升级前传了自定义 `deniedModules`（不含 playwright）的项目，升级后会开始报 `playwright` 违规——请把浏览器驱动改走 `litenvi-node/lite-browser.mjs`；确需自管的项目没有配置豁免口。
 
+### 修正
+
+- **文档更正：「写请求代替用户操作」的真实检查范围 (REQ-20261221-002)**：更正 README 与 FEATURES 里 `atb/no-fake-page-interactions-in-test`「不用写请求代替用户操作」这一不成立的说法。该规则对写请求的默认检查只覆盖 `page.evaluate` 回调内的 fetch 写请求；「直接调 HTTP」归 directHttp 检查，只识别全局 `fetch` 与 `XMLHttpRequest`，且需显式开启 `banDirectHttp` 选项——配置工厂默认不开，经测试环境句柄（如 `f.environment.http.request('POST', …)`）发出的写请求它看不到。绕过页面发写请求的界面用例由 REQ-20261221-001 登记的规则承接拦截，该规则不在本版交付。两条相关规则（`atb/no-fake-page-interactions-in-test` 与 `atb/no-unasserted-page-click-in-test`）的实现与规则测试均不变；同批更正需求 REQ-20261217-003 条目文档的同款表述，其验收标准中未经任何用例验证的「修复前红灯」一条改为：本单不交付该用例，SC-TR-03 的修正由 agent-team-board REQ-20261221-014 承接。
+
 ## 1.3.0
 
 - 默认模块黑名单新增 `playwright`，直接加载该包或其子路径会触发 ESLint 报错。

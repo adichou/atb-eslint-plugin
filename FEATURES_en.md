@@ -56,7 +56,7 @@ File name prefixes indicate interface levels: no prefix means a public interface
 
 | Rule | What it covers |
 | --- | --- |
-| `atb/no-fake-page-interactions-in-test` | No faking page interactions: no response stubs, no written requests in place of user actions, no forced clicks |
+| `atb/no-fake-page-interactions-in-test` | No faking page interactions: no response stubs, no fetch write requests inside `page.evaluate` callbacks in place of user actions (direct global `fetch`/`XMLHttpRequest` calls are checked only with `banDirectHttp` explicitly enabled, off by default), no forced clicks |
 | `atb/no-external-reference-in-page-evaluate` | `page.evaluate` callbacks may only use browser built-ins and their own arguments; page-internal names must not appear |
 | `atb/no-observation-data-write-in-test` | Data returned by registered observation interfaces must not be modified |
 | `atb/no-uncleanup-injection-in-test` | Persistent injections in a case (listeners, clipboard, and the like) must be cleaned up within that case |
