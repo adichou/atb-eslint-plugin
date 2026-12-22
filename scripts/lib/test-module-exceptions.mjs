@@ -1,6 +1,8 @@
 // 原生模块身份与内置 litenvi 底层边界，模块规则和测试入口检查共用。生产文件按精确路径登记；
 // litenvi 测试文件按「文件角色 + 命名约定」识别（REQ-20261222-001），不再写死测试文件名——
-// 下游改名或换后缀不再使豁免失效。
+// 下游改名或换后缀不再使豁免失效。litenvi-node 包身份校验（i_isLitenviNodeManifest）与
+// native-reference 守护名识别（i_isNativeReferenceGuardName）是单一来源：no-missing-exports-tests
+// 的命名校验豁免共用同一谓词，保持「角色授权 = 命名豁免」口径一致（REQ-20261222-002 SPEC-03）。
 import path from 'node:path';
 import { builtinModules } from 'node:module';
 import fs from 'litenvi-node/lite-fs.mjs';
@@ -38,14 +40,27 @@ export function i_normalizeTestModule(specifier) {
   return !specifier.startsWith('@') && f_BUILTINS.has(head) ? `node:${specifier}` : specifier;
 }
 
+// 内部：litenvi-node 包身份（清单 name/type/exports 形状同一套校验）：模块豁免与 export 分区
+// native-reference 守护名命名豁免共用（REQ-20261222-002 SPEC-03），防止两处口径漂移。
+export function i_isLitenviNodeManifest(manifest) {
+  return manifest?.name === 'litenvi-node' && manifest.type === 'module'
+    && manifest.exports?.['./lite-*.mjs'] === './scripts/lite-*.mjs';
+}
+
+// 内部：native-reference 守护名识别（统一命名前缀与旧点分形态并行，REQ-20261222-002 SPEC-03）：
+// 角色授权与命名校验豁免共用同一谓词，保证「模块豁免侧识别 = 命名校验豁免」口径一致。
+export function i_isNativeReferenceGuardName(name) {
+  return i_isCoverTestName(name, 'native-reference') || f_LEGACY_NATIVE_REFERENCE.test(name);
+}
+
 // 私有：export 分区内测试文件的角色匹配——lite-os 覆盖测试按统一命名（前缀 lite-os + 非空后缀，
-// 命名判定与覆盖测试约定单一来源同源）识别；原生对照在统一命名（前缀 native-reference）与旧
-// 守护名 native-reference.test.<ext> 两种形态下都识别。分区外与未命中角色返回 null。
+// 命名判定与覆盖测试约定单一来源同源）识别；原生对照经 i_isNativeReferenceGuardName 识别
+//（统一命名前缀与旧守护名两形态，与命名校验豁免同一谓词）。分区外与未命中角色返回 null。
 function f_roleAllows(relative) {
   if (!relative.startsWith(f_EXPORT_PARTITION)) return null;
   const name = relative.slice(f_EXPORT_PARTITION.length);
   if (i_isCoverTestName(name, 'lite-os')) return f_LITENVI_TEST_ROLES.get('lite-os');
-  if (i_isCoverTestName(name, 'native-reference') || f_LEGACY_NATIVE_REFERENCE.test(name)) return f_LITENVI_TEST_ROLES.get('native-reference');
+  if (i_isNativeReferenceGuardName(name)) return f_LITENVI_TEST_ROLES.get('native-reference');
   return null;
 }
 
@@ -61,8 +76,7 @@ export function i_builtinModuleAllows(filename, specifier) {
   let manifest;
   try { manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')); }
   catch { return false; }
-  if (manifest?.name !== 'litenvi-node' || manifest.type !== 'module'
-    || manifest.exports?.['./lite-*.mjs'] !== './scripts/lite-*.mjs') return false;
+  if (!i_isLitenviNodeManifest(manifest)) return false;
   const target = i_normalizeTestModule(specifier);
   return allowed.some(module => target === module || target.startsWith(`${module}/`));
 }

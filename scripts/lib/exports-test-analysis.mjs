@@ -2,16 +2,21 @@
 // ① 入口枚举：从清单 exports 取显式子路径与通配模式，条件导出按 node/node-addons/import/
 //    require/default 取可解析目标（多个条件目标取并集，null 分支跳过）；通配模式逐文件展开成
 //    具体入口（'*' 按 npm exports 语义跨斜杠匹配）；目标文件不存在或模式无法展开记 problem。
-// ② 成员识别：入口目标文件的可调用成员——命名函数、默认导出函数、默认导出对象与公开类中
-//    字面键的静态可识别方法；包内重导出（export { x } from、export * as ns）追踪到真实实现；
+// ② 成员识别：入口目标文件的对外成员——命名函数、默认导出函数、默认导出对象与公开类中
+//    字面键的静态可识别方法，以及默认导出对象上的访问器（get）与只读数据属性
+//   （REQ-20261222-002 SPEC-02）；包内重导出（export { x } from、export * as ns）追踪到真实实现；
 //    成员按访问级别前缀分类（naming-conventions 的 i_accessLevelOf，REQ-20261222-001）：i_ 包内
 //    协作成员与越级导出的 f_ 成员不列为证据要求（测试按纪律不得调用生产侧 i_，f_ 归
-//    no-wrong-access-level 处理），无前缀公开成员与 t_ 测试专用成员仍要求实际调用证据；
+//    no-wrong-access-level 处理），无前缀公开成员与 t_ 测试专用成员仍要求证据；
 //    export *、对象未知展开与计算键等无法枚举的形态记入 unresolvable，供规则给出可定位提示。
 // ③ 证据核对：只采纳 testDir 的 export 分区内按统一命名 <入口文件名去扩展名>-<非空后缀>
 //    -test.(mjs|ts|mts|cts)（约定单一来源见 naming-conventions.mjs，REQ-20261214-003）的覆盖
 //    文件；只进入注册的测试回调（node:test，skip/todo 不算）与其实际调用的本地及跨文件辅助
-//    函数（按调用实参绑定形参）；仅导入、只读成员、注释提及与清单断言不构成证据。
+//    函数（按调用实参绑定形参）。可调用成员要求实际调用证据：ESM 默认导入入口模块后的
+//    `默认导入名.成员` 调用与具名导入同等采信（默认导出对象简写引用的函数/类声明名绑定在
+//    所在作用域，REQ-20261222-002 SPEC-01），仅导入、注释提及与清单断言不算；只读成员
+//   （访问器 get 与字面量/成员引用等只读数据属性）的读取即构成证据，对象/数组容器成员不单列
+//    要求（SPEC-02），写目标（赋值/自更新左侧）不算读取。
 import path from 'node:path';
 import fs from 'litenvi-node/lite-fs.mjs';
 import { i_resolveTestModule } from './test-entry-analysis.mjs';
@@ -169,10 +174,13 @@ function f_indexModule(root, info, file, parser, cache) {
     else if (pattern.type === 'ArrayPattern') for (const item of pattern.elements) f_declare(scope, item, binding);
   }
   function f_index(node, scope, parent = null) {
+    const declared = scope;
     if (f_FUNCTIONS.has(node.type) || f_CLASS_NODES.has(node.type) || node.type === 'BlockStatement') scope = { parent: scope, bindings: new Map() };
     module.scopes.set(node, scope);
     if ((node.type === 'FunctionDeclaration' || node.type === 'ClassDeclaration') && node.id) {
-      scope.bindings.set(node.id.name, { type: 'node', node });
+      // 声明名绑定在所在作用域（JS 语义）：对象简写 `{ fn }` 与别名引用经绑定链解析到实现
+      //（REQ-20261222-002 SPEC-01——此前绑定落在函数自身作用域，外层引用解析为空）。
+      declared.bindings.set(node.id.name, { type: 'node', node });
       module.functions.set(node.id.name, node);
     }
     if (f_FUNCTIONS.has(node.type)) for (const param of node.params) f_declare(scope, param, { type: 'parameter' });
@@ -249,6 +257,32 @@ function f_createAnalysis(root, info, parser) {
   const moduleOf = (file) => f_indexModule(root, info, file, parser, cache);
   const resolveSpecifier = (from, specifier) => i_resolveTestModule(root, info, from, specifier);
 
+  // 私有：动态导入说明符取静态字符串字面量（字面量或无插值模板串；其余形态无法静态解析）。
+  function f_dynamicImportSpecifierOf(node) {
+    if (node?.type === 'Literal') return typeof node.value === 'string' ? node.value : null;
+    if (node?.type === 'TemplateLiteral' && node.expressions.length === 0) return node.quasis[0].value.cooked;
+    return null;
+  }
+
+  // 私有：收集函数体直接 return 的表达式值（装配中转函数：return import(spec).catch(...)）。
+  // 多个 return 时取首个可解析值（命名空间中转形态的函数通常单一返回）。
+  function f_returnValueOf(fnModule, fnNode, active) {
+    const found = [];
+    function f_collect(node) {
+      if (!node || !step() || active.has(node)) return;
+      if (node.type === 'ReturnStatement') {
+        if (node.argument) {
+          const value = f_valueNode(fnModule, node.argument, new Map(), new Set(active).add(node));
+          if (value) found.push(value);
+        }
+        return;
+      }
+      for (const child of f_children(node)) f_collect(child);
+    }
+    f_collect(fnNode.body);
+    return found.length > 0 ? found[0] : null;
+  }
+
   // 私有：AST 节点 → 值形态（callable / object / import / instance），标识符沿绑定与 const 初值追踪。
   function f_valueNode(module, node, params, active) {
     if (!node || !step() || active.has(node)) return null;
@@ -264,6 +298,29 @@ function f_createAnalysis(root, info, parser) {
         if (resolved?.type === 'callable' && f_CLASS_NODES.has(resolved.node.type)) classNode = resolved.node;
       }
       return classNode ? { type: 'instance', classNode } : null;
+    }
+    if (node.type === 'ImportExpression') {
+      // 动态导入命名空间：import(spec) 与 import * as ns 同一形态（REQ-20261222-002 SPEC-01
+      // 补充形态：经 await / catch/finally 装配后以命名空间成员调用，与静态 namespace 导入同等采信）。
+      const specifier = f_dynamicImportSpecifierOf(node.source);
+      if (specifier === null) return null;
+      const target = resolveSpecifier(module.file, specifier);
+      if (!target) return null;
+      return { type: 'import', module: moduleOf(target), imported: '*' };
+    }
+    if (node.type === 'AwaitExpression') return f_valueNode(module, node.argument, params, new Set(active).add(node));
+    if (node.type === 'CallExpression') {
+      // catch/finally 调用透传被包装值：import(spec).catch(...) 的结果是同一命名空间。
+      if (node.callee.type === 'MemberExpression' && !node.callee.computed
+        && node.callee.property.type === 'Identifier' && (node.callee.property.name === 'catch' || node.callee.property.name === 'finally')) {
+        return f_valueNode(module, node.callee.object, params, new Set(active).add(node));
+      }
+      // 本地装配函数调用结果：解析函数体 return 的表达式值（中转动态导入的常见装配形态）。
+      const calleeBinding = node.callee.type === 'Identifier' ? f_bindingOf(module, node.callee, params) : null;
+      if (calleeBinding?.type === 'node' && calleeBinding.node && f_FUNCTIONS.has(calleeBinding.node.type)) {
+        return f_returnValueOf(module, calleeBinding.node, new Set(active).add(node));
+      }
+      return null;
     }
     if (node.type !== 'Identifier') return null;
     const binding = f_bindingOf(module, node, params);
@@ -306,7 +363,7 @@ function f_createAnalysis(root, info, parser) {
     return null;
   }
 
-  // 私有：对象字面量深度 1 的可调用成员（字面键；成员值可为函数、类或可解析标识符）。
+  // 私有：对象字面量深度 1 的成员需求（字面键；成员值可为函数、类、访问器或只读数据值）。
   function f_objectMembers(value) {
     const result = { requirements: [], spread: false, computed: false };
     for (const property of value.node.properties) {
@@ -314,8 +371,21 @@ function f_createAnalysis(root, info, parser) {
       if (property.computed) { result.computed = true; continue; }
       const name = property.key.type === 'Identifier' ? property.key.name : property.key.type === 'Literal' ? String(property.key.value) : null;
       if (name === null) continue;
+      // 访问器（get）：用例读取即构成证据，不要求调用形态（REQ-20261222-002 SPEC-02）；
+      // setter 单列保持可调用口径（行为不变）。
+      if (property.kind === 'get') {
+        result.requirements.push({ name, node: property.value, readable: true });
+        continue;
+      }
       const resolved = f_valueNode(value.module, property.value, new Map(), new Set());
-      if (!resolved || resolved.type !== 'callable') continue;
+      if (!resolved || resolved.type !== 'callable') {
+        // 只读数据属性（字面量、成员引用等只读值）：读取即构成证据（SPEC-02）；对象/数组容器、
+        // new/调用表达式等形态的值面不可静态穷举或解析不到，维持既有口径不单列要求。
+        if (property.value.type === 'Literal' || property.value.type === 'MemberExpression') {
+          result.requirements.push({ name, node: property.value, readable: true });
+        }
+        continue;
+      }
       if (f_FUNCTIONS.has(resolved.node.type)) result.requirements.push({ name, node: resolved.node });
       else for (const method of f_classMethods(resolved.node)) result.requirements.push({ name: method.name, node: method.node });
     }
@@ -377,6 +447,16 @@ export function i_entryMembers(root, targets, parser, info) {
   // i_accessLevelOf）：i_ 包内协作成员测试本就不可调用，f_ 越级导出归 no-wrong-access-level 等
   // 规则处理，两者不要求证据也不报错；无前缀公开成员与 t_ 测试专用成员仍要求实际调用证据。
   const leveled = [...unique.values()].filter(req => ['公开', 't_'].includes(i_accessLevelOf(req.name)));
+  // 同一实现节点共享证据（多个公开名指向同一函数/方法，如 `export default createConfig` 与具名
+  // 导出 createConfig——README「同一实现的多个公开名共享证据」口径）：调用组内任一公开名即为
+  // 同一实现取证。需求侧与证据侧各持独立解析，AST 节点身份不可跨解析比较，共享按组名集合核对。
+  const groups = new Map();
+  for (const req of leveled) {
+    let names = groups.get(req.node);
+    if (!names) groups.set(req.node, (names = new Set()));
+    names.add(req.name);
+  }
+  for (const req of leveled) req.sharedNames = [...groups.get(req.node)];
   return { requirements: leveled, unresolvable: [...unresolvable] };
 }
 
@@ -397,12 +477,15 @@ export function i_exportsTestFiles(testDir, base) {
 }
 
 // 内部：核对覆盖文件内的实际调用证据。只进入注册的测试回调（node:test，skip/todo 不算）
-// 与其实际调用的函数（本地与跨文件 helper，按调用实参绑定形参）；返回被覆盖的实现节点与
-// 方法名集合，以及预算耗尽标记。
+// 与其实际调用的函数（本地与跨文件 helper，按调用实参绑定形参）；只读成员（访问器 get 与
+// 只读数据属性，REQ-20261222-002 SPEC-02）的成员读取单独计入 readNames；返回被覆盖的实现
+// 节点与方法名集合，以及预算耗尽标记。
 export function i_invocationEvidence(root, info, files, targets, parser) {
   const analysis = f_createAnalysis(root, info, parser);
   const coveredNodes = new Set();
   const coveredNames = new Set();
+  const readNames = new Set();
+  const writtenMembers = new WeakSet();
   const active = new Set();
   const entryTargets = new Set(targets);
 
@@ -445,6 +528,29 @@ export function i_invocationEvidence(root, info, files, targets, parser) {
       const method = f_classMethods(value.classNode).find(item => item.name === methodName);
       if (method) coveredNodes.add(method.node);
     }
+  }
+
+  // 私有：成员读取登记只读证据（SPEC-02）——归属判定与调用证据同一套（被导入模块须为入口
+  // 目标文件，命名空间与 CJS 整包成员名即导出名）；只在可读成员（getter 与只读数据属性）上
+  // 计入 readNames，可调用成员的读取不算调用证据。
+  function f_coverReadImported(module, name, memberName) {
+    const value = analysis.exportValue(module, name);
+    if (!value) return;
+    if (value.type === 'object') {
+      const member = analysis.objectMembers(value).requirements.find(item => item.name === memberName);
+      if (member?.readable) readNames.add(memberName);
+    }
+  }
+
+  // 私有：成员表达式读取归类——赋值/自更新写目标不算读取；计算键按字符串字面量识别。
+  function f_noteRead(module, node, params) {
+    if (writtenMembers.has(node)) return;
+    const memberName = node.computed ? (node.property.type === 'Literal' ? node.property.value : null) : node.property.name;
+    if (typeof memberName !== 'string') return;
+    const owner = analysis.valueNode(module, node.object, params, new Set());
+    if (!owner || owner.type !== 'import' || !entryTargets.has(owner.module.file)) return;
+    if (owner.imported === '*' || (owner.imported === 'default' && owner.module.cjs)) f_coverReadImported(owner.module, memberName, memberName);
+    else f_coverReadImported(owner.module, owner.imported, memberName);
   }
 
   // 私有：进入被实际调用的函数体（实参在调用点求值并绑定形参；active 防环）。
@@ -521,7 +627,7 @@ export function i_invocationEvidence(root, info, files, targets, parser) {
     }
   }
 
-  // 私有：只走实际执行的代码路径；测试注册与函数调用在此识别。
+  // 私有：只走实际执行的代码路径；测试注册、函数调用与成员读取在此识别。
   function f_walk(module, node, params) {
     if (!node || !analysis.stepped()) return;
     if (node.type === 'CallExpression') {
@@ -532,6 +638,12 @@ export function i_invocationEvidence(root, info, files, targets, parser) {
         }
       }
     }
+    if (node.type === 'MemberExpression') f_noteRead(module, node, params);
+    // 赋值/自更新的成员写目标不算读取（子链仍按读取归类：m.env.x = 1 中 m.env 是读取）。
+    if ((node.type === 'AssignmentExpression' && node.operator === '=') || node.type === 'UpdateExpression') {
+      const target = node.type === 'AssignmentExpression' ? node.left : node.argument;
+      if (target?.type === 'MemberExpression') writtenMembers.add(target);
+    }
     for (const child of f_children(node)) f_walk(module, child, params);
   }
 
@@ -540,5 +652,5 @@ export function i_invocationEvidence(root, info, files, targets, parser) {
     if (module.parseError) continue;
     f_walk(module, module.ast, new Map());
   }
-  return { nodes: coveredNodes, names: coveredNames, exhausted: analysis.spent() };
+  return { nodes: coveredNodes, names: coveredNames, readNames, exhausted: analysis.spent() };
 }
