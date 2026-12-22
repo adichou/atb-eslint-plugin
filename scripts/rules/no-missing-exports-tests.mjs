@@ -117,7 +117,7 @@ export default {
      const covering = i_exportsTestFiles(testDir, entry.base);
      const covered = covering.length > 0
       ? i_invocationEvidence(root, info, covering, entry.targets, parser)
-      : { nodes: new Set(), names: new Set(), exhausted: false };
+      : { nodes: new Set(), names: new Set(), readNames: new Set(), exhausted: false };
      if (covered.exhausted) {
       context.report({ node: programNode, messageId: 'unresolvableMembers', data: { subpath: entry.subpath, detail: '覆盖文件静态分析超出预算，请收敛用例或辅助函数调用链' } });
      }
