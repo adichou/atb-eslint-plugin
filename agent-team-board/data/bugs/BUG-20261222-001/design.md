@@ -4,13 +4,17 @@
 
 ## 引入来源（源单）
 
-本 Bug 由哪个需求 / Bug 引入？登记时可暂空或写「未定位」，修复阶段必须归因（三选一，禁止编造）：
+- 引入来源：REQ-20261222-002（exports 守护遗留三缺口；合入提交 `1a3a3ba`，状态 merged）
 
-- 引入来源：REQ-… / BUG-…（编号需经 `atb list` 核验真实存在）
-- 引入来源：未定位（排查过程：…）
-- （登记时暂空：尚未排查）
+该单的 SPEC-02「访问器与只读属性的读取计入证据」在 `i_invocationEvidence` 的返回值上新增了 `readNames` 集合，并在规则里新增一行判定 `requirement.readable && covered.readNames.has(requirement.name)`。规则里「入口没有合规覆盖文件」的分支（`covering.length === 0`）是就地手写的 `{ nodes: new Set(), names: new Set(), exhausted: false }`，没有随 `i_invocationEvidence` 的返回形状同步补 `readNames`。
+
+该单的全量测试 1539 例没有覆盖到这条分支：本仓自身的覆盖测试已全部迁移到统一命名，不存在「入口零合规覆盖」的入口。
 
 ## 根因分析
+
+`scripts/rules/no-missing-exports-tests.mjs`：`covering.length === 0` 时 `covered` 为手写对象，缺 `readNames`；遍历 `requirements` 时对 `requirement.readable` 为真的成员读 `covered.readNames.has`，`readNames` 为 `undefined`，抛 TypeError。
+
+同一调用链的其他使用点：`i_invocationEvidence` 的正常返回路径包含 `readNames`，只有这一处手写对象遗漏；本仓内没有第二处手写该形状。
 
 ## 方案
 
