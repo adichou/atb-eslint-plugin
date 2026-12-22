@@ -253,3 +253,85 @@ test('发布清单显式指定 npm 官方仓库', function test_release_npm_regi
     fs.t_unmock();
   }
 });
+
+/**
+ * 场景：发布文档之间的相对链接在 npm 包内逐个可达（BUG-20261214-001 EXPECT-01 第二条验收）。
+ * 输入：真实包清单的 files 白名单、npm 固定带入的文件与每份白名单文档的正文。
+ * 预期：白名单文档都在仓库根存在；文档正文里 (./… 形态的相对链接，目标都存在且都在包内。
+ * 单号：BUG-20261214-001 EXPECT-01。
+ */
+test('包内发布文档相对链接逐个可达', function test_release_doc_links_resolve_in_package() {
+  fs.t_mock({ exclude: [REAL_ROOT] });
+  try {
+    // 输入：真实打包白名单合并 npm 固定带入的 package.json / README.md / LICENSE，得到包内文件集合。
+    const manifest = JSON.parse(fs.readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));
+    const autoIncluded = ['package.json', 'README.md', 'LICENSE'];
+    const packaged = new Set([...manifest.files, ...autoIncluded]);
+    const packagedDocs = manifest.files.filter(name => name.endsWith('.md'));
+
+    // 预期 1：白名单为真实清单字段且覆盖双语 README（对真实读取结果断言）。
+    assert.ok(Array.isArray(manifest.files), 'package.json 的 files 应为真实清单字段');
+    assert.ok(
+      manifest.files.includes('README.md') && manifest.files.includes('README_en.md'),
+      'npm files 白名单应包含双语 README',
+    );
+
+    // 预期 2：白名单里的每份文档都在仓库根真实存在（清单条目不得指向已删除的文件）。
+    for (const doc of packagedDocs) {
+      assert.equal(
+        fs.existsSync(new URL(`../../../${doc}`, import.meta.url)),
+        true,
+        `${doc} 列在 npm files 白名单里但仓库根已不存在`,
+      );
+    }
+
+    // 预期 3：每份白名单文档正文的相对链接，目标都存在且都在包内——链接指向未随包文件即本单原始缺陷复现。
+    for (const doc of packagedDocs) {
+      const text = fs.readFileSync(new URL(`../../../${doc}`, import.meta.url), 'utf8');
+      for (const [, target] of text.matchAll(/\]\(\.\/([^)#\s]+)/g)) {
+        assert.equal(
+          fs.existsSync(new URL(`../../../${target}`, import.meta.url)),
+          true,
+          `包内文档 ${doc} 的相对链接目标不存在：./${target}`,
+        );
+        assert.equal(
+          packaged.has(target),
+          true,
+          `包内文档 ${doc} 的相对链接目标不在发布包里：./${target}`,
+        );
+      }
+    }
+  } finally {
+    fs.t_unmock();
+  }
+});
+
+/**
+ * 场景：仓库根新增文档漏列打包清单的兜底检查（BUG-20261214-001 EXPECT-02，方案采用逐项列举）。
+ * 输入：仓库根目录真实存在的 .md 文件清单，对照包清单的 files 白名单。
+ * 预期：除 AGENTS.md / AGENTS_en.md（Agent 协作规则，是否随包发布待人工确认）外，
+ * 仓库根每个 .md 都已列入 files；以后新增发布文档漏列时本用例失败。
+ * 单号：BUG-20261214-001 EXPECT-02。
+ */
+test('仓库根发布文档均已列入 npm files 清单', function test_release_root_docs_all_listed() {
+  fs.t_mock({ exclude: [REAL_ROOT] });
+  try {
+    // 输入：仓库根真实 .md 文件清单与打包白名单。
+    const manifest = JSON.parse(fs.readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));
+    const rootMdFiles = fs.readdirSync(REAL_ROOT).filter(name => name.endsWith('.md'));
+
+    // 预期 1：白名单为真实清单字段（对真实读取结果断言）。
+    assert.ok(Array.isArray(manifest.files), 'package.json 的 files 应为真实清单字段');
+
+    // 预期 2：除待人工确认的 AGENTS 双语协作规则外，仓库根每个 .md 都在白名单里（漏列即失败）。
+    const pendingConfirmation = ['AGENTS.md', 'AGENTS_en.md'];
+    const missing = rootMdFiles.filter(name => !pendingConfirmation.includes(name) && !manifest.files.includes(name));
+    assert.deepEqual(
+      missing,
+      [],
+      `仓库根存在未列入 npm files 白名单的发布文档：${missing.join(', ')}`,
+    );
+  } finally {
+    fs.t_unmock();
+  }
+});
