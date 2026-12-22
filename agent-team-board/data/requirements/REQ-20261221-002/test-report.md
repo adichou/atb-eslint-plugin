@@ -37,8 +37,19 @@ ok 1 - no-fake-page-interactions-in-test 的 create 装配返回访客对象
 
 ## 合回后复验
 
-依赖安装尚未运行。
+依赖清单和锁文件无变更，无需安装。
 
-关联用例尚未运行。
+- 2026-12-22T02:50:55.622Z · /Users/adichou/Documents/src/atb-eslint-plugin · 4c1e05fe4ce91779af70b69c1eaaa96e85293205 · `node --test --test-name-pattern ^(?:页面句柄的点击属于检查范围)$ scripts/tests/export/no-unasserted-page-click-in-test-core-test.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - 页面句柄的点击属于检查范围
+````
+
+- 2026-12-22T02:50:56.331Z · /Users/adichou/Documents/src/atb-eslint-plugin · 4c1e05fe4ce91779af70b69c1eaaa96e85293205 · `node --test --test-name-pattern ^(?:no-fake-page-interactions-in-test 的 create 装配返回访客对象)$ scripts/tests/export/no-fake-page-interactions-in-test-create-test.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - no-fake-page-interactions-in-test 的 create 装配返回访客对象
+````
+
 
 完整命令和日志保存在 `/Users/adichou/Documents/src/atb-eslint-plugin/agent-team-board/runtime/commits/verification/REQ-20261221-002/1797907849781-75005165`。
