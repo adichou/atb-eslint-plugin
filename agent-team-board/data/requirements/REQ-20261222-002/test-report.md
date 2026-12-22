@@ -78,8 +78,34 @@ ok 4 - invalid：litenvi 身份非守护名照报
 
 ## 合回后复验
 
-依赖安装尚未运行。
+依赖清单和锁文件无变更，无需安装。
 
-关联用例尚未运行。
+- 2026-12-22T10:11:07.030Z · /Users/adichou/Documents/src/atb-eslint-plugin · b1f98ce24732be681b4f2e2dbe16e40af359c9ec · `node --test --test-name-pattern ^(?:valid：默认导入简写引用成员调用采信|valid：默认导入经 const 门面引用采信|invalid：默认导入仅存在性读取不算|invalid：非入口模块默认导入不采信|valid：动态导入命名空间成员调用采信|valid：装配函数中转的动态导入采信|invalid：getter 读取算证据方法未调用照报|valid：字面量数据属性读取采信|invalid：字面量数据属性未读取照报|invalid：容器成员不单列要求|valid：简写方法与 getter 组合采信|invalid：可调用成员只读不调用照报|valid：同一实现多公开名共享证据)$ scripts/tests/export/no-missing-exports-tests-evidence-test.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - valid：默认导入简写引用成员调用采信
+ok 2 - valid：默认导入经 const 门面引用采信
+ok 3 - invalid：默认导入仅存在性读取不算
+ok 4 - invalid：非入口模块默认导入不采信
+ok 5 - invalid：getter 读取算证据方法未调用照报
+ok 6 - valid：字面量数据属性读取采信
+ok 7 - invalid：字面量数据属性未读取照报
+ok 8 - invalid：容器成员不单列要求
+ok 9 - valid：简写方法与 getter 组合采信
+ok 10 - invalid：可调用成员只读不调用照报
+ok 11 - valid：动态导入命名空间成员调用采信
+ok 12 - valid：装配函数中转的动态导入采信
+ok 13 - valid：同一实现多公开名共享证据
+````
+
+- 2026-12-22T10:11:07.299Z · /Users/adichou/Documents/src/atb-eslint-plugin · b1f98ce24732be681b4f2e2dbe16e40af359c9ec · `node --test --test-name-pattern ^(?:valid：litenvi 身份旧守护名不判错名|valid：litenvi 身份统一命名对照不判错名|invalid：非 litenvi 身份旧守护名照报|invalid：litenvi 身份非守护名照报)$ scripts/tests/export/no-missing-exports-tests-naming-test.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - valid：litenvi 身份旧守护名不判错名
+ok 2 - valid：litenvi 身份统一命名对照不判错名
+ok 3 - invalid：非 litenvi 身份旧守护名照报
+ok 4 - invalid：litenvi 身份非守护名照报
+````
+
 
 完整命令和日志保存在 `/Users/adichou/Documents/src/atb-eslint-plugin/agent-team-board/runtime/commits/verification/REQ-20261222-002/1797934261037-c5d7f211`。
