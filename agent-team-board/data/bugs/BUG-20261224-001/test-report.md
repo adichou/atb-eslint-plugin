@@ -44,8 +44,26 @@ ok 1 - valid：最佳模板默认包含清单检查
 
 ## 合回后复验
 
-依赖安装尚未运行。
+依赖清单和锁文件无变更，无需安装。
 
-关联用例尚未运行。
+- 2026-12-23T18:51:05.729Z · /Users/adichou/Documents/src/atb-eslint-plugin · ba5c6664ddef8c14dfbfff7566328f5b3ff0cd63 · `node --test --test-name-pattern ^(?:valid：启用 skillsDir 后技能守护文件不再判错名|valid：技能条目不强制守护测试)$ scripts/tests/export/no-missing-config-tests-skills-test.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - valid：启用 skillsDir 后技能守护文件不再判错名
+ok 2 - valid：技能条目不强制守护测试
+````
+
+- 2026-12-23T18:51:05.935Z · /Users/adichou/Documents/src/atb-eslint-plugin · ba5c6664ddef8c14dfbfff7566328f5b3ff0cd63 · `node --test --test-name-pattern ^(?:skillsDir 经工厂传给入口检查与配置守护)$ scripts/tests/export/config-hooks-test.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - skillsDir 经工厂传给入口检查与配置守护
+````
+
+- 2026-12-23T18:51:06.441Z · /Users/adichou/Documents/src/atb-eslint-plugin · ba5c6664ddef8c14dfbfff7566328f5b3ff0cd63 · `node --test --test-name-pattern ^(?:valid：最佳模板默认包含清单检查)$ scripts/tests/export/config-core-test.mjs` · 通过（退出码 0）
+
+````text
+ok 1 - valid：最佳模板默认包含清单检查
+````
+
 
 完整命令和日志保存在 `/Users/adichou/Documents/src/atb-eslint-plugin/agent-team-board/runtime/commits/verification/BUG-20261224-001/1798051856972-f6214039`。
