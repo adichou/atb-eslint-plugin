@@ -5,6 +5,9 @@
 // - packageJsonPath 条目（清单语义，缺省 'package.json'，与工厂同名入参桥接），关键字段
 //   name / exports。
 // - hooksDir 下每份 hook JSON：关键字段 hooks；目录由同名工厂入参指定，不执行 hook 命令。
+// - skillsDir（可选，与工厂同名入参桥接）下每份 */SKILL.md：技能文件是交付给 Agent 的配置，
+//   只参与命名校验（技能目录名计入已登记配置名），guard: false 不设守护要求——不强制每个
+//   技能都有守护测试；非法值沿配置登记的 fail-loud 校验抛错，与 hooksDir 同口径。
 // 证据三级（不满足即报，messageId 分列）：
 // ① 守护测试文件存在：按统一命名定位——配置 basename 去扩展名 + '-<非空后缀>-test.
 //   (mjs|ts|mts|cts)'（package.json → package-fields-test.mjs、eslint.config.mjs →
@@ -18,7 +21,8 @@
 // 点号目录）凡属测试文件形态（.test.、-tests.、-test. 三类）而命名不符合统一约定的文件，逐个
 // 独立报告命名诊断并附相对仓库根的 POSIX 相对路径；命名校验按文件名判定、不解析内容，与守护
 // 证据核对分别执行——错名文件不计入守护，即使已登记配置的守护齐备也不省略；前缀须对应当前
-// 已登记的配置名。非测试形态的文件（分区内共享 helper 等）不参与命名校验。
+// 已登记的配置名（启用 skillsDir 时技能目录名一并计入）。非测试形态的文件（分区内共享 helper
+// 等）不参与命名校验。
 // 锚点为包根的根配置（eslint.config.mjs / eslint.config.ts，无需 JSON parser——挂在可选 parser
 // 上的规则在未接线时静默失效，违背 fail-loud），自锚定包根，报告落在根配置的 Program 节点；
 // 无根配置文件的项目不接线本规则。存在才要求：packageJsonPath 指向的清单在仓库中不存在时
@@ -52,6 +56,7 @@ export default {
     testDir: { type: 'string' },
     packageJsonPath: { type: 'string' },
     hooksDir: { type: 'string' },
+    skillsDir: { type: 'string' },
    },
    additionalProperties: false,
   }],
@@ -84,7 +89,7 @@ export default {
   }
   const testDir = path.resolve(cwd, testDirInput);
   const parser = context.languageOptions && context.languageOptions.parser;
-  const entries = i_configEntries(root, { packageJsonPath: packageJsonPathInput, hooksDir: options.hooksDir });
+  const entries = i_configEntries(root, { packageJsonPath: packageJsonPathInput, hooksDir: options.hooksDir, skillsDir: options.skillsDir });
 
   // 守护测试定位与证据核验；扫描读取意外失败不吞——fail-loud，交给 ESLint 暴露
   //（testDir 缺失按无守护测试文件如实报告）。
@@ -126,6 +131,9 @@ export default {
     }
    }
    for (const entry of entries) {
+    // 技能条目（skillsDir 下的 SKILL.md，guard: false）不设守护要求：不强制每个技能都有
+    // 守护测试（README 既有契约）；命名校验仍用完整登记清单，技能目录名计为合法前缀。
+    if (entry.guard === false) continue;
     // 存在才要求：清单条目在仓库中不存在时不设该条要求（根配置条目由锚点判定保证存在）。
     if (!fs.existsSync(path.join(root, entry.config))) continue;
     const guard = guardOf(entry);

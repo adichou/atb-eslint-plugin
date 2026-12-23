@@ -302,7 +302,7 @@ export function createConfig({
     },
   },
   // ---- 禁止配置文件无测试：关键配置文件必须有「真实读取 + 关键字段断言」的守护测试 ----
-  // 目前支持根配置双形态（eslint.config.mjs / eslint.config.ts，内置常量）和 package.json（缺省路径），hooksDir 下的 JSON 配置也会被守护；守护测试按统一命名（配置名去扩展名-后缀-test.(mjs|ts|mts|cts)，如 package-fields-test.mjs / eslint.config-rules-test.ts）在 testDir 内定位，须真实读取并断言关键字段。
+  // 目前支持根配置双形态（eslint.config.mjs / eslint.config.ts，内置常量）和 package.json（缺省路径），hooksDir 下的 JSON 配置也会被守护；启用 skillsDir 时技能目录名计入 no-missing-config-tests 的命名校验（按技能目录名命名的守护测试不再判错名），但技能不强制守护测试；守护测试按统一命名（配置名去扩展名-后缀-test.(mjs|ts|mts|cts)，如 package-fields-test.mjs / eslint.config-rules-test.ts）在 testDir 内定位，须真实读取并断言关键字段。
   // 同块接线覆盖守护两件（REQ-20261216-001）：
   // - bin（no-missing-bin-tests）：清单 bin 逐命令核对 testDir 的 bin 分区内命名匹配
   //   （<命令名>-<非空后缀>-test.(mjs|ts|mts|cts)）且实际调用其入口的用例；
@@ -312,7 +312,7 @@ export function createConfig({
     files: ['eslint.config.mjs', 'eslint.config.ts'],
     languageOptions: { ...jsLanguage },
     rules: {
-      'atb/no-missing-config-tests': ['error', { testDir, packageJsonPath, hooksDir }],
+      'atb/no-missing-config-tests': ['error', { testDir, packageJsonPath, hooksDir, skillsDir }],
       'atb/no-missing-bin-tests': ['error', { testDir, referencesDir: resolvedReferencesDir }],
       'atb/no-missing-exports-tests': ['error', { testDir, packageJsonPath }],
     },

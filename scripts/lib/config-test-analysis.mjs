@@ -31,7 +31,7 @@ export function i_configEntries(root, { packageJsonPath = 'package.json', hooksD
 function f_skillEntries(root, skillsDir) {
   if (!skillsDir) return [];
   const directory = path.resolve(root, skillsDir);
-  if (path.isAbsolute(skillsDir) || !f_inside(root, directory) || directory === root) throw new Error('skillsDir 必须是项目内的相对目录，不能是绝对路径、项目根或越界路径');
+  if (path.isAbsolute(skillsDir) || !f_inside(root, directory) || directory === root) throw new Error('技能目录 skillsDir 必须是项目内的相对目录，不能是绝对路径、项目根或越界路径');
   if (!fs.existsSync(directory)) return [];
   return fs.readdirSync(directory, { withFileTypes: true })
     .filter(entry => entry.isDirectory() && !entry.name.startsWith('.'))
