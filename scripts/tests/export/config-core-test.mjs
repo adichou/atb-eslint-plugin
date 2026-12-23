@@ -162,7 +162,7 @@ test('valid：最佳模板默认包含清单检查', function test_valid_最佳�
     deniedModules: ['node:fs', 'node:http', 'node:https', 'node:child_process', 'node:process'],
   }], '环境模块黑名单应保持缺省环境组（playwright 由规则固定组承担，不再进工厂缺省值）');
   assert.deepEqual(f_ruleBlock(config, 'atb/no-missing-config-tests').files, ['eslint.config.mjs', 'eslint.config.ts'], '配置测试守护块锚定根配置文件双形态');
-  assert.deepEqual(f_ruleBlock(config, 'atb/no-missing-config-tests').rules['atb/no-missing-config-tests'], ['error', { testDir: 'scripts/tests', packageJsonPath: 'package.json', hooksDir: '' }], '配置测试守护应保持目录、清单与 hook 参数');
+  assert.deepEqual(f_ruleBlock(config, 'atb/no-missing-config-tests').rules['atb/no-missing-config-tests'], ['error', { testDir: 'scripts/tests', packageJsonPath: 'package.json', hooksDir: '', skillsDir: '' }], '配置测试守护应保持目录、清单、hook 与技能目录参数');
 });
 
 /** 场景：八层内置忽略逐层在位且精确，缺省无调用方追加。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/

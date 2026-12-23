@@ -94,13 +94,13 @@ for (const scenario of f_CASES) {
   });
 }
 
-/** 场景：skillsDir 只经工厂传到入口检查（技能文件登记为 config 分区可测配置），不追加到 no-missing-config-tests 的守护要求。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
-test('skillsDir 只经工厂传给入口检查', function test_skillsDir_只经工厂传给入口检查() {
+/** 场景：skillsDir 经工厂同时传到入口检查与配置守护（技能文件登记为 config 分区可测配置；技能条目 guard:false，不追加守护要求，只参与递归命名校验的已登记配置名）。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
+test('skillsDir 经工厂传给入口检查与配置守护', function test_skillsDir_经工厂传给入口检查与配置守护() {
   const config = createConfig({ skillsDir: 'skills' });
   const entry = config.find(item => item.rules?.['atb/no-undeclared-entry-in-test']).rules['atb/no-undeclared-entry-in-test'][1];
   assert.equal(entry.skillsDir, 'skills', 'no-undeclared-entry-in-test 应收到技能目录');
   const guard = config.find(item => item.rules?.['atb/no-missing-config-tests']).rules['atb/no-missing-config-tests'][1];
-  assert.equal(Object.hasOwn(guard, 'skillsDir'), false, 'no-missing-config-tests 不应收到技能目录（不强制每个技能都有守护测试）');
+  assert.equal(guard.skillsDir, 'skills', 'no-missing-config-tests 应收到技能目录（递归命名校验据此认可按技能目录名命名的守护测试）');
 });
 
 /** 场景：目录配置经公共工厂同时传到入口检查与配置守护，不改变默认未启用的行为。 输入：用例内登记的夹具与给定输入。预期：按用例内断言成立。*/
