@@ -40,10 +40,10 @@
     "language": "js"
   },
   "scripts": {
-    "test": "node --test \"scripts/tests/**/*-test.mjs\"",
+    "test": "node --test \"scripts/tests/**/*.test.mjs\"",
     "pretest": "npm run lint",
     "lint": "eslint . --max-warnings 0",
-    "test:coverage": "node --test --experimental-test-coverage \"scripts/tests/**/*-test.mjs\""
+    "test:coverage": "node --test --experimental-test-coverage \"scripts/tests/**/*.test.mjs\""
   },
   "dependencies": {
     "eslint-plugin-package-json": "0.91.2",

@@ -102,10 +102,10 @@ export default [
 - 两条规则都跑在项目根的 `eslint.config.mjs` 上，由它去读 package.json。
 - `testDir` 是测试目录，必须是相对仓库根的路径（默认 `scripts/tests`）；传绝对路径会直接报错。因此**要在项目根目录运行 ESLint**，在子目录里运行结果不对。
 
-先给已存在的部分补上测试，放在 `scripts/tests/bin/guide-demo-help-test.mjs` 和 `scripts/tests/export/greet-core-test.mjs`：
+先给已存在的部分补上测试，放在 `scripts/tests/bin/guide-demo-help.test.mjs` 和 `scripts/tests/export/greet-core.test.mjs`：
 
 ```js
-// scripts/tests/bin/guide-demo-help-test.mjs
+// scripts/tests/bin/guide-demo-help.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -118,7 +118,7 @@ test('guide-demo 输出问候语', function testCliGreets() {
 ```
 
 ```js
-// scripts/tests/export/greet-core-test.mjs
+// scripts/tests/export/greet-core.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { greet } from 'guide-demo/greet.mjs';
@@ -139,8 +139,8 @@ npx eslint .
 
 ```
 guide-demo/eslint.config.mjs
-  1:1  error  bin 命令 'guide-shout' 的入口 'scripts/shout.mjs' 没有对应测试用例：请在 testDir 的 bin 分区提供 'guide-shout-<后缀>-test.mjs' 命名并实际调用该入口的用例（直接调用、经实际调用的 helper 驱动或按声明命令名启动）      atb/no-missing-bin-tests
-  1:1  error  公开入口 './greet.mjs' 的公开方法 'shout' 缺少测试证据：在 testDir 的 export 分区按统一命名（入口文件名去扩展名-后缀-test.mjs）的文件内实际调用该方法（直接调用或经实际调用的辅助函数），仅导入、只读成员、注释提及或断言清单不算  atb/no-missing-exports-tests
+  1:1  error  bin 命令 'guide-shout' 的入口 'scripts/shout.mjs' 没有对应测试用例：请在 testDir 的 bin 分区提供 'guide-shout.test.mjs' 命名并实际调用该入口的用例（直接调用、经实际调用的 helper 驱动或按声明命令名启动）      atb/no-missing-bin-tests
+  1:1  error  公开入口 './greet.mjs' 的公开方法 'shout' 缺少测试证据：在 testDir 的 export 分区按统一命名（以 .test.mjs 结尾、后缀段可省，前缀为入口文件名去扩展名，如 <入口>.test.mjs / <入口>-<后缀段>.test.mjs）的文件内实际调用该方法（直接调用或经实际调用的辅助函数），仅导入、只读成员、注释提及或断言清单不算  atb/no-missing-exports-tests
 
 ✖ 2 problems (2 errors, 0 warnings)
 ```
@@ -151,7 +151,7 @@ guide-demo/eslint.config.mjs
 
 ### 给 bin 命令补测试
 
-报错已经给出了文件名的格式：`guide-shout-<后缀>-test.mjs`。命名规则是「清单里的命令名 + 连字符 + 任意后缀 + `-test.mjs`」（前缀取命令名，不跟随入口文件名），文件必须放在 `scripts/tests/bin/` 下。新建 `scripts/tests/bin/guide-shout-help-test.mjs`：
+报错已经给出了文件名的格式：`guide-shout.test.mjs`。命名规则是「清单里的命令名 + `.test.mjs`」，也可以带后缀段写成 `guide-shout-<后缀>.test.mjs`（前缀取命令名，不跟随入口文件名），文件必须放在 `scripts/tests/bin/` 下。新建 `scripts/tests/bin/guide-shout-help.test.mjs`：
 
 ```js
 import { test } from 'node:test';
@@ -165,7 +165,7 @@ test('guide-shout 输出大写问候语', function testShoutGreets() {
 });
 ```
 
-后缀不能省：`guide-shout-test.mjs`（空后缀）不算，连字符复数的旧命名 `guide-shout-help-tests.mjs` 也判错名并按相对路径点名。再次运行 `npx eslint .`，关于 `guide-shout` 的那条报错消失，只剩 `shout` 方法那一条：
+后缀段可以省：`guide-shout.test.mjs` 同样合规；旧连字符形态的 `guide-shout-help-test.mjs` 与连字符复数的 `guide-shout-help-tests.mjs` 都判错名并按相对路径点名。再次运行 `npx eslint .`，关于 `guide-shout` 的那条报错消失，只剩 `shout` 方法那一条：
 
 ```
 guide-demo/eslint.config.mjs
@@ -178,7 +178,7 @@ guide-demo/eslint.config.mjs
 
 ### 给公开方法补测试
 
-公开方法的用例放在 `scripts/tests/export/` 下，按入口文件命名：入口是 `./greet.mjs`，文件名就是 `greet-<后缀>-test.mjs`。同一个入口的测试可以按后缀拆成多个文件，这里给 `shout` 单独建一个 `scripts/tests/export/greet-shout-test.mjs`：
+公开方法的用例放在 `scripts/tests/export/` 下，按入口文件命名：入口是 `./greet.mjs`，文件名就是 `greet.test.mjs`，或带后缀段的 `greet-<后缀>.test.mjs`。同一个入口的测试可以按后缀拆成多个文件，这里给 `shout` 单独建一个 `scripts/tests/export/greet-shout.test.mjs`：
 
 ```js
 import { test } from 'node:test';
@@ -200,10 +200,10 @@ test('shout 输出大写问候语', function testShoutUpper() {
 Node 自带的测试运行器只认你给它的匹配范围，所以 `test` 脚本要按统一命名收好这些文件：
 
 ```json
-"test": "node --test \"scripts/tests/**/*-test.mjs\""
+"test": "node --test \"scripts/tests/**/*.test.mjs\""
 ```
 
-在示例项目里对比过：不改 `test` 脚本时 `npm test` 报告 `tests 0`；改成上面的匹配后报告 `tests 4`、`pass 4`。注意旧的连字符复数 `-tests.mjs` 与点分 `.test.mjs` 形态自 1.4.0 起在分区命名校验中判错名，别再把它们放进 bin/export/config 分区；此前采用 `-tests.mjs` 的项目升级时要把测试文件与 `test` 脚本一起改成 `-test.mjs`。
+在示例项目里对比过：不改 `test` 脚本时 `npm test` 报告 `tests 0`；改成上面的匹配后报告 `tests 4`、`pass 4`。注意旧的连字符单数 `-test.mjs` 与连字符复数 `-tests.mjs` 形态自本版起在分区命名校验中判错名，别再把它们放进 bin/export/config 分区；此前采用 `-test.mjs` 的项目升级时要把测试文件与 `test` 脚本一起改成 `.test.mjs`。
 
 ### 改用完整的配置工厂
 
@@ -220,4 +220,4 @@ export default createConfig();
 ## 从 1.1.0 升级
 
 - **`browserGlobalsInTest` 参数已移除**。工厂不再接收它，传入会抛出 `createConfig 不支持配置参数：browserGlobalsInTest`。需要浏览器全局的测试文件，请在 `eslint.config.mjs` 里按文件追加全局声明，示例见 [README](./README.md#未定义名字检查no-undef)。
-- 旧文件不受新命名影响，`<名>.test.mjs` 照常可用；只有新采用 `-tests.mjs` 时才需要改 `test` 脚本。
+- `<名>.test.mjs` 现在就是统一命名，照常可用；bin/export/config 分区内的 `-test.mjs` 与 `-tests.mjs` 旧文件按当前约定判错名，升级时把它们改成 `.test.mjs` 结尾，并把 `test` 脚本 glob 换成 `*.test.mjs`。
