@@ -9,8 +9,9 @@
 //    协作成员与越级导出的 f_ 成员不列为证据要求（测试按纪律不得调用生产侧 i_，f_ 归
 //    no-wrong-access-level 处理），无前缀公开成员与 t_ 测试专用成员仍要求证据；
 //    export *、对象未知展开与计算键等无法枚举的形态记入 unresolvable，供规则给出可定位提示。
-// ③ 证据核对：只采纳 testDir 的 export 分区内按统一命名 <入口文件名去扩展名>-<非空后缀>
-//    -test.(mjs|ts|mts|cts)（约定单一来源见 naming-conventions.mjs，REQ-20261214-003）的覆盖
+// ③ 证据核对：只采纳 testDir 的 export 分区内按统一命名「以 .test.(mjs|ts|mts|cts) 结尾、
+//    后缀段可省」（前缀锚为入口文件名去扩展名，约定单一来源见 naming-conventions.mjs，
+//    BUG-20261224-002）的覆盖
 //    文件；只进入注册的测试回调（node:test，skip/todo 不算）与其实际调用的本地及跨文件辅助
 //    函数（按调用实参绑定形参）。可调用成员要求实际调用证据：ESM 默认导入入口模块后的
 //    `默认导入名.成员` 调用与具名导入同等采信（默认导出对象简写引用的函数/类声明名绑定在
@@ -467,8 +468,9 @@ export function i_exportsPartitionFiles(partition) {
   return f_walkFiles(partition, partition).map(item => item.file);
 }
 
-// 内部：按命名约定定位入口的覆盖文件——testDir 的 export 分区内 <base>-<非空后缀>-test.(mjs|ts|mts|cts)
-//（统一命名，约定见 naming-conventions），递归定位；其他分区的同名文件不算。
+// 内部：按命名约定定位入口的覆盖文件——testDir 的 export 分区内 <base>.test.(mjs|ts|mts|cts)
+// 或 <base>-<后缀段>.test.(ext)（统一命名，约定见 naming-conventions，BUG-20261224-002），
+// 递归定位；其他分区的同名文件不算。
 export function i_exportsTestFiles(testDir, base) {
   if (!base) return [];
   const partition = path.join(testDir, 'export');

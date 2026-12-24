@@ -29,9 +29,15 @@ const f_LITENVI_TEST_ROLES = new Map([
 // 角色识别的分区锚：包内缺省 testDir 的 export 分区（家族缺省，不开放配置）。
 const f_EXPORT_PARTITION = 'scripts/tests/export/';
 // 原生对照旧守护名的点分形态：与 no-undeclared-entry-in-test 现有测试文件身份（.test. 形态，
-// REQ-20261214-003 口径 -test. 新形态暂不纳入逐例检查）同源，供旧对照文件在下游按统一命名
-// 改名前保持授权；lite-os 无此旧形态保留（规格明确只认统一命名，旧点分形态判错名不豁免）。
+// REQ-20261214-003 口径 -test. 新形态暂不纳入逐例检查）同源。统一命名翻转（BUG-20261224-002）
+// 后该点分形态与新形态 `native-reference[-<后缀>].test.<ext>` 同族（由 i_isCoverTestName 认定），
+// 保留正则仅为过渡期语义清晰；lite-os 无此旧形态保留（规格明确只认统一命名，旧点分形态判错名
+// 不豁免）。
 const f_LEGACY_NATIVE_REFERENCE = /^native-reference\.test\.(?:mjs|ts|mts|cts)$/;
+// 原生对照旧统一命名的连字符形态（REQ-20261214-003 旧约定 `native-reference-<后缀>-test.<ext>`）：
+// BUG-20261224-002 翻转后不再是统一命名，litenvi-node 侧完成改名前（其 BUG-20261224-001 跟进）
+// 过渡期继续放行，保证原生对照的模块豁免与命名豁免不中断；过渡结束后的收敛另行登记。
+const f_LEGACY_NATIVE_REFERENCE_UNIFIED = /^native-reference-.+-test\.(?:mjs|ts|mts|cts)$/;
 
 // 内部：裸内置名与 node 前缀采用同一身份，保留包名与模块子路径。
 export function i_normalizeTestModule(specifier) {
@@ -47,15 +53,19 @@ export function i_isLitenviNodeManifest(manifest) {
     && manifest.exports?.['./lite-*.mjs'] === './scripts/lite-*.mjs';
 }
 
-// 内部：native-reference 守护名识别（统一命名前缀与旧点分形态并行，REQ-20261222-002 SPEC-03）：
-// 角色授权与命名校验豁免共用同一谓词，保证「模块豁免侧识别 = 命名校验豁免」口径一致。
+// 内部：native-reference 守护名识别（新形态统一命名与两种过渡期旧形态并行，REQ-20261222-002
+// SPEC-03、BUG-20261224-002）：角色授权与命名校验豁免共用同一谓词，保证「模块豁免侧识别 =
+// 命名校验豁免」口径一致。
 export function i_isNativeReferenceGuardName(name) {
-  return i_isCoverTestName(name, 'native-reference') || f_LEGACY_NATIVE_REFERENCE.test(name);
+  return i_isCoverTestName(name, 'native-reference')
+    || f_LEGACY_NATIVE_REFERENCE.test(name)
+    || f_LEGACY_NATIVE_REFERENCE_UNIFIED.test(name);
 }
 
-// 私有：export 分区内测试文件的角色匹配——lite-os 覆盖测试按统一命名（前缀 lite-os + 非空后缀，
-// 命名判定与覆盖测试约定单一来源同源）识别；原生对照经 i_isNativeReferenceGuardName 识别
-//（统一命名前缀与旧守护名两形态，与命名校验豁免同一谓词）。分区外与未命中角色返回 null。
+// 私有：export 分区内测试文件的角色匹配——lite-os 覆盖测试按统一命名（前缀 lite-os + 可省
+// 后缀段，命名判定与覆盖测试约定单一来源同源，BUG-20261224-002）识别；原生对照经
+// i_isNativeReferenceGuardName 识别（新形态与过渡期旧形态，与命名校验豁免同一谓词）。
+// 分区外与未命中角色返回 null。
 function f_roleAllows(relative) {
   if (!relative.startsWith(f_EXPORT_PARTITION)) return null;
   const name = relative.slice(f_EXPORT_PARTITION.length);
