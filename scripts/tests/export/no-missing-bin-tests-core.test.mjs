@@ -1,9 +1,10 @@
 // bin 命令覆盖守护规则用例：从真实清单 bin 字段枚举命令，逐命令核对 testDir 的 bin 分区内
-// 命名匹配且实际调用其入口的测试用例。REQ-20261214-003 起统一命名 <命令名>-<后缀>-test.mjs
-//（前缀取清单命令名，不再是入口文件名；旧 -tests.mjs 形态判错名并逐文件报告相对路径）。
+// 命名匹配且实际调用其入口的测试用例。统一命名以 .test.mjs 结尾、后缀段可省，前缀锚取清单
+// 命令名（不再是入口文件名；BUG-20261224-002 翻转 REQ-20261214-003 旧约定，旧 -test. 与
+// -tests. 连字符形态判错名并逐文件报告相对路径）。
 // 夹具全部落入 lite-fs 内存卷，经真实 Linter.verify 执行，每例独立项目路径并复位内存卷。
 // 覆盖：直接驱动与 helper 驱动放行、共用入口一次覆盖、string bin 形态、未声明 bin 与入口
-// 缺失不设要求、缺用例/只读清单/调用其他命令/命名不匹配（含缺后缀段与旧命名）报告、
+// 缺失不设要求、缺用例/只读清单/调用其他命令/旧形态命名不计覆盖报告、
 // 静态分析失败明确报错、绝对路径 fail-loud，以及 no-undeclared-entry-in-test 与
 // no-test-case-imports-in-test 对 -tests.mjs 的识别。
 import { test } from 'node:test';
@@ -55,13 +56,13 @@ function f_fixture(files) {
 
 const f_DIRECT_DRIVE = "import { test } from 'node:test';\nimport { spawnSync } from 'node:child_process';\ntest('cli help', function testCliHelpDirect() {\n  spawnSync('node', ['scripts/cli.mjs', '--help']);\n});\n";
 
-/** 场景：每个 bin 命令都有统一命名（<命令名>-<后缀>-test.mjs）且实际调用其入口的用例——放行。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
+/** 场景：每个 bin 命令都有统一命名（以 .test.mjs 结尾、后缀段可省）且实际调用其入口的用例——放行。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：每个 bin 命令都有实际调用用例放行', async function test_valid_每个_bin_命令都有实际调用用例放行() {
   const dir = f_fixture({
     'package.json': JSON.stringify({ name: 'fixture', bin: { cli: 'scripts/cli.mjs', deploy: 'scripts/deploy.mjs' } }),
     'scripts/deploy.mjs': 'export const i_deploy = 1;\n',
-    'scripts/tests/bin/cli-run-test.mjs': f_DIRECT_DRIVE,
-    'scripts/tests/bin/deploy-run-test.mjs': "import { test } from 'node:test';\nimport { spawnSync } from 'node:child_process';\ntest('deploy run', function testDeployRunDirect() {\n  spawnSync('node', ['scripts/deploy.mjs']);\n});\n",
+    'scripts/tests/bin/cli-run.test.mjs': f_DIRECT_DRIVE,
+    'scripts/tests/bin/deploy-run.test.mjs': "import { test } from 'node:test';\nimport { spawnSync } from 'node:child_process';\ntest('deploy run', function testDeployRunDirect() {\n  spawnSync('node', ['scripts/deploy.mjs']);\n});\n",
   });
   try {
     const messages = await f_lint(dir);
@@ -73,7 +74,7 @@ test('valid：每个 bin 命令都有实际调用用例放行', async function t
 test('valid：经实际调用的_helper_驱动入口放行', async function test_valid_经实际调用的_helper_驱动入口放行() {
   const dir = f_fixture({
     'scripts/tests/bin/helpers/run-entry.mjs': "import { spawnSync } from 'node:child_process';\nexport function runEntry(entry, args) {\n  spawnSync('node', [entry, ...args]);\n}\n",
-    'scripts/tests/bin/cli-run-test.mjs': "import { test } from 'node:test';\nimport { runEntry } from './helpers/run-entry.mjs';\ntest('cli run via helper', function testCliRunViaHelper() {\n  runEntry('scripts/cli.mjs', ['--help']);\n});\n",
+    'scripts/tests/bin/cli-run.test.mjs': "import { test } from 'node:test';\nimport { runEntry } from './helpers/run-entry.mjs';\ntest('cli run via helper', function testCliRunViaHelper() {\n  runEntry('scripts/cli.mjs', ['--help']);\n});\n",
   });
   try {
     const messages = await f_lint(dir);
@@ -81,12 +82,12 @@ test('valid：经实际调用的_helper_驱动入口放行', async function test
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：多个命令共用同一入口文件——同一批按命令名命名（atb-<后缀>-test.mjs）且实际驱动该入口的用例同时覆盖全部命令。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
+/** 场景：多个命令共用同一入口文件——同一批按命令名命名（atb-<后缀>.test.mjs）且实际驱动该入口的用例同时覆盖全部命令。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：多个命令共用同一入口由同一批用例覆盖', async function test_valid_多个命令共用同一入口由同一批用例覆盖() {
   const dir = f_fixture({
     'package.json': JSON.stringify({ name: 'fixture', bin: { atb: 'scripts/atb.mjs', 'atb-dev': 'scripts/atb.mjs' } }),
     'scripts/atb.mjs': 'export const i_atb = 1;\n',
-    'scripts/tests/bin/atb-run-test.mjs': "import { test } from 'node:test';\nimport { spawnSync } from 'node:child_process';\ntest('atb run', function testAtbRunShared() {\n  spawnSync('node', ['scripts/atb.mjs']);\n});\n",
+    'scripts/tests/bin/atb-run.test.mjs': "import { test } from 'node:test';\nimport { spawnSync } from 'node:child_process';\ntest('atb run', function testAtbRunShared() {\n  spawnSync('node', ['scripts/atb.mjs']);\n});\n",
   });
   try {
     const messages = await f_lint(dir);
@@ -94,11 +95,11 @@ test('valid：多个命令共用同一入口由同一批用例覆盖', async fun
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：bin 为字符串形态——命令名按包名短名认定，覆盖文件按命令名命名（fixture-pkg-<后缀>-test.mjs）。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
+/** 场景：bin 为字符串形态——命令名按包名短名认定，覆盖文件按命令名命名（fixture-pkg-<后缀>.test.mjs）。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：string_bin_形态按包名认定命令', async function test_valid_string_bin_形态按包名认定命令() {
   const dir = f_fixture({
     'package.json': JSON.stringify({ name: 'fixture-pkg', bin: 'scripts/cli.mjs' }),
-    'scripts/tests/bin/fixture-pkg-run-test.mjs': f_DIRECT_DRIVE,
+    'scripts/tests/bin/fixture-pkg-run.test.mjs': f_DIRECT_DRIVE,
   });
   try {
     const messages = await f_lint(dir);
@@ -140,7 +141,7 @@ test('valid：锚点外文件不受检', async function test_valid_锚点外文�
 /** 场景：testDir 定制——候选用例按定制目录的 bin 分区定位，默认目录找不到时照常报告。 输入：用例内登记的夹具与给定输入。预期：夹具按用例名所述放行，零相关诊断。*/
 test('valid：testDir_定制候选目录', async function test_valid_testDir_定制候选目录() {
   const dir = f_fixture({
-    'tests/bin/cli-help-test.mjs': f_DIRECT_DRIVE,
+    'tests/bin/cli-help.test.mjs': f_DIRECT_DRIVE,
   });
   try {
     const messages = await f_lint(dir, { testDir: 'tests' });
@@ -156,7 +157,7 @@ test('invalid：缺少用例的命令被点名', async function test_invalid_缺
   const dir = f_fixture({
     'package.json': JSON.stringify({ name: 'fixture', bin: { cli: 'scripts/cli.mjs', deploy: 'scripts/deploy.mjs' } }),
     'scripts/deploy.mjs': 'export const i_deploy = 1;\n',
-    'scripts/tests/bin/cli-run-test.mjs': f_DIRECT_DRIVE,
+    'scripts/tests/bin/cli-run.test.mjs': f_DIRECT_DRIVE,
   });
   try {
     const messages = await f_lint(dir);
@@ -170,7 +171,7 @@ test('invalid：缺少用例的命令被点名', async function test_invalid_缺
 /** 场景：命名匹配的用例只读取清单、提到命令名——没有实际驱动入口，报告。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：只读清单或提到命令名不算覆盖', async function test_invalid_只读清单或提到命令名不算覆盖() {
   const dir = f_fixture({
-    'scripts/tests/bin/cli-check-test.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport fs from 'node:fs';\ntest('cli 已声明', function testCliMentionOnly() {\n  const manifest = JSON.parse(fs.readFileSync('package.json', 'utf8'));\n  assert.ok(manifest.bin.cli, 'cli 已声明');\n});\n",
+    'scripts/tests/bin/cli-check.test.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport fs from 'node:fs';\ntest('cli 已声明', function testCliMentionOnly() {\n  const manifest = JSON.parse(fs.readFileSync('package.json', 'utf8'));\n  assert.ok(manifest.bin.cli, 'cli 已声明');\n});\n",
   });
   try {
     const messages = await f_lint(dir);
@@ -186,7 +187,7 @@ test('invalid：调用其他命令不算覆盖', async function test_invalid_调
   const dir = f_fixture({
     'package.json': JSON.stringify({ name: 'fixture', bin: { cli: 'scripts/cli.mjs', deploy: 'scripts/deploy.mjs' } }),
     'scripts/deploy.mjs': 'export const i_deploy = 1;\n',
-    'scripts/tests/bin/cli-run-test.mjs': "import { test } from 'node:test';\nimport { spawnSync } from 'node:child_process';\ntest('drives deploy', function testCliFileDrivesDeploy() {\n  spawnSync('node', ['scripts/deploy.mjs']);\n});\n",
+    'scripts/tests/bin/cli-run.test.mjs': "import { test } from 'node:test';\nimport { spawnSync } from 'node:child_process';\ntest('drives deploy', function testCliFileDrivesDeploy() {\n  spawnSync('node', ['scripts/deploy.mjs']);\n});\n",
   });
   try {
     const messages = await f_lint(dir);
@@ -225,16 +226,16 @@ test('invalid：命名缺后缀段不计入覆盖', async function test_invalid_
   } finally { fs.t_unmock(); }
 });
 
-/** 场景：统一命名（<命令名>-<后缀>-test.mjs）的用例静态分析失败（解析失败）——明确报错且不计入覆盖。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
+/** 场景：统一命名（以 .test.mjs 结尾、后缀段可省）的用例静态分析失败（解析失败）——明确报错且不计入覆盖。 输入：用例内登记的夹具与给定输入。预期：按断言命中用例名所述的对应诊断。*/
 test('invalid：候选静态分析失败明确报错', async function test_invalid_候选静态分析失败明确报错() {
   const dir = f_fixture({
-    'scripts/tests/bin/cli-broken-test.mjs': "import { test } from 'node:test';\ntest('broken', function testCliBroken() {\n  const = 1;\n});\n",
+    'scripts/tests/bin/cli-broken.test.mjs': "import { test } from 'node:test';\ntest('broken', function testCliBroken() {\n  const = 1;\n});\n",
   });
   try {
     const messages = await f_lint(dir);
     assert.equal(messages.length, 1, '应恰好一条报告');
     assert.equal(messages[0].messageId, 'binTestAnalysisFailed', 'messageId 应为 binTestAnalysisFailed');
-    assert.match(messages[0].message, /cli-broken-test\.mjs/, '报告应指出无法分析的用例文件');
+    assert.match(messages[0].message, /cli-broken\.test\.mjs/, '报告应指出无法分析的用例文件');
   } finally { fs.t_unmock(); }
 });
 

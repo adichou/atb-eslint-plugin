@@ -39,3 +39,11 @@ for (const scenario of f_CASES) {
     assert.deepEqual(f_check(scenario.code, scenario.filename), scenario.expected, `${scenario.name}：应按配置证据判定`);
   });
 }
+
+/** 场景：带后缀段的新名族守护文件（package-fields.test.mjs）被入口规则认定为已登记配置的守护用例——守护名识别扩族（BUG-20261224-002 SPEC-04）。 输入：文件名 package-fields.test.mjs，真实读取清单并断言 name 字段。预期：messageId 空数组。 单号：BUG-20261224-002 */
+test('带后缀段新名族被认定为守护文件', function test_带后缀段新名族被认定为守护文件() {
+  // 输入：config 分区文件 package-fields.test.mjs，真实读取清单并断言 name
+  const actual = f_check("import assert from 'node:assert/strict';" + f_READ + "assert.equal(config.name, 'fixture');", 'package-fields.test.mjs');
+  // 预期 1：新名族按扩族认定，不报未登记
+  assert.deepEqual(actual, [], '带后缀段新名族应被认定为已登记配置的守护文件');
+});

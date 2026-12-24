@@ -36,7 +36,7 @@ test('valid：默认导入简写引用成员调用采信', function testDefaultI
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': 'export function create() {\n  return 1;\n}\n\nfunction i_helper() {\n  return 0;\n}\n\nexport default { create, i_helper };\n',
-    'scripts/tests/export/entry-core-test.mjs': "import { test } from 'node:test';\nimport m from '../../../lib/entry.mjs';\n\ntest('create 经默认导入被调用', function testCallsCreateViaDefaultImport() {\n  m.create();\n});\n",
+    'scripts/tests/export/entry-core.test.mjs': "import { test } from 'node:test';\nimport m from '../../../lib/entry.mjs';\n\ntest('create 经默认导入被调用', function testCallsCreateViaDefaultImport() {\n  m.create();\n});\n",
   });
   try {
     assert.deepEqual(f_lint(dir), [], '默认导入的成员调用应计为证据，create 不报缺证据');
@@ -49,7 +49,7 @@ test('valid：默认导入经 const 门面引用采信', function testDefaultImp
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': 'export function t_mock(options) {\n  return options;\n}\n\nexport function t_unmock() {\n  return null;\n}\n\nconst facade = { t_mock, t_unmock };\n\nexport default facade;\n',
-    'scripts/tests/export/entry-core-test.mjs': "import { test } from 'node:test';\nimport m from '../../../lib/entry.mjs';\n\ntest('t_mock 经默认导入被调用', function testCallsTMockViaFacade() {\n  m.t_mock({ now: 0 });\n  m.t_unmock();\n});\n",
+    'scripts/tests/export/entry-core.test.mjs': "import { test } from 'node:test';\nimport m from '../../../lib/entry.mjs';\n\ntest('t_mock 经默认导入被调用', function testCallsTMockViaFacade() {\n  m.t_mock({ now: 0 });\n  m.t_unmock();\n});\n",
   });
   try {
     assert.deepEqual(f_lint(dir), [], 'const 门面聚合的默认导出对象成员调用应采信');
@@ -62,7 +62,7 @@ test('invalid：默认导入仅存在性读取不算', function testDefaultImpor
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': 'export default {\n  build() {\n    return 2;\n  },\n};\n',
-    'scripts/tests/export/entry-core-test.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport m from '../../../lib/entry.mjs';\n\ntest('仅确认门面在位', function testImportPresenceOnly() {\n  assert.ok(m !== undefined, '门面在位');\n});\n",
+    'scripts/tests/export/entry-core.test.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport m from '../../../lib/entry.mjs';\n\ntest('仅确认门面在位', function testImportPresenceOnly() {\n  assert.ok(m !== undefined, '门面在位');\n});\n",
   });
   try {
     assert.deepEqual(f_missing(f_lint(dir)), [['.', 'build']], '仅导入未调用应照报 build 缺证据');
@@ -76,7 +76,7 @@ test('invalid：非入口模块默认导入不采信', function testNonEntryDefa
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': 'export default {\n  run() {\n    return 1;\n  },\n};\n',
     'lib/helper.mjs': 'export default {\n  run() {\n    return 2;\n  },\n};\n',
-    'scripts/tests/export/entry-core-test.mjs': "import { test } from 'node:test';\nimport m from '../../../lib/helper.mjs';\n\ntest('同名方法在非入口模块被调用', function testCallsSameNameOnNonEntry() {\n  m.run();\n});\n",
+    'scripts/tests/export/entry-core.test.mjs': "import { test } from 'node:test';\nimport m from '../../../lib/helper.mjs';\n\ntest('同名方法在非入口模块被调用', function testCallsSameNameOnNonEntry() {\n  m.run();\n});\n",
   });
   try {
     assert.deepEqual(f_missing(f_lint(dir)), [['.', 'run']], '非入口模块的同名调用不应采信，入口 run 照报');
@@ -89,7 +89,7 @@ test('invalid：getter 读取算证据方法未调用照报', function testGette
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': 'export default {\n  get pid() {\n    return 1;\n  },\n  create() {\n    return 2;\n  },\n};\n',
-    'scripts/tests/export/entry-core-test.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport m from '../../../lib/entry.mjs';\n\ntest('读取 pid', function testReadsPidAccessor() {\n  assert.equal(m.pid, 1, 'pid 应为 1');\n});\n",
+    'scripts/tests/export/entry-core.test.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport m from '../../../lib/entry.mjs';\n\ntest('读取 pid', function testReadsPidAccessor() {\n  assert.equal(m.pid, 1, 'pid 应为 1');\n});\n",
   });
   try {
     assert.deepEqual(f_missing(f_lint(dir)), [['.', 'create']], 'getter 读取应计为证据，只报未调用的 create');
@@ -102,7 +102,7 @@ test('valid：字面量数据属性读取采信', function testScalarPropertyRea
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': 'export default {\n  version: "1.0",\n};\n',
-    'scripts/tests/export/entry-core-test.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport m from '../../../lib/entry.mjs';\n\ntest('读取 version 常量', function testReadsVersionConstant() {\n  assert.equal(m.version, '1.0', 'version 应为 1.0');\n});\n",
+    'scripts/tests/export/entry-core.test.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport m from '../../../lib/entry.mjs';\n\ntest('读取 version 常量', function testReadsVersionConstant() {\n  assert.equal(m.version, '1.0', 'version 应为 1.0');\n});\n",
   });
   try {
     assert.deepEqual(f_lint(dir), [], '只读数据属性读取应计为证据');
@@ -115,7 +115,7 @@ test('invalid：字面量数据属性未读取照报', function testScalarProper
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': 'export default {\n  version: "1.0",\n  used() {\n    return 1;\n  },\n};\n',
-    'scripts/tests/export/entry-core-test.mjs': "import { test } from 'node:test';\nimport m from '../../../lib/entry.mjs';\n\ntest('只调用 used', function testCallsUsedOnly() {\n  m.used();\n});\n",
+    'scripts/tests/export/entry-core.test.mjs': "import { test } from 'node:test';\nimport m from '../../../lib/entry.mjs';\n\ntest('只调用 used', function testCallsUsedOnly() {\n  m.used();\n});\n",
   });
   try {
     assert.deepEqual(f_missing(f_lint(dir)), [['.', 'version']], '未被读取的数据属性应照报 version 缺证据');
@@ -128,7 +128,7 @@ test('invalid：容器成员不单列要求', function testContainerPropertyNotR
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': 'export default {\n  meta: {\n    type: "problem",\n  },\n  create() {\n    return {};\n  },\n};\n',
-    'scripts/tests/export/entry-core-test.mjs': "import { test } from 'node:test';\nimport m from '../../../lib/entry.mjs';\n\ntest('只调用 create', function testCallsCreateOnly() {\n  m.create();\n});\n",
+    'scripts/tests/export/entry-core.test.mjs': "import { test } from 'node:test';\nimport m from '../../../lib/entry.mjs';\n\ntest('只调用 create', function testCallsCreateOnly() {\n  m.create();\n});\n",
   });
   try {
     assert.deepEqual(f_lint(dir), [], '容器成员 meta 不单列要求（未读取也不报），已调用的 create 不报');
@@ -141,7 +141,7 @@ test('valid：简写方法与 getter 组合采信', function testShorthandMethod
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': 'export function create() {\n  return 2;\n}\n\nconst facade = {\n  create,\n  get pid() {\n    return 1;\n  },\n};\n\nexport default facade;\n',
-    'scripts/tests/export/entry-core-test.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport m from '../../../lib/entry.mjs';\n\ntest('调用 create 并读取 pid', function testCallsCreateAndReadsPid() {\n  m.create();\n  assert.equal(m.pid, 1, 'pid 应为 1');\n});\n",
+    'scripts/tests/export/entry-core.test.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport m from '../../../lib/entry.mjs';\n\ntest('调用 create 并读取 pid', function testCallsCreateAndReadsPid() {\n  m.create();\n  assert.equal(m.pid, 1, 'pid 应为 1');\n});\n",
   });
   try {
     assert.deepEqual(f_lint(dir), [], '简写方法调用与 getter 读取都应采信');
@@ -154,7 +154,7 @@ test('invalid：可调用成员只读不调用照报', function testCallableMemb
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': 'export default {\n  create() {\n    return 1;\n  },\n};\n',
-    'scripts/tests/export/entry-core-test.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport m from '../../../lib/entry.mjs';\n\ntest('typeof 检查不调用', function testTypeofWithoutCall() {\n  assert.equal(typeof m.create, 'function', 'create 应为函数');\n});\n",
+    'scripts/tests/export/entry-core.test.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport m from '../../../lib/entry.mjs';\n\ntest('typeof 检查不调用', function testTypeofWithoutCall() {\n  assert.equal(typeof m.create, 'function', 'create 应为函数');\n});\n",
   });
   try {
     assert.deepEqual(f_missing(f_lint(dir)), [['.', 'create']], '可调用成员读取不应算调用证据，create 照报');
@@ -167,7 +167,7 @@ test('valid：动态导入命名空间成员调用采信', function testDynamicI
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': 'export function t_install(options) {\n  return options;\n}\n\nexport function t_reset() {\n  return null;\n}\n\nexport default {};\n',
-    'scripts/tests/export/entry-core-test.mjs': "import { test } from 'node:test';\n\ntest('动态导入后调用成员', async function testCallsViaDynamicImport() {\n  const ns = await import('../../../lib/entry.mjs');\n  ns.t_install({ id: 1 });\n  ns.t_reset();\n});\n",
+    'scripts/tests/export/entry-core.test.mjs': "import { test } from 'node:test';\n\ntest('动态导入后调用成员', async function testCallsViaDynamicImport() {\n  const ns = await import('../../../lib/entry.mjs');\n  ns.t_install({ id: 1 });\n  ns.t_reset();\n});\n",
   });
   try {
     assert.deepEqual(f_lint(dir), [], '动态导入命名空间的成员调用应计为证据');
@@ -180,7 +180,7 @@ test('valid：装配函数中转的动态导入采信', function testLoaderMedia
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': 'export function t_install(options) {\n  return options;\n}\n\nexport default {};\n',
-    'scripts/tests/export/entry-core-test.mjs': "import { test } from 'node:test';\n\nasync function f_loadEntry() {\n  return import('../../../lib/entry.mjs').catch(() => null);\n}\n\ntest('经装配函数动态导入后调用成员', async function testCallsViaLoaderDynamicImport() {\n  const ns = await f_loadEntry();\n  ns.t_install({ id: 1 });\n});\n",
+    'scripts/tests/export/entry-core.test.mjs': "import { test } from 'node:test';\n\nasync function f_loadEntry() {\n  return import('../../../lib/entry.mjs').catch(() => null);\n}\n\ntest('经装配函数动态导入后调用成员', async function testCallsViaLoaderDynamicImport() {\n  const ns = await f_loadEntry();\n  ns.t_install({ id: 1 });\n});\n",
   });
   try {
     assert.deepEqual(f_lint(dir), [], '装配函数中转的动态导入命名空间成员调用应计为证据');
@@ -193,7 +193,7 @@ test('valid：同一实现多公开名共享证据', function testSharedImplemen
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': 'export function createConfig(options) {\n  return options;\n}\n\nexport default createConfig;\n',
-    'scripts/tests/export/entry-core-test.mjs': "import { test } from 'node:test';\nimport { createConfig } from '../../../lib/entry.mjs';\n\ntest('具名调用为 default 共享取证', function testCallsNamedFormSharesEvidence() {\n  createConfig({ id: 1 });\n});\n",
+    'scripts/tests/export/entry-core.test.mjs': "import { test } from 'node:test';\nimport { createConfig } from '../../../lib/entry.mjs';\n\ntest('具名调用为 default 共享取证', function testCallsNamedFormSharesEvidence() {\n  createConfig({ id: 1 });\n});\n",
   });
   try {
     assert.deepEqual(f_lint(dir), [], '具名调用应同时满足 default 与具名导出的证据要求');

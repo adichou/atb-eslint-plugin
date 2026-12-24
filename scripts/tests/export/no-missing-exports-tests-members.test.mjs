@@ -43,7 +43,7 @@ test('混合级别只报无前缀真实缺口', function testMixedLevelsReportOn
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': f_ENTRY,
-    'scripts/tests/export/entry-core-test.mjs': f_COVER,
+    'scripts/tests/export/entry-core.test.mjs': f_COVER,
   });
   try {
     const messages = f_lint(dir);
@@ -132,7 +132,7 @@ test('默认导出对象成员同口径', function testDefaultObjectMembersSameR
     'package.json': f_manifest({ '.': './lib/entry.mjs' }),
     'eslint.config.mjs': 'export default [];\n',
     'lib/entry.mjs': 'export default {\n  known() {\n    return 1;\n  },\n  i_helper() {\n    return 2;\n  },\n  t_reset() {\n    return 3;\n  },\n};\n',
-    'scripts/tests/export/entry-core-test.mjs': "import { test } from 'node:test';\nimport entry from '../../../lib/entry.mjs';\n\ntest('known 被调用', function testCallsKnown() {\n  entry.known();\n});\n",
+    'scripts/tests/export/entry-core.test.mjs': "import { test } from 'node:test';\nimport entry from '../../../lib/entry.mjs';\n\ntest('known 被调用', function testCallsKnown() {\n  entry.known();\n});\n",
   });
   try {
     const messages = f_lint(dir);
