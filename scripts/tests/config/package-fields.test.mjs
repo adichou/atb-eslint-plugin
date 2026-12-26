@@ -49,10 +49,11 @@ test('valid：TS 支持依赖以运行时依赖声明', function test_valid_TS_�
 /**
  * 场景：核对本次发布工作区的 npm 发行版本。
  * 输入：实际的 package.json、package-lock.json 和通过包清单加载的插件入口。
- * 预期：包清单、锁文件顶层及锁文件根项目版本均为 1.3.0。
- * 单号：REQ-20261218-002 SPEC-01。
+ * 预期：包清单、锁文件顶层及锁文件根项目版本均为 1.4.0。
+ * 单号：REQ-20261226-001 SPEC-01（沿 REQ-20261218-002 SPEC-01 的发行版本守护；发布检查随目标
+ * 版本更新断言，1.4.0 起按本版口径核对）。
  */
-test('发行版本在包清单和锁文件中统一为 1.3.0', function test_release_version_for_1_3_0() {
+test('发行版本在包清单和锁文件中统一为 1.4.0', function test_release_version_for_1_4_0() {
   // 输入：从条目工作区加载真实发行配置。
   fs.t_mock({ exclude: [REAL_ROOT] });
   try {
@@ -66,8 +67,8 @@ test('发行版本在包清单和锁文件中统一为 1.3.0', function test_rel
     // 预期 2：所有根项目发行版本必须与本次发布目标一致。
     assert.deepEqual(
       [manifest.version, lock.version, lock.packages?.['']?.version],
-      ['1.3.0', '1.3.0', '1.3.0'],
-      'package.json、锁文件顶层、锁文件根项目的版本均应为 1.3.0',
+      ['1.4.0', '1.4.0', '1.4.0'],
+      'package.json、锁文件顶层、锁文件根项目的版本均应为 1.4.0',
     );
   } finally {
     fs.t_unmock();
@@ -75,20 +76,34 @@ test('发行版本在包清单和锁文件中统一为 1.3.0', function test_rel
 });
 
 const RELEASE_ITEMS = [
-  'REQ-20261211-001',
-  'REQ-20261215-003',
-  'REQ-20261215-004',
-  'REQ-20261217-001',
+  'REQ-20261214-003',
+  'REQ-20261215-001',
+  'REQ-20261215-002',
+  'REQ-20261215-005',
+  'REQ-20261216-001',
+  'REQ-20261216-002',
+  'REQ-20261217-002',
+  'REQ-20261217-003',
+  'REQ-20261218-001',
+  'REQ-20261221-002',
+  'REQ-20261222-001',
+  'REQ-20261222-002',
+  'BUG-20261220-001',
+  'BUG-20261221-001',
+  'BUG-20261222-001',
+  'BUG-20261224-001',
+  'BUG-20261224-002',
 ];
-const RELEASE_DIR = '../../../agent-team-board/data/requirements/REQ-20261218-002/';
+const RELEASE_DIR = '../../../agent-team-board/data/requirements/REQ-20261226-001/';
 
 /**
  * 场景：核对中英文发布日志。
- * 输入：两份实际 CHANGELOG 的 1.3.0 段。
- * 预期：各段都记录本次四项变更。
- * 单号：REQ-20261218-002 SPEC-02。
+ * 输入：两份实际 CHANGELOG 的 1.4.0 段。
+ * 预期：各段都记录本轮 17 个有使用方可见变化的条目。
+ * 单号：REQ-20261226-001 SPEC-03（沿 REQ-20261218-002 SPEC-02 的日志守护；发布检查随目标版本
+ * 与本轮条目清单更新断言）。
  */
-test('中英文 1.3.0 日志覆盖四个条目', function test_release_changelog() {
+test('中英文 1.4.0 日志覆盖本轮条目', function test_release_changelog_1_4_0() {
   fs.t_mock({ exclude: [REAL_ROOT] });
   try {
     // 输入：读取发布日志并提取本版本。
@@ -111,25 +126,28 @@ test('中英文 1.3.0 日志覆盖四个条目', function test_release_changelog
  * 场景：核对供上报使用的发布检查记录。
  * 输入：条目设计文档中的实际发布核对记录。
  * 预期：记录包含检查次数、版本计划、依据条目和双语文档结论。
- * 单号：REQ-20261218-002 SPEC-03。
+ * 单号：REQ-20261226-001 SPEC-05（沿 REQ-20261218-002 SPEC-03 的记录守护；随条目目录与本轮
+ * 文档清单更新——许可证自 BUG-20261220-001 起只保留无扩展名一份，API-export 双语随本版补入）。
  */
-test('发布核对记录包含计划、条目和文档结论', function test_release_review_record() {
+test('发布核对记录包含计划、条目和文档结论', function test_release_review_record_1_4_0() {
   fs.t_mock({ exclude: [REAL_ROOT] });
   try {
     // 输入：读取交给 ATB 上报的核对记录。
     const manifest = JSON.parse(fs.readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'));
     const text = fs.readFileSync(new URL(`${RELEASE_DIR}design.md`, import.meta.url), 'utf8');
     const record = text.split(/^## 发布核对记录\r?$/m)[1] ?? '';
-    // 预期 1：发布计划和四项依据均可追查。
+    // 预期 1：发布计划和本轮依据条目均可追查。
     assert.equal(manifest.version, record.match(/\b(\d+\.\d+\.\d+)\b/)?.[1], '核对记录版本应与包清单一致');
-    for (const keyword of ['第 1 次检查', 'BLD-20261218-001', ...RELEASE_ITEMS]) {
+    for (const keyword of ['第 1 次检查', 'BLD-20261226-001', ...RELEASE_ITEMS]) {
       assert.ok(record.includes(keyword), `发布核对记录应包含 ${keyword}`);
     }
-    // 预期 2：每对双语文档都有处理结论。
-    for (const file of ['README', 'GUIDE', 'CHANGELOG', 'FEATURES', 'AGENTS', 'DESIGN', 'LICENSE']) {
+    // 预期 2：每对双语文档都有处理结论；无扩展名 LICENSE 单独一行留痕（BUG-20261220-001 起无双语变体）。
+    for (const file of ['README', 'GUIDE', 'CHANGELOG', 'FEATURES', 'AGENTS', 'DESIGN', 'API-export']) {
       const row = record.split('\n').find(line => line.startsWith(`| ${file}.md / ${file}_en.md |`));
       assert.ok(row?.split('|')[2]?.trim(), `${file} 的双语文档应有处理结论`);
     }
+    const licenseRow = record.split('\n').find(line => line.startsWith('| LICENSE |'));
+    assert.ok(licenseRow?.split('|')[2]?.trim(), '无扩展名 LICENSE 应有处理结论');
   } finally {
     fs.t_unmock();
   }
