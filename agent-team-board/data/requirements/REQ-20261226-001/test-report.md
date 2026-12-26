@@ -45,7 +45,7 @@
 
 ## 合回后复验
 
-依赖安装尚未运行。
+- 2026-12-26T05:09:25.001Z · /Users/adichou/Documents/src/atb-eslint-plugin · 23607f8fa71faf9df4c0bd0b9cc1ab4a1965727e · `npm install` · 通过（退出码 0）
 
 关联用例尚未运行。
 
