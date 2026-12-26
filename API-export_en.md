@@ -2,25 +2,25 @@
 
 [中文](./API-export.md) | [English](./API-export_en.md)
 
-This page lists the JS interface of atb-eslint-plugin 1.2.0: everything exported by the entry file `./scripts/plugin.mjs` (the `main` of package.json, and also the file that `"."` and `"./plugin.mjs"` point to). Only public exports are included; this project has no test-only exports with a `t_` prefix.
+This page lists the JS interface of atb-eslint-plugin 1.4.0: everything exported by the entry file `./scripts/plugin.mjs` (the `main` of package.json, and also the file that `"."` and `"./plugin.mjs"` point to). Only public exports are included; this project has no test-only exports with a `t_` prefix.
 
 The package also exposes two other entry points that are outside the scope of this page: the config factory `./config.mjs` (`createConfig`) is documented in [README](./README_en.md#configuration-keys-shared-across-rules), and the wildcard entry for individual rule files, `./rules/*.mjs`, holds the same batch of rule objects as the named exports below.
 
 ## Entry file ./scripts/plugin.mjs
 
-There are 37 exports in total: 1 default export (the plugin object) and 36 named exports (individual rule objects). The source code contains no JSDoc and no `@throws`; the parameters and returns below are derived from the export shapes and verified against the source code.
+There are 39 exports in total: 1 default export (the plugin object) and 38 named exports (individual rule objects). The source code contains no JSDoc and no `@throws`; the parameters and returns below are derived from the export shapes and verified against the source code.
 
-### Public (36)
+### Public (38)
 
 #### default (plugin object)
 
 - Parameters: Not applicable (an object, not a function).
-- Returns: An ESLint plugin object with a single key, `rules`. `rules` is a mapping of rule short name → rule object, 36 entries in total; the short names match the "Rule ID" column of the table below with the `atb/` prefix removed. The object has no `meta` key.
+- Returns: An ESLint plugin object with a single key, `rules`. `rules` is a mapping of rule short name → rule object, 38 entries in total; the short names match the "Rule ID" column of the table below with the `atb/` prefix removed. The object has no `meta` key.
 - Usage: `import atbRules from 'atb-eslint-plugin'`, then write `plugins: { atb: atbRules }` in a flat config; rules are enabled as `atb/<rule short name>`.
 - Errors: The source code contains no `@throws`.
-- Location: Line 81　Level: Public
+- Location: Line 87　Level: Public
 
-#### Named exports (36 rule objects)
+#### Named exports (38 rule objects)
 
 Each named export is an ESLint rule object shaped like `{ meta, create }`: `meta` carries the description, the options schema, and the diagnostic messages, and `create(context)` is called by ESLint. They are the same batch of objects as those in `default.rules`, intended for when you only want to register a single rule:
 
@@ -34,7 +34,7 @@ import { outOfLevelAccess } from 'atb-eslint-plugin';
 - Returns: Rule objects. Rule IDs are listed in the table below.
 - Errors: For rules marked "Yes" in the "Rejects absolute paths" column of the table below, passing an absolute path for a path option makes ESLint throw directly when the rule is created, without being silently ignored; rules marked "—" do not throw at creation time.
 
-Location: Lines 83–117 (the `export { … }` block)　Level: Public
+Location: Lines 88–127 (the `export { … }` block)　Level: Public
 
 | Named export | Rule ID | Options | Rejects absolute paths |
 | --- | --- | --- | --- |
@@ -59,12 +59,14 @@ Location: Lines 83–117 (the `export { … }` block)　Level: Public
 | `silentCatch` | `atb/no-silent-catch` | None | — |
 | `skipTestExectution` | `atb/no-skip-test-exectution` | None | — |
 | `testCaseImportsInTest` | `atb/no-test-case-imports-in-test` | `testDir` | — |
+| `unassertedPageClickInTest` | `atb/no-unasserted-page-click-in-test` | None | — |
 | `unawaitedTestOperations` | `atb/no-unawaited-test-operations` | None | — |
 | `uncleanupInjectionInTest` | `atb/no-uncleanup-injection-in-test` | None | — |
 | `undeclaredDependenciesImports` | `atb/no-undeclared-dependencies-imports` | `testDir`, `buildToolDir` | — |
 | `undeclaredEntryInTest` | `atb/no-undeclared-entry-in-test` | `testDir`, `hooksDir`, `skillsDir`, `packageJsonPath`, `uiTest` (object or `null`), `referencesDir` (string, default `agent-team-board/runtime/skills/references`) | Yes (`testDir`) |
 | `unmockedLitenviInTest` | `atb/no-unmocked-litenvi-in-test` | `testRunnerSource` (string), `switches` (object), `helperDepth` (integer not less than 1) | — |
 | `unregisteredEnvValues` | `atb/no-unregistered-env-values` | `entries` (array of objects, each `{ name, description }`: variable name and purpose note, both required non-empty strings; duplicate registration of the same variable name throws at wiring time) | — |
+| `unregisteredEslintDisable` | `atb/no-unregistered-eslint-disable` | `entries` (array of objects, each `{ file, ruleId, line, description }`: the project-relative posix path, the single disabled rule ID, the complete target source line with surrounding whitespace removed, and the purpose note — all four required non-empty strings; `file` rejects absolute paths and `ruleId` must not be the review rule itself, both throwing at wiring time) | Yes (`entries[].file`) |
 | `unresetOnRunHooksInTest` | `atb/no-unreset-onRun-hooks-in-test` | `testDir` | — |
 | `unrestoredProcessStateInTest` | `atb/no-unrestored-process-state-in-test` | `testDir` | — |
 | `unusedExports` | `atb/no-unused-exports` | `testDir` | Yes |

@@ -4,13 +4,17 @@
 
 本文件记录 atb-eslint-plugin 每个版本对使用方可见的变化。规则的完整说明见 [README](./README.md)，功能分类总览见 [FEATURES](./FEATURES.md)，第一次接入请看 [上手教程](./GUIDE.md)。
 
-## 未发布
+## 1.4.0
 
 ### 新增
 
 - **三个分区统一测试文件命名并新增递归命名校验 (REQ-20261214-003)**：`no-missing-bin-tests`、`no-missing-config-tests`、`no-missing-exports-tests` 三条规则的覆盖/守护测试统一命名「以 `.test.(mjs|ts|mts|cts)` 结尾、后缀段可省」（BUG-20261224-002 定形）——bin 前缀改取清单 bin 的命令名（如命令 `atb` 对应 `atb.test.mjs` 或 `atb-help.test.mjs`，入口文件路径变化不再影响命名），export 前缀取入口文件名去扩展名，config 前缀取配置名去扩展名（如 `package-fields.test.mjs`）。**破坏性变化**：旧的连字符单数 `-test.mjs` 与连字符复数 `-tests.mjs` 形态在这些分区里判错名——不再计入覆盖/守护，且三条规则会对分区内（含任意深度子目录）的旧连字符形态测试文件逐个报告命名诊断（附相对仓库根的 POSIX 路径）；错名文件不影响覆盖报告的独立性（命中的命令/入口/配置仍按缺用例或缺证据报告）。升级指引：把分区内旧连字符形态测试文件改为 `.test.mjs` 结尾（后缀段可省；不带后缀段时前缀须等于命令/入口/配置主干才计为覆盖/守护），`npm test` 一类测试发现的 glob 同步改为 `*.test.mjs`；本仓自身测试已随本版整体迁移。入口纪律规则 `no-undeclared-entry-in-test` 与测试互导禁令的测试文件身份维持 `.test.` 与 `-tests.` 两类不变，`-test.` 单数旧形态暂不被逐例入口检查。
 - **统一环境变量登记（REQ-20261217-002）**：移除旧规则 `atb/no-undeclared-env-vars`。请把 `package.json` 的登记迁到 ESLint 配置的 `envEntries`，补充每个变量的用途。`atb/no-unregistered-env-values` 统一检查读写和删除。
 - **`playwright` 移入 `atb/no-blacklist-module-imports` 规则内部的固定环境组 (REQ-20261216-002)**：浏览器驱动包 `playwright` 与原生环境模块同级，成为规则内部固定禁令——任何项目、任何 `deniedModules` 配置（含空数组）下，直接加载该包或其子路径（如 `playwright/chromium`）都报错；静态 import、再导出、动态 import、require/createRequire 与 `process.getBuiltinModule` 各加载通道同样命中。唯一例外是 litenvi-node 内置浏览器门面 `scripts/lite-browser.mjs`（随 litenvi 例外登记放行）。同时配置工厂 `createConfig()` 的缺省 `deniedModules` 回归五个原生模块（`node:fs`、`node:http`、`node:https`、`node:child_process`、`node:process`），不再追加 `playwright`。升级指引：升级前传了自定义 `deniedModules`（不含 playwright）的项目，升级后会开始报 `playwright` 违规——请把浏览器驱动改走 `litenvi-node/lite-browser.mjs`；确需自管的项目没有配置豁免口。
+- **新增规则 `atb/no-unregistered-eslint-disable`：行内禁用指令集中登记审查 (REQ-20261215-002)**：行内禁用注释（`eslint-disable-line` / `eslint-disable-next-line`）必须先登记才放行——未登记指令按指令列出的每个规则 ID 逐条报 `unregisteredDisable`；整文件禁用与范围禁用对（`eslint-disable` / `eslint-enable`）、未指定规则 ID 的全禁、试图禁用本规则的指令一律报错（`wholeOrRangeDisable` / `allRulesDisable` / `selfDisable`）。豁免唯一入口是配置工厂 `eslintDisableEntries`（规则选项 `entries`），按「文件 + 规则 ID + 目标行文本」三元组精确匹配，一条登记只放行一次；源码行或规则 ID 变动、指令已删除、登记重复残留报 `staleEntry` 提醒更新。走工厂的项目无须额外配置（缺省登记清单为空），升级前已存在的行内禁用升级后会逐条报错，请逐条登记或移除；手动接入与登记示例见 [README 的行内禁用指令登记审查](./README.md#行内禁用指令登记审查no-unregistered-eslint-disable)。
+- **新增规则 `atb/no-unasserted-page-click-in-test`：页面用例点击后必须有结果断言 (REQ-20261217-003，文档口径经 REQ-20261221-002 更正)**：测试文件里经真实页面句柄发出的点击类页面操作（`click`、`dblclick`、`tap`、`check`、`uncheck`、`setChecked`、`fill`、`selectOption` 八种），同一用例回调内点击之后必须有实际断言（node:assert 系方法或 expect 链）核对点击带来的结果——点击之前的断言不算覆盖，中间点击由其后的断言一并覆盖；helper 函数体内的点击沿本文件实际调用点归属用例（被多个用例调用时逐个判定），未被调用的 helper 不检查；钩子里的点击、`page.evaluate` 回调内的 DOM 合成点击、非页面句柄上的同名方法与 hover 等清单外操作不检查。使用配置工厂时默认以 `error` 启用；点击的真假归 `no-fake-page-interactions-in-test`，断言质量归 `no-invalid-test-assertions`。升级后点击后无断言的存量用例会新增报错，按诊断补断言即可。
+- **配置工厂默认接线 `atb/no-missing-exports-tests` (REQ-20261216-001)**：`createConfig()` 产出的根配置块（锚定 `eslint.config.mjs` / `eslint.config.ts`）现在与 `atb/no-missing-config-tests`、`atb/no-missing-bin-tests` 同块接线公开方法覆盖守护，级别 `error`，工厂入参 `testDir` 与 `packageJsonPath` 同名透传给规则选项——走工厂的使用方无须任何配置，`exports` 声明的公开方法没有实际调用证据时 lint 会直接报出。升级影响：此前手动注册过该规则的项目，手动配置与工厂接线同规则同参，flat config 下不产生重复诊断，现有手动配置可保留或删除；此前未接线的走工厂项目会新增诊断，按报错补齐 export 分区约定命名的覆盖用例即可。
+- **默认配置拦截宽松依赖版本范围（REQ-20261215-001）**：`createConfig` 在 package.json 清单块以 `['error', { rangeType: 'pin' }]` 接线第三方规则 `package-json/restrict-dependency-ranges`——registry 依赖写 `^1.1.0`、`~1.1.0` 这类浮动范围即报错（诊断文案指明只接受精确版本），dependencies 与 devDependencies 同受管辖；精确版本（含 `v` 前缀、预发布与构建元数据）与本地 `file:`/`link:` 来源照常放行，`latest` 等 dist-tag 仍由 `atb/no-loose-dependency-specs` 报告、不重复报。该第三方插件此前只提供 JSON parser，本次起在清单块额外注册这一条规则（不继承其 recommended 的其余规则）。接入项目升级后，清单里的浮动范围会新增报错，请先改成精确版本再升级。
 
 ### 修正
 
@@ -21,11 +25,14 @@
 - **`atb/no-missing-exports-tests` 按访问级别区分入口成员 (REQ-20261222-001)**：识别入口成员时按 f_/i_/t_/无前缀公开的前缀口径分类——`i_` 包内协作成员不再要求测试证据也不报错（访问级别纪律规定测试不得调用生产侧 `i_`，此前这类成员被列入须取证清单、永远无法合规）；越级导出的 `f_` 成员不再由本规则报告（归 `no-wrong-access-level` 等访问级别规则）；无前缀公开成员与 `t_` 测试专用成员仍要求实际调用证据，证据口径不变（直接调用或经实际调用的辅助函数）。升级影响：此前因 `i_` 导出被本规则报缺证据的项目升级后相应诊断消失，其余报告不变。
 - **原生对照文件的入口纪律识别随豁免同步 (REQ-20261222-001)**：`atb/no-undeclared-entry-in-test` 识别「原生对照文件」（export 分区内允许对照外部命令）改为与模块规则同一识别——统一命名前缀 `native-reference` 的覆盖测试与旧守护名 `native-reference.test.mjs` 都被认作原生对照，不再只认旧名。
 - **文档更正：「写请求代替用户操作」的真实检查范围 (REQ-20261221-002)**：更正 README 与 FEATURES 里 `atb/no-fake-page-interactions-in-test`「不用写请求代替用户操作」这一不成立的说法。该规则对写请求的默认检查只覆盖 `page.evaluate` 回调内的 fetch 写请求；「直接调 HTTP」归 directHttp 检查，只识别全局 `fetch` 与 `XMLHttpRequest`，且需显式开启 `banDirectHttp` 选项——配置工厂默认不开，经测试环境句柄（如 `f.environment.http.request('POST', …)`）发出的写请求它看不到。绕过页面发写请求的界面用例由 REQ-20261221-001 登记的规则承接拦截，该规则不在本版交付。两条相关规则（`atb/no-fake-page-interactions-in-test` 与 `atb/no-unasserted-page-click-in-test`）的实现与规则测试均不变；同批更正需求 REQ-20261217-003 条目文档的同款表述，其验收标准中未经任何用例验证的「修复前红灯」一条改为：本单不交付该用例，SC-TR-03 的修正由 agent-team-board REQ-20261221-014 承接。
+- **`atb/no-missing-test-comment` 紧邻注释按四要素逐项检查 (REQ-20261215-005)**：用例紧邻注释从「有注释即可」升级为逐项核对「场景：」「输入：」「预期：」三个内容要素标记（注释文本含标记即视为具备），缺任一项报 `missingElements` 并点名缺失项，完全没有紧邻注释视同三项全缺；「单号」沿用 `requireItemNumber` 选项报 `missingItemNumber`。`no-missing-test-comment`、`no-fixed-sleep-in-test`、`no-invalid-test-assertions`、`no-missing-bin-tests`、`no-out-of-level-access`、`no-undeclared-entry-in-test` 与 `no-wrong-access-level` 七条规则的报错文案自带写法要求并引用参考文档出处，参考文档目录可经新选项 `referencesDir` 配置（缺省 `agent-team-board/runtime/skills/references`）。升级后注释未按四要素标注的存量用例会新增报错，按诊断补标注即可。
+- **`atb/no-business-imports-in-lib` 放行库内动态加载 (REQ-20261218-001)**：动态加载目标可静态确定落在 `libDir`（缺省 `scripts/lib`）之内时——当前文件在库内，或完全静态的相对基准目录解析后仍在库内——不再报 `unresolvedTarget`，库内模块互载不再误报；其余无法静态确定的目标与库外加载维持报告，判定口径不变。
+- **`atb/no-missing-exports-tests` 入口无合规覆盖文件时不再崩溃 (BUG-20261222-001)**：入口在 export 分区内没有任何合规命名覆盖文件时，规则内部统计对象缺少 `readNames` 字段，读取 `covered.readNames` 抛 `TypeError` 中断 lint；现缺失形态返回与有文件时同形的空统计，规则按「缺少测试证据」正常报告该入口，不再崩溃。
+- **npm 包单一化许可证文件 (BUG-20261220-001、BUG-20261221-001)**：按 agent-team-board REQ-20261220-007 的口径，仓库根与发布包只保留无扩展名 `LICENSE`——`LICENSE.md` 与 `LICENSE_en.md` 已删除并从 npm `files` 白名单移除（两份变体曾随已发布的 1.3.0 分发），发布文档互链不再指向两个变体，包内文档相对链接可达性有守护用例；`package.json` 的 `license` 字段与 `LICENSE` 正文保持 MIT 不变。
 
 ## 1.3.0
 
 - 默认模块黑名单新增 `playwright`，直接加载该包或其子路径会触发 ESLint 报错。
-- **配置工厂默认接线 `atb/no-missing-exports-tests` (REQ-20261216-001)**：`createConfig()` 产出的根配置块（锚定 `eslint.config.mjs` / `eslint.config.ts`）现在与 `atb/no-missing-config-tests`、`atb/no-missing-bin-tests` 同块接线公开方法覆盖守护，级别 `error`，工厂入参 `testDir` 与 `packageJsonPath` 同名透传给规则选项——走工厂的使用方无须任何配置，`exports` 声明的公开方法没有实际调用证据时 lint 会直接报出。升级影响：此前手动注册过该规则的项目，手动配置与工厂接线同规则同参，flat config 下不产生重复诊断，现有手动配置可保留或删除；此前未接线的走工厂项目会新增诊断，按报错补齐 export 分区约定命名的覆盖用例即可。
 
 ### 移除
 
@@ -33,7 +40,6 @@
 
 ### 新增
 
-- **默认配置拦截宽松依赖版本范围（REQ-20261215-001）**：`createConfig` 在 package.json 清单块以 `['error', { rangeType: 'pin' }]` 接线第三方规则 `package-json/restrict-dependency-ranges`——registry 依赖写 `^1.1.0`、`~1.1.0` 这类浮动范围即报错（诊断文案指明只接受精确版本），dependencies 与 devDependencies 同受管辖；精确版本（含 `v` 前缀、预发布与构建元数据）与本地 `file:`/`link:` 来源照常放行，`latest` 等 dist-tag 仍由 `atb/no-loose-dependency-specs` 报告、不重复报。该第三方插件此前只提供 JSON parser，本次起在清单块额外注册这一条规则（不继承其 recommended 的其余规则）。接入项目升级后，清单里的浮动范围会新增报错，请先改成精确版本再升级。
 - **`atb/no-blacklist-module-imports` 检出全局定时器的直接调用 (REQ-20261211-001)**：受管代码里裸名调用 `setTimeout` / `setInterval` / `setImmediate` / `clearTimeout` / `clearInterval` / `clearImmediate`（名字没有被本文件的局部变量、参数或导入遮蔽），或经 `globalThis` / `global` 成员调用（含方括号取属性）时报错，提示改从 `litenvi-node/lite-timer.mjs` 导入同名函数——这样测试才能冻结时钟、控制定时器。从该门面导入的同名函数（含本地别名）与本文件同名局部实现照常放行。配置工厂传入 `browserDir` 时，该目录下的文件不检查定时器调用（页面定时器由 page.clock 控制）；未配置时没有任何目录被豁免。模块加载检查的范围不变。接入项目升级后 Node 一侧未迁移的裸名调用会新增报错，请先完成迁移再升级插件。
 - **新增规则 `atb/no-unregistered-browser-global-export` (REQ-20261217-001)**：浏览器源码（工厂 `browserDir` 目录）向页面全局（`window`、`globalThis`、`self`、`globalThis.window` 及静态别名）写入未登记的自定义接口即报错——点访问、静态方括号键、复合赋值、`++/--`、`Object.assign` 字面量与 `Object.defineProperty` 字面量键逐处检查，动态键等无法静态确定的写入给出可操作指引。合法入口经工厂新选项 `browserGlobalEntries` 按「文件 + 精确属性名 + 用途说明」登记（缺 `browserDir` 不接线），登记仅在登记文件内放行；级别沿用 f_/i_/t_/无前缀公开同一套前缀口径：`f_` 与双下划线形态不得进入页面全局导出面，句柄对象字面量的越级 i_/t_ 成员与生产消费 `t_` 入口分别点名 no-wrong-access-level / no-out-of-level-access。判定口径与登记示例见 [README 的页面全局导出面](./README.md#页面全局导出面no-unregistered-browser-global-export)。
 

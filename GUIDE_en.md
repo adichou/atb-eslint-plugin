@@ -6,7 +6,7 @@ This tutorial walks you through using the two rules added in atb-eslint-plugin 1
 
 Both rules address the same problem: the previous checks started from the test cases and verified that the cases exercised the declared entries, so after you added a new command or an exported method, the check stayed silent as long as no test case mentioned it. These two rules work the other way around: they start from package.json and check, item by item, whether tests exist.
 
-Version 1.3.0 also supports TypeScript. See the [README](./README_en.md) for parser dependencies and for configuring browser global entries.
+Version 1.4.0 unifies test-file naming across the bin, export, and config partitions to end in `.test.mjs` (suffix segment optional); the tutorial examples follow the new naming. TypeScript remains supported (since 1.3.0) — see the [README](./README_en.md) for parser dependencies and for configuring browser global entries.
 
 ## Prepare the example project
 
@@ -215,7 +215,7 @@ import { createConfig } from 'atb-eslint-plugin/config.mjs';
 export default createConfig();
 ```
 
-The factory enables both `atb/no-missing-bin-tests` and `atb/no-missing-exports-tests` by default (since 1.3.0), so you no longer need to write them by hand; the manual registration shown earlier still applies to projects that do not use the factory, and projects that registered the rule manually see the same rule with the same options after upgrading, so no duplicate diagnostics are produced. For all factory parameters and defaults, see the [README](./README_en.md#configuration-keys-shared-across-rules). The first time you switch to the factory, the example project reports additional problems from other rules (for example, tests that use Node built-in modules directly); those rules are also documented in the README.
+The factory enables both `atb/no-missing-bin-tests` and `atb/no-missing-exports-tests` by default (since 1.4.0), so you no longer need to write them by hand; the manual registration shown earlier still applies to projects that do not use the factory, and projects that registered the rule manually see the same rule with the same options after upgrading, so no duplicate diagnostics are produced. For all factory parameters and defaults, see the [README](./README_en.md#configuration-keys-shared-across-rules). The first time you switch to the factory, the example project reports additional problems from other rules (for example, tests that use Node built-in modules directly); those rules are also documented in the README.
 
 ## Upgrading from 1.1.0
 

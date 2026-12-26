@@ -4,7 +4,7 @@
 
 atb-eslint-plugin 是一套 ESLint 规则，管两件事：**代码里的接口谁能用**，以及**测试怎么写才算测了真东西**。本页按这两件事归类，列出每条规则管什么，方便快速找到需要的规则。每条规则的完整判定口径和配置项见 [README](./README.md)，本版新增的内容见 [更新日志](./CHANGELOG.md)，第一次接入请看 [上手教程](./GUIDE.md)。
 
-1.3.0 版支持受管 TypeScript 文件。本次版本的变化见 [更新日志](./CHANGELOG.md#130)。
+1.4.0 版统一 bin、export、config 三个分区测试用例的命名，并新增统一的环境变量登记与行内禁用指令登记审查。本次版本的变化见 [更新日志](./CHANGELOG.md#140)。
 
 ## 接口谁能用
 
@@ -71,7 +71,7 @@ atb-eslint-plugin 是一套 ESLint 规则，管两件事：**代码里的接口�
 | --- | --- |
 | `atb/no-missing-config-tests` | 根 ESLint 配置、package.json 和 hook 配置，都要有读取并断言关键字段的守护测试；守护测试统一命名 `<配置名>[-<后缀>].test.mjs`（后缀段可省），分区内的旧连字符形态测试文件按相对路径逐个点名 |
 | `atb/no-missing-bin-tests`（1.2.0 新增） | `bin` 声明的每个命令，都要有用例实际调用它的入口文件；用例统一命名 `<命令名>[-<后缀>].test.mjs`（后缀段可省，前缀取命令名），分区内的旧连字符形态测试文件按相对路径逐个点名 |
-| `atb/no-missing-exports-tests`（1.2.0 新增） | `exports` 声明的每个公开入口，其对外成员都要有覆盖证据（按访问级别区分：无前缀公开成员与 `t_` 测试专用成员要求证据——可调用成员实际调用、访问器（`get`）与只读数据属性的读取即算，ESM 默认导入与动态导入命名空间的成员调用与具名导入同等采信；`i_` 包内成员不要求也不报，越级导出的 `f_` 成员归访问级别规则）；用例统一命名 `<入口名>[-<后缀>].test.mjs`（后缀段可省），分区内的旧连字符形态测试文件按相对路径逐个点名（litenvi-node 身份的 `native-reference` 守护名不判错名）；使用配置工厂时默认启用（1.3.0 起） |
+| `atb/no-missing-exports-tests`（1.2.0 新增） | `exports` 声明的每个公开入口，其对外成员都要有覆盖证据（按访问级别区分：无前缀公开成员与 `t_` 测试专用成员要求证据——可调用成员实际调用、访问器（`get`）与只读数据属性的读取即算，ESM 默认导入与动态导入命名空间的成员调用与具名导入同等采信；`i_` 包内成员不要求也不报，越级导出的 `f_` 成员归访问级别规则）；用例统一命名 `<入口名>[-<后缀>].test.mjs`（后缀段可省），分区内的旧连字符形态测试文件按相对路径逐个点名（litenvi-node 身份的 `native-reference` 守护名不判错名）；使用配置工厂时默认启用（1.4.0 起） |
 
 ## 没用的代码要清掉
 
@@ -102,8 +102,8 @@ export default createConfig();
 
 - 按目录划分身份：测试目录 `testDir`、依赖目录 `depsDir`，其余按生产代码处理。
 - 按环境声明全局变量：默认 Node 全局；设置了 `browserDir` 后，该目录用浏览器全局。未定义的名字一律报错。
-- 三条 package.json 相关的 atb 规则与第三方范围政策规则 `package-json/restrict-dependency-ranges`（`^`/`~` 浮动范围照报），以及 **1.2.0 起的 `atb/no-missing-bin-tests`** 与 **1.3.0 起的 `atb/no-missing-exports-tests`**（公开方法覆盖守护，`testDir` 与 `packageJsonPath` 缺省透传）。
-- **TS 受管面（未发布）**：`**/*.ts` 与 `**/*.tsx` 与 JS 同受管、同布局约定，经 `typescript-eslint` 解析（`.tsx` 含 JSX），全部规则对 TS 文件生效；接入步骤见 [README 的 TypeScript 项目接入](./README.md#typescript-项目接入)。
+- 三条 package.json 相关的 atb 规则与第三方范围政策规则 `package-json/restrict-dependency-ranges`（`^`/`~` 浮动范围照报），以及 **1.2.0 起的 `atb/no-missing-bin-tests`** 与 **1.4.0 起的 `atb/no-missing-exports-tests`**（公开方法覆盖守护，`testDir` 与 `packageJsonPath` 缺省透传）。
+- **TS 受管面（1.3.0 起）**：`**/*.ts` 与 `**/*.tsx` 与 JS 同受管、同布局约定，经 `typescript-eslint` 解析（`.tsx` 含 JSX），全部规则对 TS 文件生效；接入步骤见 [README 的 TypeScript 项目接入](./README.md#typescript-项目接入)。
 
 需要时可以传入的常用参数（完整列表见 [README](./README.md#配置键贯穿各规则)）：
 

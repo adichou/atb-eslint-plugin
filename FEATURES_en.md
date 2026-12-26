@@ -4,7 +4,7 @@
 
 atb-eslint-plugin is a set of ESLint rules that governs two things: **who may use which interfaces in the code**, and **what a test must do to actually test something real**. This page groups the rules under those two concerns and lists what each rule covers, so you can quickly find the rule you need. For the full enforcement criteria and configuration options of every rule, see the [README](./README_en.md); for what is new in this release, see the [Changelog](./CHANGELOG_en.md); for first-time setup, see the [Getting-started guide](./GUIDE_en.md).
 
-Version 1.3.0 covers managed TypeScript files. See the [changelog](./CHANGELOG_en.md#130) for the release changes.
+Version 1.4.0 unifies test-file naming across the bin, export, and config partitions and adds the unified environment-variable registry and the inline disable directive registration review. See the [changelog](./CHANGELOG_en.md#140) for the release changes.
 
 ## Who may use which interfaces
 
@@ -71,7 +71,7 @@ This group checks in reverse, starting from the manifest. The previous groups al
 | --- | --- |
 | `atb/no-missing-config-tests` | The root ESLint config, package.json, and hook configs must each have guard tests that read and assert on their key fields; guard tests follow the unified naming `<config-name>[-<suffix>].test.mjs` (suffix optional), and legacy hyphen-form test files in the partition are reported one by one with their relative paths |
 | `atb/no-missing-bin-tests` (New in 1.2.0) | Every command declared in `bin` must have an entry file that a test case actually invokes; cases follow the unified naming `<command-name>[-<suffix>].test.mjs` (suffix optional; the prefix is the command name), and legacy hyphen-form test files in the partition are reported one by one with their relative paths |
-| `atb/no-missing-exports-tests` (New in 1.2.0) | For every public entry declared in `exports`, its externally visible members must have coverage evidence (by access level: unprefixed public members and `t_` test-only members require evidence — callable members by actual invocation, accessors (`get`) and read-only data properties by a read, and member invocations through ESM default imports and dynamic-import namespaces count the same as named imports; `i_` in-package members require none and are not reported, and out-of-level exported `f_` members are left to the access-level rules); cases follow the unified naming `<entry-name>[-<suffix>].test.mjs` (suffix optional), and legacy hyphen-form test files in the partition are reported one by one with their relative paths (the `native-reference` guard name in litenvi-node-identity projects is not judged wrong-named); enabled by default with the config factory (since 1.3.0) |
+| `atb/no-missing-exports-tests` (New in 1.2.0) | For every public entry declared in `exports`, its externally visible members must have coverage evidence (by access level: unprefixed public members and `t_` test-only members require evidence — callable members by actual invocation, accessors (`get`) and read-only data properties by a read, and member invocations through ESM default imports and dynamic-import namespaces count the same as named imports; `i_` in-package members require none and are not reported, and out-of-level exported `f_` members are left to the access-level rules); cases follow the unified naming `<entry-name>[-<suffix>].test.mjs` (suffix optional), and legacy hyphen-form test files in the partition are reported one by one with their relative paths (the `native-reference` guard name in litenvi-node-identity projects is not judged wrong-named); enabled by default with the config factory (since 1.4.0) |
 
 ## Unused code must be removed
 
@@ -102,8 +102,8 @@ What the factory enables by default:
 
 - Identity by directory: test directories `testDir`, dependency directories `depsDir`, everything else treated as production code.
 - Globals by environment: Node globals by default; once `browserDir` is set, that directory uses browser globals. Any undefined name is an error.
-- The three package.json-related atb rules and the third-party range policy rule `package-json/restrict-dependency-ranges` (floating ranges like `^`/`~` are reported), plus **`atb/no-missing-bin-tests`, new in 1.2.0**, and **`atb/no-missing-exports-tests`, new in 1.3.0** (the public-method coverage guard, with `testDir` and `packageJsonPath` passed through by default).
-- **TS managed surface (unreleased)**: `**/*.ts` and `**/*.tsx` are managed like JS with the same layout conventions, parsed via `typescript-eslint` (including JSX in `.tsx`), with every rule applying to TS files; for integration steps see [TypeScript Project Integration](./README_en.md#typescript-project-integration).
+- The three package.json-related atb rules and the third-party range policy rule `package-json/restrict-dependency-ranges` (floating ranges like `^`/`~` are reported), plus **`atb/no-missing-bin-tests`, new in 1.2.0**, and **`atb/no-missing-exports-tests`, default-on with the factory since 1.4.0** (the public-method coverage guard, with `testDir` and `packageJsonPath` passed through by default).
+- **TS managed surface (since 1.3.0)**: `**/*.ts` and `**/*.tsx` are managed like JS with the same layout conventions, parsed via `typescript-eslint` (including JSX in `.tsx`), with every rule applying to TS files; for integration steps see [TypeScript Project Integration](./README_en.md#typescript-project-integration).
 
 Commonly used options you can pass in when needed (full list in the [README](./README_en.md#configuration-keys-shared-across-rules)):
 
